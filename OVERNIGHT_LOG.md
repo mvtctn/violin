@@ -121,4 +121,37 @@ Kết thúc đợt sửa: 2026-12-21T06:36+07:00
   - Thử thao tác bàn phím (Tab walkthrough), nghe thử âm thanh khi bấm `HeroListenBtn` / `OpenStringsDemo` / `RepertoireCarousel`, và độ tương phản màu thực tế.
   - `opengraph-image.tsx` hiện vẫn render một bản chữ tiếng Việt mặc định (chưa tách ảnh OG động riêng theo query `?lang=en`).
 
+---
+
+## Trình phát Hòa tấu mới (v2.8 — 2026-12-21T06:47 → 06:55+07:00)
+
+### Đã triển khai
+- **Audio Engine (`src/lib/audio/engine.ts`)**:
+  - Thêm `pause()`, `resume()`, `seek(sec)`, `setTempo(newBpm)` (giữ đúng vị trí ô nhịp/phách khi đổi tempo đang phát), `duration()`, `barAt(sec)`, `isPlaying()`, `isPaused()`, cùng `getMasterVolume()` / `setMasterVolume()`.
+  - `play(..., startAtSec = 0)` dựng dòng thời gian thuần âm nhạc (đếm nhịp chỉ phát khi bắt đầu từ đầu `startAtSec === 0`, không phát khi tua); bỏ qua nốt trước `startAtSec` và chỉ phát phần còn lại nếu ≥ 80 ms.
+  - Khi dừng/tua/tạm dừng, gọi `stop(now + 0.03)` cho cả synth và `smplr` Soundfont kết hợp fade gain 30 ms để tránh tiếng "bụp" và chồng tiếng.
+- **Shared hook & tương thích ngược (`src/components/audio/usePlayAlong.ts`, `PlayAlong.tsx`)**:
+  - Tách logic dùng chung vào `usePlayAlong`; `PlayAlong` (bao gồm chế độ `compact` trong bài học) giữ nguyên giao diện và chuyển hết chuỗi chữ sang khóa `dict.ts`.
+  - Khi tua trong lúc chấm điểm micro, các nốt bị bỏ qua được đánh dấu `skipped` để không tính là sai.
+- **Khuông nhạc tương tác (`src/components/MusicArt.tsx`)**:
+  - Tách `computeStaffLayout`, `beatToStaffX`, `staffXToBeat`; vẽ con trỏ dọc mượt theo `playheadBeat`, số ô nhịp, bấm vào nốt/ô nhịp để tua trực tiếp.
+- **Trình phát 1 màn hình (`EnsemblePlayer.tsx`, `EnsembleSeekBar.tsx`, `library.tsx`, `AppMain.tsx`)**:
+  - `AppMain.tsx` đưa `/ensemble` vào khung `h-[100dvh]` (desktop) và `calc(100dvh - 57px - 56px - env(safe-area-inset-bottom))` (tablet/mobile) không thanh cuộn trang; không ảnh hưởng các trang khác.
+  - Desktop `lg:grid-cols-[1fr_340px]`, tablet `md:grid-cols-[1fr_280px]`, mobile bottom sheet vuốt xuống để đóng.
+  - Thanh tiến trình hỗ trợ Pointer Events kéo tua (thả tay mới gọi `seek`), tooltip ô nhịp · thời gian, vạch ô nhịp/câu nhạc, loading shimmer, `role="slider"` + `aria-valuetext`.
+  - Nút điều khiển SVG đồng nhất (`src/components/art/Icons.tsx`): `⏮` (quá 3s quay về đầu bài), `⏯` (56px gold), `⏭`, `🔁` (`off → one → all`), `■`, tempo live + `↺`, micro, âm lượng tổng (slider dọc), popover `⚙` (nguồn âm, phòng vang, độ vang, metronome), popover `💡` (mẹo kỹ thuật), bảng phím tắt `?`.
+  - Tự sang bài sau (khi có chấm điểm micro thì hiện điểm 4s kèm nút `"Ở lại bài này"`).
+  - Phím tắt (`Space`, `←/→`, `Shift+←/→`, `L`, `M`, `/`, `?`), **Media Session API**, ghi nhớ `localStorage`, và đồng bộ URL `?song=<id>` bằng `router.replace`.
+  - Bỏ hoàn toàn `scrollIntoView` trang và bỏ toàn bộ chuỗi `en ? "..." : "..."` viết cứng trong `/ensemble` và `components/audio/` (đủ khóa VI/EN trong `src/i18n/dict.ts`).
+
+### Trung thực về kiểm tra
+- **Đã kiểm tra trong CLI**:
+  - `npx tsc --noEmit` & `npx next build` PASS sạch (exit code 0).
+  - `git grep` xác nhận không còn `en ?` hoặc `scrollIntoView` trong `src/components/audio/` và `src/app/(app)/ensemble/`.
+  - Kiểm tra HTTP live sau deploy (`/ensemble`, `/login`).
+- **Chưa kiểm tra được trong CLI (cần trình duyệt thật)**:
+  - Chụp ảnh 7 cỡ màn hình (`1920×1080`, `1440×900`, `1366×768`, `1024×768`, `768×1024`, `390×844`, `375×667`) vào `qa/ensemble/` và kiểm tra `scrollHeight <= innerHeight` thực tế (do không có Chromium/Playwright headless).
+  - Thử 9 kịch bản âm thanh/micro/Media Session/bottom sheet cảm ứng trên thiết bị thật và nghe thử chất lượng chuyển đoạn khi tua liên tục.
+
+
 

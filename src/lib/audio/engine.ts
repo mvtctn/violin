@@ -29,6 +29,8 @@ let sampleState: SampleState = "idle";
 let sampleProgress = 0;
 let currentRoom: RoomId = "hall";
 let currentReverbMix = 0.28;
+let currentMasterVolume = 1;
+const BASE_MASTER_GAIN = 0.65;
 const listeners = new Set<(s: SampleState) => void>();
 const progressListeners = new Set<(pct: number) => void>();
 
@@ -64,6 +66,17 @@ export function getReverbRoom(): RoomId {
 
 export function getReverbMix(): number {
   return currentReverbMix;
+}
+
+export function getMasterVolume(): number {
+  return currentMasterVolume;
+}
+
+export function setMasterVolume(volume: number) {
+  currentMasterVolume = Math.max(0, Math.min(1, volume));
+  if (master && ctx) {
+    master.gain.setTargetAtTime(BASE_MASTER_GAIN * currentMasterVolume, ctx.currentTime, 0.025);
+  }
 }
 
 export function setReverbMix(amount: number) {
@@ -186,7 +199,7 @@ export function audio(): AudioContext {
   if (!ctx) {
     ctx = new AudioContext({ latencyHint: "interactive" });
     master = ctx.createGain();
-    master.gain.value = 0.65;
+    master.gain.value = BASE_MASTER_GAIN * currentMasterVolume;
 
     // EQ tổng: high-pass 40 Hz + giảm nhẹ vùng chói 2.8 kHz + low-pass 6.8 kHz làm mượt tiếng kéo vĩ
     const hp = ctx.createBiquadFilter();
@@ -627,15 +640,80 @@ export class Ensemble {
   private buses: Record<keyof Mix, GainNode> | null = null;
   private sfActive: Partial<Record<keyof Mix, SfEntry>> = {};
   private timer: number | null = null;
+  private paused = false;
+  private running = false;
+  private pausedAtSec = 0;
+  private currentSong: Song | null = null;
+  private currentBpm = 90;
+  private currentMix: Mix = { violin: true, viola: true, piano: true, cello: true, click: false };
+  private currentCountInBars = 1;
+  private currentUseSamples = true;
   startAt = 0;
   timeline: Timeline | null = null;
 
-  play(song: Song, bpm: number, mix: Mix, countInBars = 1, useSamples = true) {
-    this.stop();
+  private stopActive(fadeSec = 0.03) {
+    if (this.timer !== null) {
+      window.clearInterval(this.timer);
+      this.timer = null;
+    }
+    const c = ctx;
+    const stopAt = c ? c.currentTime + fadeSec : undefined;
+    const oldNodes = this.nodes;
+    this.nodes = [];
+    for (const n of oldNodes) {
+      try {
+        n.stop(stopAt);
+      } catch {
+        /* đã dừng */
+      }
+    }
+    if (this.buses && c) {
+      const oldBuses = Object.values(this.buses);
+      this.buses = null;
+      const now = c.currentTime;
+      for (const b of oldBuses) {
+        try {
+          b.gain.cancelScheduledValues(now);
+          b.gain.setValueAtTime(b.gain.value, now);
+          b.gain.linearRampToValueAtTime(0, now + fadeSec);
+        } catch {
+          /* ignore */
+        }
+        setTimeout(() => {
+          try {
+            b.disconnect();
+          } catch {
+            /* ignore */
+          }
+        }, Math.ceil(fadeSec * 1000) + 120);
+      }
+    } else {
+      this.buses = null;
+    }
+  }
+
+  play(song: Song, bpm: number, mix: Mix, countInBars = 1, useSamples = true, startAtSec = 0) {
+    this.stopActive(0.03);
     const c = audio();
     if (useSamples) void preloadEnsembleSamples();
-    const tl = buildTimeline(song, bpm, countInBars);
+
+    this.currentSong = song;
+    this.currentBpm = bpm;
+    this.currentMix = { ...mix };
+    this.currentCountInBars = countInBars;
+    this.currentUseSamples = useSamples;
+
+    // Dựng dòng thời gian thuần âm nhạc (không cộng countIn vào vị trí nốt) để seek/duration/barAt nhất quán tuyệt đối
+    const tl = buildTimeline(song, bpm, 0);
     this.timeline = tl;
+
+    const clampedStart = Math.max(0, Math.min(tl.total, startAtSec));
+    const effectiveCountIn = clampedStart === 0 ? Math.max(0, countInBars) : 0;
+    const leadInSec = effectiveCountIn * song.beatsPerBar * tl.spb;
+
+    this.paused = false;
+    this.running = true;
+    this.pausedAtSec = clampedStart;
 
     // Đặt vị trí stereo: violin -0.25, viola +0.12, piano 0, cello +0.3; mỗi nhạc cụ có send reverb riêng
     const buses = {
@@ -643,20 +721,37 @@ export class Ensemble {
       viola: makeBus(mix.viola ? 0.52 : 0, 0.12, "viola", 0.9),
       piano: makeBus(mix.piano ? 0.72 : 0, 0, undefined, 0.75),
       cello: makeBus(mix.cello ? 0.78 : 0, 0.3, "cello", 0.85),
-      click: makeBus(mix.click ? 0.32 : 0, 0, undefined, 0.12),
+      click: makeBus(mix.click ? 0.45 : 0, 0, undefined, 0.12),
     };
     this.buses = buses;
     this.sfActive = {};
-    const t0 = c.currentTime + 0.12;
+
+    const nowInit = c.currentTime;
+    const countInOrigin = nowInit + 0.08;
+    const t0 = countInOrigin + leadInSec - clampedStart;
     this.startAt = t0;
 
-    const countInBeats = Math.round(tl.countIn / tl.spb);
-    const countInBus = !mix.click ? makeBus(0.28, 0, undefined, 0.08) : null;
-    if (countInBus) {
+    // Lập lịch tiếng click đếm nhịp (chỉ khi phát từ đầu, không phát khi tua)
+    if (effectiveCountIn > 0) {
+      const countInBus = makeBus(0.32, 0, undefined, 0.08);
+      const countInBeats = effectiveCountIn * song.beatsPerBar;
+      for (let i = 0; i < countInBeats; i++) {
+        const bt = countInOrigin + i * tl.spb;
+        const tracked: Tracked[] = [];
+        click(countInBus, bt, i % song.beatsPerBar === 0, tracked);
+        for (const tr of tracked) this.nodes.push({ end: bt + 0.35, stop: (t) => tr.stop(t) });
+      }
       const ref = countInBus;
       this.nodes.push({
-        end: t0 + tl.countIn + 0.5,
-        stop: () => setTimeout(() => ref.disconnect(), 250),
+        end: countInOrigin + leadInSec + 0.4,
+        stop: () =>
+          setTimeout(() => {
+            try {
+              ref.disconnect();
+            } catch {
+              /* ignore */
+            }
+          }, 250),
       });
     }
 
@@ -664,7 +759,8 @@ export class Ensemble {
       if (!useSamples) return null;
       const e = sfBank[sfKey];
       if (!e?.ready) return null;
-      e.bus.gain.setValueAtTime(mix[mixKey] ? defaultGain : 0, c.currentTime);
+      e.bus.gain.cancelScheduledValues(c.currentTime);
+      e.bus.gain.setValueAtTime(this.currentMix[mixKey] ? defaultGain : 0, c.currentTime);
       this.sfActive[mixKey] = e;
       return e;
     };
@@ -672,13 +768,23 @@ export class Ensemble {
     const keySfName: SfKey = song.piano === "harpsichord" ? "harpsichord" : "acoustic_grand_piano";
     const keySynth = song.piano === "harpsichord" ? harpsichord : piano;
 
+    // Bỏ qua các sự kiện đã qua trước clampedStart
     let iBeat = 0;
-    let iViolin = 0;
-    let iViola = 0;
-    let iCello = 0;
-    let iPiano = 0;
+    while (iBeat < tl.beats.length && tl.beats[iBeat].t < clampedStart - 0.01) iBeat++;
+
+    // Với các nốt đã bắt đầu trước clampedStart: chỉ giữ nếu phần còn lại >= 80 ms
+    const seekStartIdx = <T extends { t: number; dur: number }>(arr: T[]) => {
+      let i = 0;
+      while (i < arr.length && arr[i].t + arr[i].dur - clampedStart < 0.08) i++;
+      return i;
+    };
+    let iViolin = clampedStart > 0 ? seekStartIdx(tl.violin) : 0;
+    let iViola = clampedStart > 0 ? seekStartIdx(tl.viola) : 0;
+    let iCello = clampedStart > 0 ? seekStartIdx(tl.cello) : 0;
+    let iPiano = clampedStart > 0 ? seekStartIdx(tl.piano) : 0;
 
     const scheduleAhead = () => {
+      if (!this.running || this.paused) return;
       const now = c.currentTime;
       const horizon = now + 0.35;
 
@@ -688,26 +794,38 @@ export class Ensemble {
 
       while (iBeat < tl.beats.length && t0 + tl.beats[iBeat].t <= horizon) {
         const b = tl.beats[iBeat];
-        const bt = t0 + b.t;
-        const tracked: Tracked[] = [];
-        click(buses.click, bt, b.accent, tracked);
-        if (countInBus && iBeat < countInBeats) click(countInBus, bt, b.accent, tracked);
-        for (const tr of tracked) this.nodes.push({ end: bt + 0.35, stop: (t) => tr.stop(t) });
+        const bt = Math.max(now + 0.01, t0 + b.t);
+        if (b.t >= clampedStart - 0.01) {
+          const tracked: Tracked[] = [];
+          click(buses.click, bt, b.accent, tracked);
+          for (const tr of tracked) this.nodes.push({ end: bt + 0.35, stop: (t) => tr.stop(t) });
+        }
         iBeat++;
       }
+
+      const clampNote = (t: number, dur: number, ratio = 0.97) => {
+        const rawEnd = t + dur * ratio;
+        if (t < clampedStart) {
+          const rem = rawEnd - clampedStart;
+          if (rem < 0.08) return null;
+          return { nt: Math.max(now + 0.01, countInOrigin), dur: rem };
+        }
+        return { nt: Math.max(now + 0.01, t0 + t), dur: Math.max(0.05, dur * ratio) };
+      };
 
       const sfViolin = this.sfActive.violin ?? useSf("violin", "violin", 0.85);
       while (iViolin < tl.violin.length && t0 + tl.violin[iViolin].t <= horizon) {
         const n = tl.violin[iViolin];
-        const nt = t0 + n.t;
-        const dur = n.dur * 0.97;
-        if (sfViolin) {
-          const stop = sfViolin.sf.start({ note: n.midi, time: nt, duration: dur, velocity: 88 });
-          this.nodes.push({ end: nt + dur + 0.25, stop: () => stop() });
-        } else {
-          const tracked: Tracked[] = [];
-          violin(buses.violin, midiToFreq(n.midi), nt, dur, { track: tracked });
-          for (const tr of tracked) this.nodes.push({ end: nt + dur + 0.25, stop: (t) => tr.stop(t) });
+        const win = clampNote(n.t, n.dur, 0.97);
+        if (win) {
+          if (sfViolin) {
+            const stop = sfViolin.sf.start({ note: n.midi, time: win.nt, duration: win.dur, velocity: 88 });
+            this.nodes.push({ end: win.nt + win.dur + 0.25, stop: (t) => stop(t) });
+          } else {
+            const tracked: Tracked[] = [];
+            violin(buses.violin, midiToFreq(n.midi), win.nt, win.dur, { track: tracked });
+            for (const tr of tracked) this.nodes.push({ end: win.nt + win.dur + 0.25, stop: (t) => tr.stop(t) });
+          }
         }
         iViolin++;
       }
@@ -715,15 +833,16 @@ export class Ensemble {
       const sfViola = this.sfActive.viola ?? useSf("viola", "viola", 0.55);
       while (iViola < tl.viola.length && t0 + tl.viola[iViola].t <= horizon) {
         const n = tl.viola[iViola];
-        const nt = t0 + n.t;
-        const dur = n.dur * 0.96;
-        if (sfViola) {
-          const stop = sfViola.sf.start({ note: n.midi, time: nt, duration: dur, velocity: 65 });
-          this.nodes.push({ end: nt + dur + 0.25, stop: () => stop() });
-        } else {
-          const tracked: Tracked[] = [];
-          viola(buses.viola, midiToFreq(n.midi), nt, dur, { track: tracked, gain: 0.68 });
-          for (const tr of tracked) this.nodes.push({ end: nt + dur + 0.25, stop: (t) => tr.stop(t) });
+        const win = clampNote(n.t, n.dur, 0.96);
+        if (win) {
+          if (sfViola) {
+            const stop = sfViola.sf.start({ note: n.midi, time: win.nt, duration: win.dur, velocity: 65 });
+            this.nodes.push({ end: win.nt + win.dur + 0.25, stop: (t) => stop(t) });
+          } else {
+            const tracked: Tracked[] = [];
+            viola(buses.viola, midiToFreq(n.midi), win.nt, win.dur, { track: tracked, gain: 0.68 });
+            for (const tr of tracked) this.nodes.push({ end: win.nt + win.dur + 0.25, stop: (t) => tr.stop(t) });
+          }
         }
         iViola++;
       }
@@ -731,15 +850,16 @@ export class Ensemble {
       const sfCello = this.sfActive.cello ?? useSf("cello", "cello", 0.78);
       while (iCello < tl.cello.length && t0 + tl.cello[iCello].t <= horizon) {
         const n = tl.cello[iCello];
-        const nt = t0 + n.t;
-        const dur = n.dur * 0.95;
-        if (sfCello) {
-          const stop = sfCello.sf.start({ note: n.midi, time: nt, duration: dur, velocity: 78 });
-          this.nodes.push({ end: nt + dur + 0.25, stop: () => stop() });
-        } else {
-          const tracked: Tracked[] = [];
-          cello(buses.cello, midiToFreq(n.midi), nt, dur, { track: tracked, gain: 0.8 });
-          for (const tr of tracked) this.nodes.push({ end: nt + dur + 0.25, stop: (t) => tr.stop(t) });
+        const win = clampNote(n.t, n.dur, 0.95);
+        if (win) {
+          if (sfCello) {
+            const stop = sfCello.sf.start({ note: n.midi, time: win.nt, duration: win.dur, velocity: 78 });
+            this.nodes.push({ end: win.nt + win.dur + 0.25, stop: (t) => stop(t) });
+          } else {
+            const tracked: Tracked[] = [];
+            cello(buses.cello, midiToFreq(n.midi), win.nt, win.dur, { track: tracked, gain: 0.8 });
+            for (const tr of tracked) this.nodes.push({ end: win.nt + win.dur + 0.25, stop: (t) => tr.stop(t) });
+          }
         }
         iCello++;
       }
@@ -747,14 +867,16 @@ export class Ensemble {
       const sfKeys = this.sfActive.piano ?? useSf("piano", keySfName, song.piano === "harpsichord" ? 0.62 : 0.72);
       while (iPiano < tl.piano.length && t0 + tl.piano[iPiano].t <= horizon) {
         const n = tl.piano[iPiano];
-        const nt = t0 + n.t;
-        if (sfKeys) {
-          const stop = sfKeys.sf.start({ note: n.midi, time: nt, duration: n.dur, velocity: 70 });
-          this.nodes.push({ end: nt + n.dur + 0.35, stop: () => stop() });
-        } else {
-          const tracked: Tracked[] = [];
-          keySynth(buses.piano, midiToFreq(n.midi), nt, n.dur, { track: tracked, gain: 0.7 });
-          for (const tr of tracked) this.nodes.push({ end: nt + n.dur + 0.6, stop: (t) => tr.stop(t) });
+        const win = clampNote(n.t, n.dur, 1.0);
+        if (win) {
+          if (sfKeys) {
+            const stop = sfKeys.sf.start({ note: n.midi, time: win.nt, duration: win.dur, velocity: 70 });
+            this.nodes.push({ end: win.nt + win.dur + 0.35, stop: (t) => stop(t) });
+          } else {
+            const tracked: Tracked[] = [];
+            keySynth(buses.piano, midiToFreq(n.midi), win.nt, win.dur, { track: tracked, gain: 0.7 });
+            for (const tr of tracked) this.nodes.push({ end: win.nt + win.dur + 0.6, stop: (t) => tr.stop(t) });
+          }
         }
         iPiano++;
       }
@@ -777,7 +899,90 @@ export class Ensemble {
     return tl;
   }
 
+  pause() {
+    if (!this.running || this.paused) return;
+    this.pausedAtSec = Math.max(0, Math.min(this.duration(), this.elapsed()));
+    this.paused = true;
+    this.stopActive(0.03);
+  }
+
+  resume() {
+    if (!this.currentSong) return null;
+    if (!this.paused && this.running) return this.timeline;
+    return this.play(
+      this.currentSong,
+      this.currentBpm,
+      this.currentMix,
+      0,
+      this.currentUseSamples,
+      this.pausedAtSec,
+    );
+  }
+
+  seek(sec: number) {
+    const dur = this.duration();
+    const target = Math.max(0, Math.min(dur, sec));
+    this.pausedAtSec = target;
+    if (this.running && !this.paused && this.currentSong) {
+      return this.play(
+        this.currentSong,
+        this.currentBpm,
+        this.currentMix,
+        0,
+        this.currentUseSamples,
+        target,
+      );
+    }
+    return this.timeline;
+  }
+
+  /** Đổi tempo khi đang phát hoặc tạm dừng: giữ đúng vị trí ô nhịp/phách hiện tại. */
+  setTempo(newBpm: number) {
+    if (!this.currentSong) return null;
+    const clampedBpm = Math.max(20, Math.min(260, Math.round(newBpm)));
+    const oldSpb = 60 / this.currentBpm;
+    const curSec = this.running ? Math.max(0, this.elapsed()) : this.pausedAtSec;
+    const beatPos = curSec / oldSpb;
+    this.currentBpm = clampedBpm;
+    const newSpb = 60 / clampedBpm;
+    const newSec = beatPos * newSpb;
+    this.pausedAtSec = newSec;
+
+    if (this.running && !this.paused) {
+      return this.play(
+        this.currentSong,
+        clampedBpm,
+        this.currentMix,
+        0,
+        this.currentUseSamples,
+        newSec,
+      );
+    }
+    this.timeline = buildTimeline(this.currentSong, clampedBpm, 0);
+    return this.timeline;
+  }
+
+  isPaused() {
+    return this.paused;
+  }
+
+  isPlaying() {
+    return this.running && !this.paused;
+  }
+
+  duration() {
+    return this.timeline?.total ?? 0;
+  }
+
+  barAt(sec: number) {
+    if (!this.currentSong || !this.timeline) return 1;
+    const barDur = this.currentSong.beatsPerBar * this.timeline.spb;
+    if (barDur <= 0) return 1;
+    return Math.min(this.currentSong.measures.length, Math.max(1, Math.floor(Math.max(0, sec) / barDur) + 1));
+  }
+
   setMix(mix: Mix) {
+    this.currentMix = { ...mix };
     if (!this.buses) return;
     const c = audio();
     const set = (k: keyof Mix, v: number) => this.buses![k].gain.setTargetAtTime(v, c.currentTime, 0.03);
@@ -792,32 +997,17 @@ export class Ensemble {
     }
   }
 
-  /** Thời gian đã phát (giây, tính từ đầu dòng thời gian). */
+  /** Thời gian đã phát (giây, tính từ đầu bài; âm trong lúc đếm nhịp). */
   elapsed() {
-    return ctx ? ctx.currentTime - this.startAt : 0;
+    if (this.paused || !this.running) return this.pausedAtSec;
+    return ctx ? ctx.currentTime - this.startAt : this.pausedAtSec;
   }
 
   stop() {
-    if (this.timer !== null) {
-      window.clearInterval(this.timer);
-      this.timer = null;
-    }
-    const c = ctx;
-    for (const n of this.nodes) {
-      try {
-        n.stop(c ? c.currentTime + 0.04 : undefined);
-      } catch {
-        /* đã dừng */
-      }
-    }
-    this.nodes = [];
-    if (this.buses && c) {
-      for (const b of Object.values(this.buses)) {
-        b.gain.setTargetAtTime(0, c.currentTime, 0.02);
-        setTimeout(() => b.disconnect(), 300);
-      }
-    }
-    this.buses = null;
+    this.running = false;
+    this.paused = false;
+    this.pausedAtSec = 0;
+    this.stopActive(0.035);
   }
 }
 

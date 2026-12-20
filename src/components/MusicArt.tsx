@@ -16,15 +16,88 @@ const BOTTOM = 110;
 const GAP = 10;
 const E4 = 30;
 
-export function Staff({ events, active = -1, beatsPerBar, className }: { events: Ev[]; active?: number; beatsPerBar?: number; className?: string }) {
+export type StaffNotePos = { cx: number; beat: number; beats: number; noteIdx: number | null };
+export type StaffLayout = { width: number; bars: number[]; positions: StaffNotePos[]; totalBeats: number };
+
+export function computeStaffLayout(events: Ev[], beatsPerBar?: number): StaffLayout {
   let x = 70;
   let beatAcc = 0;
   let noteIdx = 0;
-  const items: React.ReactNode[] = [];
   const bars: number[] = [];
+  const positions: StaffNotePos[] = [];
   events.forEach((ev, i) => {
     const w = 26 + Math.min(ev.beats, 4) * 16;
     const cx = x + 12;
+    positions.push({
+      cx,
+      beat: beatAcc,
+      beats: ev.beats,
+      noteIdx: ev.note ? noteIdx++ : null,
+    });
+    x += w;
+    beatAcc += ev.beats;
+    if (beatsPerBar && Math.abs(beatAcc % beatsPerBar) < 0.001 && i < events.length - 1) {
+      bars.push(x - 4);
+    }
+  });
+  return { width: x + 20, bars, positions, totalBeats: beatAcc };
+}
+
+export function beatToStaffX(layout: StaffLayout, beat: number): number {
+  const { positions, width } = layout;
+  if (positions.length === 0) return 70;
+  if (beat <= 0) return positions[0].cx;
+  for (let i = 0; i < positions.length; i++) {
+    const p = positions[i];
+    const endBeat = p.beat + p.beats;
+    if (beat < endBeat) {
+      const nextX = i + 1 < positions.length ? positions[i + 1].cx : width - 14;
+      const frac = p.beats > 0 ? (beat - p.beat) / p.beats : 0;
+      return p.cx + frac * (nextX - p.cx);
+    }
+  }
+  return width - 14;
+}
+
+export function staffXToBeat(layout: StaffLayout, svgX: number): number {
+  const { positions, totalBeats, width } = layout;
+  if (positions.length === 0) return 0;
+  if (svgX <= positions[0].cx) return 0;
+  for (let i = 0; i < positions.length; i++) {
+    const p = positions[i];
+    const nextX = i + 1 < positions.length ? positions[i + 1].cx : width - 14;
+    if (svgX < nextX) {
+      const span = Math.max(1, nextX - p.cx);
+      const frac = Math.max(0, Math.min(1, (svgX - p.cx) / span));
+      return p.beat + frac * p.beats;
+    }
+  }
+  return totalBeats;
+}
+
+export function Staff({
+  events,
+  active = -1,
+  beatsPerBar,
+  className,
+  playheadBeat,
+  onSeekBeat,
+  preserveAspectRatio,
+}: {
+  events: Ev[];
+  active?: number;
+  beatsPerBar?: number;
+  className?: string;
+  playheadBeat?: number | null;
+  onSeekBeat?: (beat: number) => void;
+  preserveAspectRatio?: string;
+}) {
+  const layout = computeStaffLayout(events, beatsPerBar);
+  const { width, bars, positions } = layout;
+  const items: React.ReactNode[] = [];
+  events.forEach((ev, i) => {
+    const pos = positions[i];
+    const cx = pos.cx;
     if (!ev.note) {
       items.push(
         <text key={i} x={cx - 6} y={BOTTOM - 14} fontSize="30" fontFamily="'Noto Music'" fill="#cbbfae">
@@ -32,7 +105,7 @@ export function Staff({ events, active = -1, beatsPerBar, className }: { events:
         </text>,
       );
     } else {
-      const myIdx = noteIdx++;
+      const myIdx = pos.noteIdx!;
       const on = myIdx === active;
       const s = step(ev.note);
       const y = BOTTOM - (s - E4) * (GAP / 2);
@@ -43,8 +116,20 @@ export function Staff({ events, active = -1, beatsPerBar, className }: { events:
       for (let ly = BOTTOM + GAP; ly <= y + 0.1; ly += GAP) ledgers.push(ly);
       for (let ly = BOTTOM - 5 * GAP; ly >= y - 0.1; ly -= GAP) ledgers.push(ly);
       items.push(
-        <g key={i} style={{ transition: "all .2s" }}>
-          {on && <circle cx={cx} cy={y} r="16" fill="#e2b45b" opacity=".18" />}
+        <g
+          key={i}
+          style={{ transition: "all .18s" }}
+          className={onSeekBeat ? "cursor-pointer" : undefined}
+          onClick={
+            onSeekBeat
+              ? (e) => {
+                  e.stopPropagation();
+                  onSeekBeat(pos.beat);
+                }
+              : undefined
+          }
+        >
+          {on && <circle cx={cx} cy={y} r="16" fill="#e2b45b" opacity=".2" />}
           {ledgers.map((ly) => (
             <line key={ly} x1={cx - 11} x2={cx + 11} y1={ly} y2={ly} stroke="#cbbfae" strokeWidth="1.2" />
           ))}
@@ -75,26 +160,47 @@ export function Staff({ events, active = -1, beatsPerBar, className }: { events:
         </g>,
       );
     }
-    x += w;
-    beatAcc += ev.beats;
-    if (beatsPerBar && Math.abs(beatAcc % beatsPerBar) < 0.001 && i < events.length - 1) {
-      bars.push(x - 4);
-    }
   });
-  const width = x + 20;
+  const playX = playheadBeat != null ? beatToStaffX(layout, playheadBeat) : null;
   return (
-    <svg viewBox={`0 0 ${width} 160`} className={className} style={{ minWidth: Math.min(width, 900) }}>
+    <svg
+      viewBox={`0 0 ${width} 160`}
+      preserveAspectRatio={preserveAspectRatio}
+      className={`${className ?? ""} ${onSeekBeat ? "cursor-pointer select-none" : ""}`}
+      style={{ minWidth: Math.min(width, 900) }}
+      onClick={
+        onSeekBeat
+          ? (e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              if (rect.width <= 0) return;
+              const svgX = ((e.clientX - rect.left) / rect.width) * width;
+              onSeekBeat(staffXToBeat(layout, svgX));
+            }
+          : undefined
+      }
+    >
       {[0, 1, 2, 3, 4].map((k) => (
         <line key={k} x1="4" x2={width - 6} y1={BOTTOM - k * GAP} y2={BOTTOM - k * GAP} stroke="#cbbfae" strokeOpacity=".7" strokeWidth="1" />
       ))}
       <text x="6" y={BOTTOM - 1} fontSize="62" fontFamily="'Noto Music'" fill="#e2b45b">
         𝄞
       </text>
-      {bars.map((bx) => (
-        <line key={bx} x1={bx} x2={bx} y1={BOTTOM} y2={BOTTOM - 4 * GAP} stroke="#cbbfae" strokeOpacity=".7" />
+      {bars.map((bx, bi) => (
+        <g key={bx}>
+          <line x1={bx} x2={bx} y1={BOTTOM} y2={BOTTOM - 4 * GAP} stroke="#cbbfae" strokeOpacity={bi % 4 === 3 ? ".95" : ".55"} strokeWidth={bi % 4 === 3 ? 1.5 : 1} />
+          <text x={bx + 4} y={BOTTOM - 4 * GAP - 8} fontSize="9" fill="#b8ab9b" fillOpacity=".7">
+            {bi + 2}
+          </text>
+        </g>
       ))}
       <line x1={width - 10} x2={width - 10} y1={BOTTOM} y2={BOTTOM - 4 * GAP} stroke="#cbbfae" strokeWidth="1" />
       <line x1={width - 6} x2={width - 6} y1={BOTTOM} y2={BOTTOM - 4 * GAP} stroke="#cbbfae" strokeWidth="3" />
+      {playX !== null && (
+        <g pointerEvents="none">
+          <line x1={playX} x2={playX} y1={24} y2={138} stroke="#e2b45b" strokeWidth="2" strokeOpacity="0.9" />
+          <polygon points={`${playX - 4},22 ${playX + 4},22 ${playX},29`} fill="#e2b45b" />
+        </g>
+      )}
       {items}
     </svg>
   );

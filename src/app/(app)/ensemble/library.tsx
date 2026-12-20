@@ -1,173 +1,364 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import type { Song } from "@/content/songs";
-import { useLang, useT } from "@/lib/i18n-client";
-import { PlayAlong } from "@/components/audio/PlayAlong";
+import type { Mix } from "@/lib/audio/engine";
+import { useT } from "@/lib/i18n-client";
+import { EnsemblePlayer, type LoopMode } from "@/components/audio/EnsemblePlayer";
+import { DEFAULT_MIX, formatTime, songDurationAt } from "@/components/audio/usePlayAlong";
 import { Icon } from "@/components/art/Icons";
 
 const TIERS = ["all", "Cơ bản", "Sơ cấp", "Trung cấp", "Nâng cao"] as const;
+type TierKey = (typeof TIERS)[number];
 
-function formatDuration(s: Song) {
-  const sec = Math.round((s.measures.length * s.beatsPerBar * 60) / s.bpm);
-  const m = Math.floor(sec / 60);
-  const rem = String(sec % 60).padStart(2, "0");
-  return `${m}:${rem}`;
+const TIER_DOT: Record<Song["difficulty"], string> = {
+  "Cơ bản": "bg-amber",
+  "Sơ cấp": "bg-teal",
+  "Trung cấp": "bg-sky-400",
+  "Nâng cao": "bg-purple-400",
+};
+
+function EqBars({ playing }: { playing: boolean }) {
+  return (
+    <span className="inline-flex h-3.5 items-end gap-[2px]" aria-hidden>
+      <span className={`eq-bar h-full w-[3px] rounded-full bg-gold ${playing ? "is-playing" : ""}`} style={{ animationDelay: "0s" }} />
+      <span className={`eq-bar h-full w-[3px] rounded-full bg-gold ${playing ? "is-playing" : ""}`} style={{ animationDelay: "0.2s" }} />
+      <span className={`eq-bar h-full w-[3px] rounded-full bg-gold ${playing ? "is-playing" : ""}`} style={{ animationDelay: "0.4s" }} />
+    </span>
+  );
 }
 
 export function EnsembleLibrary({ songs }: { songs: Song[] }) {
   const t = useT();
-  const lang = useLang();
-  const en = lang === "en";
-  const [tier, setTier] = useState<(typeof TIERS)[number]>("all");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const urlSong = searchParams.get("song");
+
+  const [tier, setTier] = useState<TierKey>("all");
   const [q, setQ] = useState("");
-  const playerRef = useRef<HTMLDivElement>(null);
+  const [sel, setSel] = useState<string>(() => {
+    if (urlSong && songs.some((s) => s.id === urlSong)) return urlSong;
+    return songs[0]?.id ?? "";
+  });
+  const [loopMode, setLoopMode] = useState<LoopMode>("off");
+  const [tempoMap, setTempoMap] = useState<Record<string, number>>({});
+  const [savedMix, setSavedMix] = useState<Mix>(DEFAULT_MIX);
+  const [autoPlayToken, setAutoPlayToken] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+
+  const searchRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const sheetTouchStartY = useRef<number | null>(null);
+
+  // Đọc localStorage một lần khi mount (ưu tiên ?song= trên URL nếu có)
+  useEffect(() => {
+    try {
+      const savedTier = localStorage.getItem("violit-ens-tier") as TierKey | null;
+      if (savedTier && TIERS.includes(savedTier)) setTier(savedTier);
+      const savedLoop = localStorage.getItem("violit-ens-loop") as LoopMode | null;
+      if (savedLoop === "off" || savedLoop === "one" || savedLoop === "all") setLoopMode(savedLoop);
+      const savedTempos = localStorage.getItem("violit-ens-tempos");
+      if (savedTempos) setTempoMap(JSON.parse(savedTempos));
+      const rawMix = localStorage.getItem("violit-ens-mix");
+      if (rawMix) setSavedMix({ ...DEFAULT_MIX, ...JSON.parse(rawMix) });
+      if (!urlSong) {
+        const lastSong = localStorage.getItem("violit-ens-song");
+        if (lastSong && songs.some((s) => s.id === lastSong)) setSel(lastSong);
+      }
+    } catch {
+      /* ignore */
+    }
+    setHydrated(true);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const list = useMemo(() => {
     const query = q.trim().toLowerCase();
     return songs.filter((s) => {
       if (tier !== "all" && s.difficulty !== tier) return false;
       if (!query) return true;
-      return s.title.toLowerCase().includes(query) || s.composer.toLowerCase().includes(query) || s.description.toLowerCase().includes(query);
+      return (
+        s.title.toLowerCase().includes(query) ||
+        s.composer.toLowerCase().includes(query) ||
+        s.description.toLowerCase().includes(query)
+      );
     });
   }, [songs, tier, q]);
 
-  const [sel, setSel] = useState(songs[0].id);
-  const song = songs.find((s) => s.id === sel) ?? list[0];
+  const song = songs.find((s) => s.id === sel) ?? list[0] ?? songs[0];
+  const activeIdx = list.findIndex((s) => s.id === song?.id);
 
-  const tierStyle: Record<Song["difficulty"], string> = {
-    "Cơ bản": "bg-amber/15 text-amber border-amber/30",
-    "Sơ cấp": "bg-teal/15 text-teal border-teal/30",
-    "Trung cấp": "bg-sky-500/15 text-sky-300 border-sky-400/30",
-    "Nâng cao": "bg-purple-500/15 text-purple-300 border-purple-400/30",
+  // Tự cuộn RIÊNG bên trong khung danh sách để bài đang phát nằm gần giữa
+  useEffect(() => {
+    const container = listRef.current;
+    if (!container || !song) return;
+    const item = container.querySelector<HTMLElement>(`[data-song-id="${song.id}"]`);
+    if (!item) return;
+    const targetTop = item.offsetTop - container.clientHeight / 2 + item.offsetHeight / 2;
+    container.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
+  }, [song?.id, tier, q]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const selectSong = useCallback(
+    (id: string, autoPlay = true) => {
+      setSel(id);
+      if (autoPlay) setAutoPlayToken((n) => n + 1);
+      setMobileSheetOpen(false);
+      try {
+        localStorage.setItem("violit-ens-song", id);
+      } catch {
+        /* ignore */
+      }
+      if (hydrated) {
+        const params = new URLSearchParams(searchParams.toString());
+        params.set("song", id);
+        router.replace(`/ensemble?${params.toString()}`, { scroll: false });
+      }
+    },
+    [hydrated, router, searchParams],
+  );
+
+  const pickPrev = useCallback(() => {
+    if (list.length === 0) return;
+    const idx = activeIdx >= 0 ? (activeIdx - 1 + list.length) % list.length : 0;
+    selectSong(list[idx].id, true);
+  }, [activeIdx, list, selectSong]);
+
+  const pickNext = useCallback(() => {
+    if (list.length === 0) return;
+    const idx = activeIdx >= 0 ? (activeIdx + 1) % list.length : 0;
+    selectSong(list[idx].id, true);
+  }, [activeIdx, list, selectSong]);
+
+  const cycleLoop = useCallback(() => {
+    setLoopMode((cur) => {
+      const next: LoopMode = cur === "off" ? "one" : cur === "one" ? "all" : "off";
+      try {
+        localStorage.setItem("violit-ens-loop", next);
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, []);
+
+  const changeTier = (k: TierKey) => {
+    setTier(k);
+    try {
+      localStorage.setItem("violit-ens-tier", k);
+    } catch {
+      /* ignore */
+    }
   };
 
-  function pick(id: string) {
-    setSel(id);
-    playerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
+  const handleTempoChange = useCallback(
+    (bpm: number) => {
+      if (!song) return;
+      setTempoMap((prev) => {
+        const next = { ...prev, [song.id]: bpm };
+        try {
+          localStorage.setItem("violit-ens-tempos", JSON.stringify(next));
+        } catch {
+          /* ignore */
+        }
+        return next;
+      });
+    },
+    [song],
+  );
+
+  const handleMixChange = useCallback((next: Mix) => {
+    setSavedMix(next);
+    try {
+      localStorage.setItem("violit-ens-mix", JSON.stringify(next));
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const focusSearch = useCallback(() => {
+    if (window.innerWidth < 768) setMobileSheetOpen(true);
+    setTimeout(() => searchRef.current?.focus(), 60);
+  }, []);
+
+  const handleListKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (list.length === 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      const idx = activeIdx >= 0 ? Math.min(list.length - 1, activeIdx + 1) : 0;
+      selectSong(list[idx].id, false);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      const idx = activeIdx >= 0 ? Math.max(0, activeIdx - 1) : 0;
+      selectSong(list[idx].id, false);
+    } else if (e.key === "Enter" && song) {
+      e.preventDefault();
+      selectSong(song.id, true);
+    }
+  };
+
+  const renderPlaylistBody = (isMobileSheet = false) => (
+    <div className="flex h-full min-h-0 flex-col">
+      {/* Sticky Search & Segmented Tier Filter */}
+      <div className="shrink-0 space-y-2 border-b border-white/10 bg-white/[0.02] p-2.5">
+        <div className="relative">
+          <Icon name="search" className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
+          <input
+            ref={isMobileSheet ? undefined : searchRef}
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={t("e.searchPh")}
+            className="input !py-1.5 !pr-3 !pl-8 text-xs"
+            aria-label={t("e.searchPh")}
+          />
+        </div>
+        <div className="thin-scroll flex gap-1 overflow-x-auto pb-0.5">
+          {TIERS.map((k) => {
+            const count = k === "all" ? songs.length : songs.filter((s) => s.difficulty === k).length;
+            const active = tier === k;
+            return (
+              <button
+                key={k}
+                type="button"
+                onClick={() => changeTier(k)}
+                className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold transition ${
+                  active
+                    ? "border-gold bg-gold text-ink"
+                    : "border-white/10 bg-white/[0.04] text-cream/75 hover:bg-white/10"
+                }`}
+              >
+                {k === "all" ? t("e.all") : t(`tier.${k}`)} <span className="opacity-70">{count}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Scrollable Song Rows */}
+      <div
+        ref={isMobileSheet ? undefined : listRef}
+        role="listbox"
+        tabIndex={0}
+        aria-label={t("e.playlist")}
+        onKeyDown={handleListKeyDown}
+        className="thin-scroll min-h-0 flex-1 divide-y divide-white/5 overflow-y-auto outline-none"
+      >
+        {list.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 p-6 text-center text-xs text-muted">
+            <p>{t("e.empty")}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setQ("");
+                changeTier("all");
+              }}
+              className="btn btn-ghost !px-3 !py-1.5 text-xs"
+            >
+              {t("e.clearFilter")}
+            </button>
+          </div>
+        ) : (
+          list.map((s, idx) => {
+            const active = s.id === song?.id;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                role="option"
+                data-song-id={s.id}
+                aria-selected={active}
+                aria-current={active ? "true" : undefined}
+                onClick={() => selectSong(s.id, true)}
+                className={`flex h-12 w-full items-center gap-2.5 px-3 text-left transition ${
+                  active ? "bg-gold/14 text-gold" : "text-cream hover:bg-white/[0.05]"
+                }`}
+              >
+                <span className="grid w-6 shrink-0 place-items-center font-mono text-[11px] text-muted tabular-nums">
+                  {active ? <EqBars playing={isPlaying} /> : String(idx + 1).padStart(2, "0")}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-semibold">{s.title}</span>
+                  <span className="hidden truncate text-[10px] text-muted lg:block">{s.composer}</span>
+                </span>
+                <span className="flex shrink-0 items-center gap-2">
+                  <span className="text-[11px] text-muted tabular-nums">{formatTime(songDurationAt(s, tempoMap[s.id] ?? s.bpm))}</span>
+                  <span className={`h-2 w-2 rounded-full ${TIER_DOT[s.difficulty]}`} title={t(`tier.${s.difficulty}`)} />
+                </span>
+              </button>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+
+  if (!song) return null;
 
   return (
-    <div className="space-y-6">
-      <div ref={playerRef} className="scroll-mt-20">
-        {song && <PlayAlong key={song.id} song={song} />}
+    <div className="grid h-full min-h-0 gap-3 md:grid-cols-[1fr_280px] lg:grid-cols-[1fr_340px]">
+      {/* Cột trái: Trình phát */}
+      <div className="min-h-0 min-w-0">
+        <EnsemblePlayer
+          key={song.id}
+          song={song}
+          loopMode={loopMode}
+          onCycleLoop={cycleLoop}
+          onPrev={pickPrev}
+          onNext={pickNext}
+          autoPlayToken={autoPlayToken}
+          initialTempo={tempoMap[song.id] ?? song.bpm}
+          initialMix={savedMix}
+          onTempoChange={handleTempoChange}
+          onMixChange={handleMixChange}
+          onPlayingStateChange={setIsPlaying}
+          onOpenMobileList={() => setMobileSheetOpen(true)}
+          onFocusSearch={focusSearch}
+          isLastInList={activeIdx < 0 || activeIdx >= list.length - 1}
+        />
       </div>
 
-      <div className="card overflow-hidden">
-        {/* Toolbar */}
-        <div className="flex flex-col gap-3 border-b border-white/10 bg-white/[0.02] p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap gap-1.5">
-            {TIERS.map((k) => {
-              const count = k === "all" ? songs.length : songs.filter((s) => s.difficulty === k).length;
-              return (
-                <button key={k} onClick={() => setTier(k)} className={`chip !px-3 !py-1.5 text-xs ${tier === k ? "!bg-gold !text-ink" : "hover:bg-white/10"}`}>
-                  {k === "all" ? t("e.all") : t(`tier.${k}`)} <span className="opacity-70">({count})</span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="relative w-full sm:w-72">
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder={en ? "Search piece, composer, style…" : "Tìm tên bài, tác giả, phong cách…"}
-              className="input !py-2 !pr-3 !pl-3 text-sm"
-            />
-          </div>
-        </div>
+      {/* Cột phải: Danh sách bài (Tablet & Desktop) */}
+      <aside className="card hidden min-h-0 overflow-hidden md:flex md:flex-col">{renderPlaylistBody(false)}</aside>
 
-        {/* Mobile Card List (< sm: iPhone / Android) */}
-        <div className="max-h-[420px] divide-y divide-white/5 overflow-y-auto sm:hidden">
-          {list.length === 0 ? (
-            <p className="p-6 text-center text-sm text-muted">{en ? "No matching pieces found." : "Không tìm thấy bản nhạc phù hợp."}</p>
-          ) : (
-            list.map((s) => {
-              const active = s.id === song?.id;
-              return (
+      {/* Bottom Sheet danh sách bài cho điện thoại (< 768px) */}
+      {mobileSheetOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs md:hidden"
+          onClick={() => setMobileSheetOpen(false)}
+        >
+          <div
+            className="pb-safe fixed inset-x-0 bottom-0 flex h-[76dvh] flex-col overflow-hidden rounded-t-3xl border-t border-white/15 bg-[#16101c] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+            onTouchStart={(e) => {
+              sheetTouchStartY.current = e.touches[0].clientY;
+            }}
+            onTouchEnd={(e) => {
+              const start = sheetTouchStartY.current;
+              if (start !== null && e.changedTouches[0].clientY - start > 80) {
+                setMobileSheetOpen(false);
+              }
+              sheetTouchStartY.current = null;
+            }}
+          >
+            <div className="flex shrink-0 flex-col items-center border-b border-white/10 pt-2 pb-2">
+              <span className="mb-1.5 h-1 w-10 rounded-full bg-white/25" />
+              <div className="flex w-full items-center justify-between px-4">
+                <span className="text-sm font-semibold">{t("e.openList")}</span>
                 <button
-                  key={s.id}
                   type="button"
-                  onClick={() => pick(s.id)}
-                  className={`flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition ${active ? "bg-gold/12" : "active:bg-white/[0.05]"}`}
+                  onClick={() => setMobileSheetOpen(false)}
+                  aria-label={t("e.close")}
+                  className="grid h-8 w-8 place-items-center rounded-full text-muted hover:text-cream"
                 >
-                  <div className="min-w-0">
-                    <div className={`truncate font-semibold ${active ? "text-gold" : "text-cream"}`}>{s.title}</div>
-                    <div className="truncate text-xs text-muted">{s.composer}</div>
-                    <div className="mt-1 flex items-center gap-2 text-[11px] text-cream/75">
-                      <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-medium ${tierStyle[s.difficulty]}`}>{t(`tier.${s.difficulty}`)}</span>
-                      <span>~{formatDuration(s)}</span>
-                      <span>· {s.bpm} BPM</span>
-                    </div>
-                  </div>
-                  <span className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${active ? "bg-gold text-ink" : "bg-white/10 text-cream/85"}`}>
-                    {active ? (en ? "On" : "Đang mở") : en ? "Play" : "Mở"}
-                  </span>
+                  <Icon name="x" className="h-4 w-4" />
                 </button>
-              );
-            })
-          )}
+              </div>
+            </div>
+            <div className="min-h-0 flex-1">{renderPlaylistBody(true)}</div>
+          </div>
         </div>
-
-        {/* Tablet & Desktop SaaS Table (>= sm: iPad / Laptop / Desktop) */}
-        <div className="hidden max-h-[440px] overflow-x-auto overflow-y-auto sm:block">
-          <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-            <thead className="sticky top-0 z-10 border-b border-white/10 bg-[#18121d]/95 text-xs tracking-wider text-muted uppercase backdrop-blur">
-              <tr>
-                <th className="w-12 px-4 py-3">#</th>
-                <th className="px-4 py-3">{en ? "Piece & Composer" : "Tác phẩm & Tác giả"}</th>
-                <th className="px-4 py-3">{en ? "Level" : "Trình độ"}</th>
-                <th className="px-4 py-3">{en ? "Length" : "Độ dài"}</th>
-                <th className="px-4 py-3">{en ? "Meter / Tempo" : "Nhịp / Tốc độ"}</th>
-                <th className="px-4 py-3 text-right">{en ? "Action" : "Hành động"}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5">
-              {list.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-muted">
-                    {en ? "No matching pieces found." : "Không tìm thấy bản nhạc phù hợp."}
-                  </td>
-                </tr>
-              ) : (
-                list.map((s, idx) => {
-                  const active = s.id === song?.id;
-                  return (
-                    <tr
-                      key={s.id}
-                      onClick={() => pick(s.id)}
-                      className={`cursor-pointer transition ${active ? "bg-gold/12" : "hover:bg-white/[0.04]"}`}
-                    >
-                      <td className="px-4 py-3 font-mono text-xs text-muted">
-                        {active ? <Icon name="violin" className="h-4 w-4 text-gold" /> : String(idx + 1).padStart(2, "0")}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className={`font-semibold ${active ? "text-gold" : "text-cream"}`}>{s.title}</div>
-                        <div className="text-xs text-muted">{s.composer}</div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium ${tierStyle[s.difficulty]}`}>
-                          {t(`tier.${s.difficulty}`)}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-xs text-cream/80">
-                        {t("pa.bars", { n: s.measures.length })} · ~{formatDuration(s)}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-xs text-muted">
-                        {s.beatsPerBar}/4 · {s.bpm} BPM
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${active ? "bg-gold text-ink" : "bg-white/5 text-cream/80"}`}>
-                          {active ? (en ? "Playing" : "Đang chọn") : en ? "Play" : "Mở bài"}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      )}
     </div>
   );
 }
