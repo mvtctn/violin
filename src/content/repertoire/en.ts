@@ -58,8 +58,8 @@ export const REPERTOIRE_EN: Record<string, { title: string; composer: string; de
   "beethoven-spring": { title: "Spring Sonata (Op. 24)", composer: "L. v. Beethoven", description: "Radiant F-major opening dialogue between violin and piano." },
   "salut-damour": { title: "Salut d'Amour", composer: "E. Elgar – Op. 12", description: "Elgar's tender E-major salon piece for smooth shifting and sweet vibrato." },
   "ave-maria": { title: "Ave Maria (D. 839)", composer: "F. Schubert", description: "Schubert's timeless melody over arpeggiated harmony, testing seamless bow changes." },
-  "serenade-to-spring": { title: "Serenade to Spring", composer: "Secret Garden (Rolf Løvland)", description: "Secret Garden's luminous spring ballad rising from gentle D–A strings to a soaring climax." },
-  nocturne: { title: "Nocturne", composer: "Secret Garden (Eurovision 1995)", description: "Secret Garden's Eurovision-winning Nordic violin nocturne over flowing piano and cello." },
-  "secret-garden": { title: "Song from a Secret Garden", composer: "Secret Garden (Rolf Løvland)", description: "The signature A-minor ballad of Secret Garden with singing vibrato and lyrical arpeggios." },
-  "sometimes-rains": { title: "Sometimes When It Rains", composer: "Secret Garden (Rolf Løvland)", description: "A tender D-major ballad evoking gentle rain, ideal for expressive phrasing." },
+  "serenade-to-spring": { title: "Serenade to Spring", composer: "Secret Garden (Rolf Løvland, 1995)", description: "Original key of A major (3/4 waltz): uplifting spring melody over A – Bm – E – F♯m." },
+  nocturne: { title: "Nocturne", composer: "Secret Garden (Eurovision 1995)", description: "Original key of D minor (4/4): Eurovision-winning Nordic violin nocturne over Dm – Am – Gm – B♭ – C." },
+  "secret-garden": { title: "Song from a Secret Garden", composer: "Secret Garden (Rolf Løvland, 1995)", description: "Original key of C minor (B♭, E♭, A♭): iconic ballad over Cm – Fm – B♭ – E♭ – A♭ – G7." },
+  "sometimes-rains": { title: "Sometimes When It Rains", composer: "Secret Garden (Rolf Løvland)", description: "Original key of F major / D minor (B♭): gentle ballad over F – Dm – B♭ – C." },
 };
