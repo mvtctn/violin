@@ -95,6 +95,22 @@ body {
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
+@media (prefers-reduced-motion: no-preference) {
+  .string-vib:hover {
+    animation: vString 0.25s ease-in-out 2;
+  }
+  @keyframes vString {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-1.5px); }
+    75% { transform: translateX(1.5px); }
+  }
+}
+.woodgrain-bg {
+  background-image:
+    repeating-linear-gradient(92deg, rgba(226, 180, 91, 0.018) 0px, rgba(226, 180, 91, 0.018) 1px, transparent 1px, transparent 18px),
+    radial-gradient(900px 520px at 78% 12%, rgba(226, 180, 91, 0.14), transparent 62%),
+    radial-gradient(700px 420px at 14% 25%, rgba(197, 93, 138, 0.11), transparent 60%);
+}
 .input {
   width: 100%;
   border-radius: 0.9rem;

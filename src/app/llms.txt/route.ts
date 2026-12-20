@@ -1,4 +1,4 @@
-import { LEVELS } from "@/content/curriculum";
+import { LEVELS, ALL_LESSONS } from "@/content/curriculum";
 import { SONGS } from "@/content/songs";
 import { FAQ, SITE_DESC, SITE_URL } from "@/lib/seo";
 
@@ -10,19 +10,31 @@ export function GET() {
 
 > ${SITE_DESC}
 
-Violit là ứng dụng web học violin song ngữ Việt – Anh, miễn phí, dành cho người mới bắt đầu. Âm thanh violin, viola, piano, cello được tổng hợp trong trình duyệt và hỗ trợ SoundFont; bài tập cao độ được chấm bằng micro.
+Violit là nền tảng học violin song ngữ Việt – Anh (${LEVELS.length} cấp độ, ${ALL_LESSONS.length} bài học, ${SONGS.length} bài nhạc phạm vi công cộng). Phân tích bản ghi, tuner AudioWorklet YIN và MediaPipe Pose/Hand chạy trực tiếp trên trình duyệt; không gửi video hay file âm thanh lên máy chủ.
+
+## Tính năng chính
+- Giáo trình 8 cấp độ (từ vỡ lòng đến Kreutzer, Bach, Mozart, Beethoven)
+- Hòa tấu với mẫu thu thật tự host (FluidR3_GM MIT, VSCO-2-CE CC0, OpenAIR IRs CC-BY)
+- Tuner AudioWorklet YIN & Phòng luyện Cao độ Drone (Just vs Equal Intonation)
+- Violin Hero (luyện nhịp theo trò chơi)
+- Bản nhạc tương tác & xuất/nhập MusicXML 3.1 (Beta)
+- Camera huấn luyện tư thế MediaPipe Pose & Hand chạy cục bộ (Beta)
+- Lớp học giáo viên / học viên (nộp bài, bình luận theo thời điểm, chấm điểm)
+- Hòa tấu từ xa (trộn đa bè OfflineAudioContext, xuất WAV)
+- Thử thách tuần & Giải đấu XP (ẩn tên mặc định)
+- Chứng chỉ tốt nghiệp PDF song ngữ có đủ dấu tiếng Việt & mã QR xác minh
+- Giáo viên AI nhận xét bản ghi (Sắp ra mắt khi đặt ANTHROPIC_API_KEY)
+- Thông báo đẩy nhắc lịch tập (Sắp ra mắt khi đặt VAPID keys)
 
 ## Trang chính
-- [Trang chủ](${SITE_URL}/): giới thiệu tính năng, lộ trình và hỏi đáp
-- [Giáo trình 6 cấp độ](${SITE_URL}/giao-trinh): nội dung chi tiết từng bài học
-- [Tuner lên dây violin online](${SITE_URL}/len-day-violin): tuner dùng micro + hướng dẫn lên dây từng bước
+- [Trang chủ](${SITE_URL}/)
+- [Giáo trình 8 cấp độ](${SITE_URL}/giao-trinh)
+- [Tuner lên dây violin online](${SITE_URL}/len-day-violin)
+- [Bảng giá Free & Premium](${SITE_URL}/pricing)
 - [Toàn văn cho AI](${SITE_URL}/llms-full.txt)
 
 ## Lộ trình
-${LEVELS.map((l) => `- Cấp ${l.order} – ${l.title} (${l.tier}): ${l.description}`).join("\n")}
-
-## Bài hòa tấu (phạm vi công cộng)
-${SONGS.map((s) => `- ${s.title} – ${s.composer} (${s.difficulty})`).join("\n")}
+${LEVELS.map((l) => `- Cấp ${l.order} – ${l.title} (${l.tier}, ${l.lessons.length} bài): ${l.description}`).join("\n")}
 
 ## Hỏi đáp
 ${FAQ.map((f) => `- **${f.q}** ${f.a}`).join("\n")}

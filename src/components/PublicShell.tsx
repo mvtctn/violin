@@ -1,76 +1,75 @@
 import Link from "next/link";
 import { getLang } from "@/i18n/server";
 import { LangToggle } from "@/lib/i18n-client";
-import { Icon } from "@/components/art/Icons";
 import { ViolitMark, ViolitWordmark } from "@/components/art/ViolitLogo";
+import { PublicHeaderClient } from "./PublicHeaderClient";
 
 const TXT = {
-  vi: { nav: "Điều hướng chính", course: "Giáo trình", tuner: "Tuner lên dây", cta: "Học miễn phí", about: "Học violin online miễn phí cho người mới bắt đầu, song ngữ Việt – Anh.", learn: "Học", c6: "Giáo trình 8 cấp độ", tg: "Tuner & hướng dẫn lên dây", login: "Đăng ký / Đăng nhập", legal: "Nhạc phẩm sử dụng đều là giai điệu dân gian và cổ điển thuộc phạm vi công cộng. Nguồn âm thanh: FluidR3_GM (MIT), VSCO-2-CE (CC0), OpenAIR IRs (CC-BY)." },
-  en: { nav: "Main navigation", course: "Curriculum", tuner: "Violin tuner", cta: "Start free", about: "Free online violin lessons for complete beginners, in English and Vietnamese.", learn: "Learn", c6: "8-level curriculum", tg: "Tuner & tuning guide", login: "Sign up / Sign in", legal: "All pieces used are public-domain folk and classical melodies. Audio credits: FluidR3_GM (MIT), VSCO-2-CE (CC0), OpenAIR IRs (CC-BY)." },
+  vi: {
+    about: "Học violin online miễn phí, song ngữ Việt – Anh, kết hợp âm thanh mẫu thật, công cụ luyện cao độ và lớp học cộng đồng.",
+    learn: "Khám phá",
+    c6: "Giáo trình 8 cấp độ",
+    tg: "Tuner & hướng dẫn lên dây",
+    pricing: "Gói Free & Premium",
+    login: "Đăng ký / Đăng nhập",
+    legal: "Nhạc phẩm sử dụng đều là giai điệu dân gian và cổ điển thuộc phạm vi công cộng. Nguồn âm thanh: FluidR3_GM (MIT), VSCO-2-CE (CC0), OpenAIR IRs (CC-BY). Font chữ: Be Vietnam Pro & Playfair Display (SIL OFL).",
+  },
+  en: {
+    about: "Free bilingual online violin learning with self-hosted real samples, intonation tools, and teacher-student classes.",
+    learn: "Explore",
+    c6: "8-level curriculum",
+    tg: "Tuner & tuning guide",
+    pricing: "Free & Premium plans",
+    login: "Sign up / Sign in",
+    legal: "All pieces used are public-domain folk and classical melodies. Audio credits: FluidR3_GM (MIT), VSCO-2-CE (CC0), OpenAIR IRs (CC-BY). Fonts: Be Vietnam Pro & Playfair Display (SIL OFL).",
+  },
 };
 
 export async function PublicHeader() {
-  const x = TXT[await getLang()];
-  return (
-    <header className="sticky top-0 z-40 border-b border-white/5 bg-ink/70 backdrop-blur-xl">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-8" aria-label={x.nav}>
-        <Link href="/" className="flex items-center gap-2.5 font-display text-xl font-bold">
-          <ViolitMark className="h-9 w-9" />
-          <ViolitWordmark className="hidden text-xl min-[380px]:inline" />
-        </Link>
-        <div className="flex items-center gap-2 text-sm sm:gap-4">
-          <Link href="/giao-trinh" className="hidden px-2 py-1 text-cream/80 hover:text-cream md:block">
-            {x.course}
-          </Link>
-          <Link href="/len-day-violin" className="hidden px-2 py-1 text-cream/80 hover:text-cream md:block">
-            {x.tuner}
-          </Link>
-          <LangToggle compact />
-          <Link href="/login" className="btn btn-gold !px-4 !py-2">
-            {x.cta}
-          </Link>
-        </div>
-      </nav>
-    </header>
-  );
+  return <PublicHeaderClient />;
 }
 
 export async function PublicFooter() {
   const x = TXT[await getLang()];
   return (
-    <footer className="mt-20 border-t border-white/5">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm sm:grid-cols-3 sm:px-8">
+    <footer className="mt-20 border-t border-white/5 bg-black/20">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 text-sm sm:grid-cols-3 sm:px-8">
         <div>
           <div className="flex items-center gap-2.5">
             <ViolitMark className="h-8 w-8" />
             <ViolitWordmark className="text-xl" />
           </div>
-          <p className="mt-2 text-muted">{x.about}</p>
-          <LangToggle className="mt-3" />
+          <p className="mt-3 text-muted">{x.about}</p>
+          <LangToggle className="mt-4" />
         </div>
         <div>
-          <div className="mb-2 font-semibold">{x.learn}</div>
-          <ul className="space-y-1 text-muted">
+          <div className="mb-3 font-semibold text-cream">{x.learn}</div>
+          <ul className="space-y-2 text-muted">
             <li>
-              <Link href="/giao-trinh" className="hover:text-cream">
+              <Link href="/giao-trinh" className="hover:text-gold">
                 {x.c6}
               </Link>
             </li>
             <li>
-              <Link href="/len-day-violin" className="hover:text-cream">
+              <Link href="/len-day-violin" className="hover:text-gold">
                 {x.tg}
               </Link>
             </li>
             <li>
-              <Link href="/login" className="hover:text-cream">
+              <Link href="/pricing" className="hover:text-gold">
+                {x.pricing}
+              </Link>
+            </li>
+            <li>
+              <Link href="/login" className="hover:text-gold">
                 {x.login}
               </Link>
             </li>
           </ul>
         </div>
-        <div className="text-muted">
+        <div className="text-xs leading-relaxed text-muted">
           {x.legal}
-          <div className="mt-2">© {new Date().getFullYear()} Violit</div>
+          <div className="mt-3 text-sm text-cream/70">© {new Date().getFullYear()} Violit</div>
         </div>
       </div>
     </footer>

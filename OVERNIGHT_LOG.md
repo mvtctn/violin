@@ -93,3 +93,32 @@ Dự án: `D:\MVT\Vibe\Violin` | Site thật: `https://violin.vigebit.app`
 
 Kết thúc đợt sửa: 2026-12-21T06:36+07:00
 
+---
+
+## Trang chủ mới (v2.7 — bắt đầu: 2026-12-21T06:40+07:00)
+
+### Đã triển khai
+- **Thiết kế & Header (`PublicHeaderClient.tsx`, `PublicShell.tsx`, `globals.css`)**:
+  - Phong cách nhạc viện hiện đại: nền vân gỗ mờ `.woodgrain-bg`, ánh đèn sân khấu radial gradient, dây đàn rung CSS `.string-vib` tôn trọng `prefers-reduced-motion`.
+  - Header dính trên cùng có `backdrop-blur`, tự thu gọn khi cuộn, logo Violit, link neo (`#features`, `#curriculum`, `#repertoire`, `/pricing`, `#faq`), nút chuyển VI/EN, Đăng nhập / Bắt đầu, menu mobile mở rộng có `aria-expanded` hỗ trợ bàn phím.
+  - Footer đầy đủ liên kết và ghi nguồn giấy phép (FluidR3_GM MIT, VSCO-2-CE CC0, OpenAIR CC-BY, Be Vietnam Pro & Playfair Display SIL OFL).
+- **Trang chủ dạng mô-đun (`src/app/page.tsx` + `src/components/home/*`)**:
+  - `src/app/page.tsx` là **Server Component**, giữ nguyên 1 thẻ `<h1>`, `generateMetadata`, `canonical`, `hreflang`, và 5 khối JSON-LD (`Organization`, `WebSite`, `SoftwareApplication` không có `aggregateRating`, `Course`, `FAQPage`).
+  - Số liệu Hero (số cấp, số bài học, số bài nhạc) tính động từ `LEVELS`, `ALL_LESSONS`, `SONGS` — không gõ tay, không bịa đánh giá/số người dùng.
+  - 11 khối nội dung: Hero (+ nút `HeroListenBtn` tải lười 8s), 4 bước học (`HowItWorks`), Demo 4 dây buông G-D-A-E (`OpenStringsDemo` tải lười), Lưới tính năng bento 4 nhóm (`FeatureBento` gắn nhãn `Beta` cho Camera tư thế & Bản nhạc tương tác, `Sắp ra mắt` cho AI nhận xét & Nhắc lịch Web Push), Giáo viên AI (`AiTeacherShowcase` ghi rõ `"Ví dụ / Sample"` và cam kết quyền riêng tư), Lộ trình 8 cấp (`CurriculumTimeline`), Kho bài nhạc cuộn ngang (`RepertoireCarousel` nghe thử lười ~10s), Dành cho giáo viên (`TeachersSection`), Bảng giá rút gọn (`PricingPreview` ghi rõ hiện mọi tính năng đều miễn phí), Hỏi đáp (`FaqSection`), CTA cuối (`FinalCta` + `HomePwaBtn`).
+- **SEO / GEO (`src/lib/seo.tsx`, `src/app/opengraph-image.tsx`, `src/app/llms.txt/route.ts`, `src/app/llms-full.txt/route.ts`)**:
+  - Cập nhật `DESC`, `TAGLINE`, `OG_TITLE`, `FAQ_VI`/`FAQ_EN` (thêm câu hỏi AI, camera, quyền riêng tư, drone, PWA offline, chứng chỉ QR).
+  - Thêm `softwareAppJsonLd(lang)`.
+  - Cập nhật `llms.txt`, `llms-full.txt` (số liệu động, nhãn Beta/Sắp ra mắt) và nội dung `opengraph-image.tsx`.
+- **Sửa lỗi kiểu dữ liệu**: sửa `import type { Level } from "@/content/localize"` → `@/content/curriculum` trong `src/components/home/HomeSections.tsx`.
+
+### Trung thực về kiểm tra
+- **Đã kiểm tra trong CLI**:
+  - `npx tsc --noEmit` & `npx next build` (chạy ngay sau mục này).
+  - Kiểm tra HTTP thật sau deploy cho `/`, `/?lang=en`, `/llms.txt`, `/llms-full.txt`, `/opengraph-image` (mã 200, 1 `<h1>`, `SoftwareApplication` JSON-LD, `canonical`/`hreflang`, không chứa `violin-4ce741`, không tải eager `/samples/` hay `/mediapipe/` trong HTML ban đầu).
+- **Chưa kiểm tra được trong CLI (cần kiểm tra trình duyệt thật)**:
+  - Ảnh chụp toàn trang ở 375/768/1440px (VI/EN) trong `qa/home/` và điểm Lighthouse mobile (do môi trường CLI không cài sẵn Chromium/Playwright/Lighthouse headless).
+  - Thử thao tác bàn phím (Tab walkthrough), nghe thử âm thanh khi bấm `HeroListenBtn` / `OpenStringsDemo` / `RepertoireCarousel`, và độ tương phản màu thực tế.
+  - `opengraph-image.tsx` hiện vẫn render một bản chữ tiếng Việt mặc định (chưa tách ảnh OG động riêng theo query `?lang=en`).
+
+

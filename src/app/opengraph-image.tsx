@@ -20,10 +20,10 @@ export default async function OG() {
     (
       <div style={{ width: "100%", height: "100%", display: "flex", background: "linear-gradient(135deg,#231a2c,#0f0b12)", color: "#f6eddf", fontFamily: "BVP", padding: 70, alignItems: "center" }}>
         <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-          <div style={{ fontSize: 34, color: "#e2b45b", fontWeight: 700, letterSpacing: 4 }}>VIOLIT</div>
-          <div style={{ fontSize: 76, fontWeight: 700, lineHeight: 1.1, marginTop: 20 }}>Học Violin từ nốt đầu tiên</div>
-          <div style={{ fontSize: 32, marginTop: 24, color: "#cbbfae" }}>Bài học tuần tự · Tuner · Hòa tấu piano & cello · Ghi âm · Giải thưởng</div>
-          <div style={{ display: "flex", marginTop: 40, background: "#e2b45b", color: "#1b1206", padding: "14px 30px", borderRadius: 999, fontSize: 30, fontWeight: 700, alignSelf: "flex-start" }}>Miễn phí cho người mới</div>
+          <div style={{ fontSize: 32, color: "#e2b45b", fontWeight: 700, letterSpacing: 6 }}>VIOLIT</div>
+          <div style={{ fontSize: 70, fontWeight: 700, lineHeight: 1.08, marginTop: 18 }}>Học Violin từ con số 0</div>
+          <div style={{ fontSize: 28, marginTop: 22, color: "#cbbfae" }}>8 cấp độ · Hòa tấu mẫu thật · Tuner YIN · Drone · Lớp học · Chứng chỉ QR</div>
+          <div style={{ display: "flex", marginTop: 38, background: "#e2b45b", color: "#1b1206", padding: "14px 30px", borderRadius: 999, fontSize: 28, fontWeight: 700, alignSelf: "flex-start" }}>Miễn phí · Song ngữ VI/EN</div>
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={icon} width={380} height={380} alt="" style={{ borderRadius: 80 }} />
