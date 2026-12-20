@@ -5,10 +5,11 @@ import { api } from "@/lib/client";
 import { useLang } from "@/lib/i18n-client";
 import { Icon } from "@/components/art/Icons";
 import { Fingerboard, Staff } from "../MusicArt";
+import { TechniqueAnim, type TechId } from "../art/TechniqueAnim";
 import { parseSeq } from "@/lib/music";
 
 type TechItem = {
-  id: string;
+  id: TechId;
   name: { vi: string; en: string };
   level: { vi: string; en: string };
   bpm: number;
@@ -244,7 +245,7 @@ export function TechniqueLab() {
         ))}
       </div>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[1.1fr_1fr]">
+      <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_1.25fr]">
         <div className="space-y-4">
           <div>
             <div className="text-xs font-semibold tracking-widest text-gold uppercase">{tech.level[lang]} · {tech.bpm} BPM</div>
@@ -271,8 +272,9 @@ export function TechniqueLab() {
         </div>
 
         <div className="space-y-3 rounded-2xl bg-black/25 p-4">
+          <TechniqueAnim tech={tech.id} />
           <div className="overflow-x-auto">
-            <Staff events={events} className="h-28" />
+            <Staff events={events} className="h-24" />
           </div>
           <Fingerboard note={firstNote} showMap className="w-full" />
         </div>
