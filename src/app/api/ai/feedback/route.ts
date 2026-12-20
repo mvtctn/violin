@@ -1,0 +1,134 @@
+import { z } from "zod";
+import { guard, json, readJson } from "@/lib/api";
+import { sql } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
+
+const noteSchema = z.object({
+  targetNote: z.string().max(8),
+  centsOff: z.number().min(-1200).max(1200),
+  timingMs: z.number().min(-10000).max(10000),
+  durationRatio: z.number().min(0).max(10),
+  status: z.enum(["good", "warn", "bad"]),
+});
+
+const bodySchema = z.object({
+  consent: z.literal(true),
+  recordingId: z.string().uuid().optional(),
+  songId: z.string().max(80).optional(),
+  songTitle: z.string().max(120).optional(),
+  lang: z.enum(["vi", "en"]).default("vi"),
+  summary: z.object({
+    durationSec: z.number().min(0).max(600),
+    pitchScore: z.number().int().min(0).max(100),
+    rhythmScore: z.number().int().min(0).max(100),
+    toneScore: z.number().int().min(0).max(100),
+    vibratoRateHz: z.number().min(0).max(20),
+    vibratoWidthCents: z.number().min(0).max(300),
+    pitchStability: z.number().min(0).max(100),
+    scratchRatio: z.number().min(0).max(1),
+    volumeEvenness: z.number().min(0).max(100),
+    notes: z.array(noteSchema).max(64),
+  }),
+});
+
+const DAILY_LIMIT = 10;
+
+export async function GET(req: Request) {
+  const user = await guard(req, { write: false });
+  if (user instanceof Response) return user;
+  const enabled = Boolean(process.env.ANTHROPIC_API_KEY);
+  const url = new URL(req.url);
+  const recId = url.searchParams.get("recordingId");
+  const rows = recId
+    ? await sql()`
+        SELECT id, recording_id, song_id, lang, pitch_score, rhythm_score, tone_score, feedback_text, created_at
+        FROM recording_feedback
+        WHERE user_id = ${user.id} AND recording_id = ${recId}
+        ORDER BY created_at DESC LIMIT 5`
+    : await sql()`
+        SELECT id, recording_id, song_id, lang, pitch_score, rhythm_score, tone_score, feedback_text, created_at
+        FROM recording_feedback
+        WHERE user_id = ${user.id}
+        ORDER BY created_at DESC LIMIT 10`;
+  const [usage] = await sql()<{ count: number }[]>`
+    SELECT count FROM ai_usage WHERE user_id = ${user.id} AND usage_date = CURRENT_DATE`;
+  return json({ enabled, usedToday: usage?.count ?? 0, dailyLimit: DAILY_LIMIT, items: rows });
+}
+
+export async function POST(req: Request) {
+  const user = await guard(req);
+  if (user instanceof Response) return user;
+  const parsed = bodySchema.safeParse(await readJson(req));
+  if (!parsed.success) return json({ error: "bad_request" }, 400);
+
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) {
+    return json({ enabled: false, error: "not_configured" }, 200);
+  }
+
+  const db = sql();
+  if (parsed.data.recordingId) {
+    const [rec] = await db<{ id: string }[]>`SELECT id FROM recordings WHERE id = ${parsed.data.recordingId} AND user_id = ${user.id}`;
+    if (!rec) return json({ error: "not_found" }, 404);
+  }
+
+  // Giới hạn 10 lần/ngày mỗi người
+  const [usage] = await db<{ count: number }[]>`
+    INSERT INTO ai_usage (user_id, usage_date, count)
+    VALUES (${user.id}, CURRENT_DATE, 1)
+    ON CONFLICT (user_id, usage_date)
+    DO UPDATE SET count = ai_usage.count + 1
+    RETURNING count`;
+  if (usage && usage.count > DAILY_LIMIT) {
+    return json({ error: "rate_limited", limit: DAILY_LIMIT }, 429);
+  }
+
+  const { lang, summary, songTitle } = parsed.data;
+  const badNotes = summary.notes.filter((n) => n.status !== "good").slice(0, 8);
+  const promptData = {
+    piece: songTitle ?? "Free practice",
+    durationSec: summary.durationSec,
+    scores: { pitch: summary.pitchScore, rhythm: summary.rhythmScore, tone: summary.toneScore },
+    vibrato: { rateHz: summary.vibratoRateHz, widthCents: summary.vibratoWidthCents },
+    tone: { stability: summary.pitchStability, scratchRatio: summary.scratchRatio, evenness: summary.volumeEvenness },
+    problemNotes: badNotes,
+  };
+
+  const systemPrompt =
+    lang === "en"
+      ? "You are a warm, dedicated classical violin teacher. Given ONLY numeric analysis JSON (no personal data), write concise, actionable feedback with: 1) 3 things done well, 2) 3 specific things to improve with concrete practice drills, 3) 1 encouraging closing sentence. Plain markdown, under 220 words."
+      : "Bạn là giáo viên violin cổ điển tận tâm, ấm áp. Dựa chỉ trên số liệu phân tích JSON (không có dữ liệu cá nhân), hãy nhận xét ngắn gọn, thiết thực bằng tiếng Việt gồm: 1) 3 điểm làm tốt, 2) 3 điểm cần sửa kèm bài tập cụ thể, 3) 1 câu động viên cuối. Markdown đơn giản, dưới 220 từ.";
+
+  try {
+    const model = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
+    const resp = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: 600,
+        system: systemPrompt,
+        messages: [{ role: "user", content: JSON.stringify(promptData) }],
+      }),
+    });
+    if (!resp.ok) {
+      return json({ enabled: true, error: "ai_unavailable" }, 502);
+    }
+    const data = (await resp.json()) as { content?: { type: string; text?: string }[] };
+    const text = data.content?.find((c) => c.type === "text")?.text?.trim() ?? "";
+
+    const [saved] = await db<{ id: string }[]>`
+      INSERT INTO recording_feedback (recording_id, user_id, song_id, lang, pitch_score, rhythm_score, tone_score, summary_json, feedback_text)
+      VALUES (${parsed.data.recordingId ?? null}, ${user.id}, ${parsed.data.songId ?? null}, ${lang}, ${summary.pitchScore}, ${summary.rhythmScore}, ${summary.toneScore}, ${JSON.stringify(summary)}::jsonb, ${text})
+      RETURNING id`;
+
+    return json({ enabled: true, id: saved?.id, feedback: text, usedToday: usage?.count ?? 1, dailyLimit: DAILY_LIMIT });
+  } catch {
+    return json({ enabled: true, error: "ai_unavailable" }, 502);
+  }
+}

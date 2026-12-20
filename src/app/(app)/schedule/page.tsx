@@ -4,6 +4,7 @@ import { getState, practiceHistory, vnToday } from "@/lib/progress";
 import { getT } from "@/i18n/server";
 import { Heatmap } from "@/components/Heatmap";
 import { ScheduleEditor } from "./editor";
+import { PushReminderButton } from "@/components/PushReminderButton";
 import { Icon } from "@/components/art/Icons";
 
 export async function generateMetadata() {
@@ -35,6 +36,7 @@ export default async function SchedulePage() {
         </h1>
         <p className="mt-2 text-muted">{t("s.intro")}</p>
       </div>
+      <PushReminderButton />
       <ScheduleEditor initial={items} />
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="card p-6">

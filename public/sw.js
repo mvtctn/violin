@@ -1,5 +1,5 @@
 /* Service worker Violit: cache tài nguyên tĩnh, mẫu thu âm thanh, trang ngoại tuyến khi mất mạng. */
-const VERSION = "violit-v3";
+const VERSION = "violit-v4";
 const STATIC = `${VERSION}-static`;
 const SAMPLES = `${VERSION}-samples`;
 const PAGES = `${VERSION}-pages`;
@@ -73,4 +73,39 @@ self.addEventListener("fetch", (e) => {
         .catch(() => caches.match(req).then((hit) => hit || caches.match(OFFLINE))),
     );
   }
+});
+
+// Web Push nhắc lịch tập & thông báo lớp học
+self.addEventListener("push", (e) => {
+  if (!e.data) return;
+  let data = { title: "Violit", body: "", url: "/practice" };
+  try {
+    data = { ...data, ...e.data.json() };
+  } catch {
+    data.body = e.data.text();
+  }
+  e.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: "/icons/192",
+      badge: "/icons/192",
+      data: { url: data.url || "/practice" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const target = e.notification.data?.url || "/practice";
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if ("focus" in c) {
+          c.navigate(target);
+          return c.focus();
+        }
+      }
+      return self.clients.openWindow(target);
+    }),
+  );
 });

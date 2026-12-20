@@ -1,6 +1,8 @@
 import { getT } from "@/i18n/server";
 import { Metronome, PracticeTimer, RecordingsPanel } from "./tools";
 import { TechniqueLab } from "@/components/audio/TechniqueLab";
+import { IntonationDrone } from "@/components/audio/IntonationDrone";
+import Link from "next/link";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -23,6 +25,12 @@ export default async function PracticePage() {
           <Metronome />
         </div>
         <RecordingsPanel />
+      </div>
+      <IntonationDrone compact />
+      <div className="text-right text-xs">
+        <Link href="/intonation" className="text-gold underline hover:text-amber">
+          {t("dr.openFull")} →
+        </Link>
       </div>
       <TechniqueLab />
     </div>

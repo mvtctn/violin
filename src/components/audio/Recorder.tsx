@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Ensemble } from "@/lib/audio/engine";
 import { songById } from "@/content/songs";
+import { RecordingReport } from "./RecordingReport";
 
 function pickMime() {
   for (const m of ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"]) if (typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)) return m;
@@ -137,6 +138,7 @@ export function Recorder({ lessonId, songId, defaultTitle, onSaved }: { lessonId
         {(state === "review" || state === "saving") && url && (
           <div className="w-full space-y-3">
             <audio src={url} controls className="w-full" />
+            {blob && <RecordingReport blob={blob} audioUrl={url} song={song} />}
             <div className="flex flex-wrap gap-2">
               <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 80))} className="input max-w-xs" />
               <button onClick={save} disabled={state === "saving"} className="btn btn-gold">
