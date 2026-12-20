@@ -78,7 +78,16 @@ export function makeBus(gain = 1, pan = 0): GainNode {
 }
 
 type Tracked = { stop: (t?: number) => void };
-export type VoiceOpts = { vibrato?: number; staccato?: boolean; pizzicato?: boolean; gain?: number; track?: Tracked[] };
+export type VoiceOpts = {
+  vibrato?: number;
+  staccato?: boolean;
+  pizzicato?: boolean;
+  tremolo?: boolean;
+  trill?: boolean;
+  harmonic?: boolean;
+  gain?: number;
+  track?: Tracked[];
+};
 
 let noiseBuf: AudioBuffer | null = null;
 function noise(c: AudioContext) {
@@ -141,6 +150,29 @@ function bowed(kind: StringKind, dest: AudioNode, freq: number, t: number, dur: 
   const c = audio();
   if (o.pizzicato) {
     pluckedString(kind, dest, freq, t, o);
+    return;
+  }
+  if (o.harmonic) {
+    harmonicTone(dest, freq, t, dur, o);
+    return;
+  }
+  if (o.tremolo && dur > 0.18) {
+    const step = 0.088;
+    for (let off = 0; off < dur - 0.02; off += step) {
+      const slice = Math.min(step * 0.92, dur - off);
+      bowed(kind, dest, freq, t + off, slice, { ...o, tremolo: false, staccato: true, gain: (o.gain ?? 1) * (off === 0 ? 1 : 0.85) });
+    }
+    return;
+  }
+  if (o.trill && dur > 0.18) {
+    const step = 0.095;
+    const upper = freq * Math.pow(2, 2 / 12);
+    let k = 0;
+    for (let off = 0; off < dur - 0.02; off += step) {
+      const slice = Math.min(step * 0.96, dur - off);
+      bowed(kind, dest, k % 2 === 0 ? freq : upper, t + off, slice, { ...o, trill: false, vibrato: 0, gain: (o.gain ?? 1) * 0.92 });
+      k++;
+    }
     return;
   }
   const len = o.staccato ? Math.min(dur * 0.42, 0.2) : dur;
@@ -265,6 +297,34 @@ function pluckedString(kind: StringKind, dest: AudioNode, freq: number, t: numbe
   osc.stop(t + decay + 0.05);
   osc2.stop(t + decay + 0.05);
   o.track?.push(osc, osc2);
+}
+
+/** Bồi âm (Harmonic / Flageolet): âm thanh trong suốt, thuần khiết như tiếng sáo. */
+function harmonicTone(dest: AudioNode, freq: number, t: number, dur: number, o: VoiceOpts = {}) {
+  const c = audio();
+  const out = c.createGain();
+  const amp = (o.gain ?? 1) * 0.16;
+  out.gain.setValueAtTime(0, t);
+  out.gain.linearRampToValueAtTime(amp, t + 0.08);
+  out.gain.setValueAtTime(amp * 0.9, t + Math.max(0.09, dur - 0.02));
+  out.gain.linearRampToValueAtTime(0, t + dur + 0.18);
+  out.connect(dest);
+
+  const end = t + dur + 0.22;
+  for (const [mult, lv] of [
+    [1, 0.85],
+    [2, 0.18],
+  ] as const) {
+    const osc = c.createOscillator();
+    osc.type = "sine";
+    osc.frequency.value = freq * mult;
+    const g = c.createGain();
+    g.gain.value = lv;
+    osc.connect(g).connect(out);
+    osc.start(t);
+    osc.stop(end);
+    o.track?.push(osc);
+  }
 }
 
 export const violin = (dest: AudioNode, freq: number, t: number, dur: number, o?: VoiceOpts) => bowed("violin", dest, freq, t, dur, o);
@@ -509,7 +569,11 @@ export class Ensemble {
 }
 
 /** Phát nhanh một chuỗi nốt (nghe mẫu). Hỗ trợ tiền tố đặc biệt của bài kiểm tra. */
-export function playSpec(spec: string, bpm = 80, opts: { vibrato?: boolean; staccato?: boolean; pizzicato?: boolean } = {}) {
+export function playSpec(
+  spec: string,
+  bpm = 80,
+  opts: { vibrato?: boolean; staccato?: boolean; pizzicato?: boolean; tremolo?: boolean; trill?: boolean; harmonic?: boolean } = {},
+) {
   const c = audio();
   const bus = makeBus(1);
   const track: Tracked[] = [];
@@ -523,6 +587,9 @@ export function playSpec(spec: string, bpm = 80, opts: { vibrato?: boolean; stac
   }
   let staccato = !!opts.staccato;
   let pizzicato = !!opts.pizzicato;
+  let tremolo = !!opts.tremolo;
+  let trill = !!opts.trill;
+  let harmonic = !!opts.harmonic;
   let vibIdx = -1;
   if (spec.startsWith("STACCATO:")) {
     staccato = true;
@@ -531,6 +598,18 @@ export function playSpec(spec: string, bpm = 80, opts: { vibrato?: boolean; stac
   if (spec.startsWith("PIZZ:")) {
     pizzicato = true;
     spec = spec.slice(5);
+  }
+  if (spec.startsWith("TREMOLO:")) {
+    tremolo = true;
+    spec = spec.slice(8);
+  }
+  if (spec.startsWith("TRILL:")) {
+    trill = true;
+    spec = spec.slice(6);
+  }
+  if (spec.startsWith("HARMONIC:")) {
+    harmonic = true;
+    spec = spec.slice(9);
   }
   if (spec.startsWith("VIBRATO2:")) {
     vibIdx = 1;
@@ -541,7 +620,7 @@ export function playSpec(spec: string, bpm = 80, opts: { vibrato?: boolean; stac
     const dur = ev.beats * spb;
     if (ev.note) {
       const vib = opts.vibrato || i === vibIdx ? 0.009 : vibIdx >= 0 ? 0 : undefined;
-      violin(bus, midiToFreq(noteToMidi(ev.note)), t0 + t, dur * 0.96, { staccato, pizzicato, vibrato: vib, track });
+      violin(bus, midiToFreq(noteToMidi(ev.note)), t0 + t, dur * 0.96, { staccato, pizzicato, tremolo, trill, harmonic, vibrato: vib, track });
     }
     t += dur;
   });

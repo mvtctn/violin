@@ -7,6 +7,7 @@ import { BEGINNER_SONGS } from "./repertoire/beginner";
 import { ELEMENTARY_SONGS } from "./repertoire/elementary";
 import { INTERMEDIATE_SONGS } from "./repertoire/intermediate";
 import { ADVANCED_SONGS } from "./repertoire/advanced";
+import { MODERN_SONGS } from "./repertoire/modern";
 
 export type Measure = { n: string; c: string };
 export type Song = {
@@ -26,6 +27,7 @@ export const SONGS: Song[] = [
   ...BEGINNER_SONGS,
   ...ELEMENTARY_SONGS,
   ...INTERMEDIATE_SONGS,
+  ...MODERN_SONGS,
   ...ADVANCED_SONGS,
 ];
 

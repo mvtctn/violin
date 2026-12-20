@@ -6,7 +6,29 @@ import { useT } from "@/lib/i18n-client";
 import { Fingerboard, NoteBadge, Staff } from "../MusicArt";
 
 /** Nghe mẫu: phát chuỗi nốt, khuông nhạc và bàn phím sáng theo từng nốt. */
-export function ListenBlock({ title, seq, bpm, caption, vibrato, staccato }: { title: string; seq: string; bpm: number; caption?: string; vibrato?: boolean; staccato?: boolean }) {
+export function ListenBlock({
+  title,
+  seq,
+  bpm,
+  caption,
+  vibrato,
+  staccato,
+  pizzicato,
+  tremolo,
+  trill,
+  harmonic,
+}: {
+  title: string;
+  seq: string;
+  bpm: number;
+  caption?: string;
+  vibrato?: boolean;
+  staccato?: boolean;
+  pizzicato?: boolean;
+  tremolo?: boolean;
+  trill?: boolean;
+  harmonic?: boolean;
+}) {
   const t = useT();
   const events = parseSeq(seq);
   const notes = events.filter((e) => e.note);
@@ -18,7 +40,7 @@ export function ListenBlock({ title, seq, bpm, caption, vibrato, staccato }: { t
   function play() {
     timers.current.forEach(clearTimeout);
     stopRef.current();
-    const r = playSpec(seq, bpm, { vibrato, staccato });
+    const r = playSpec(seq, bpm, { vibrato, staccato, pizzicato, tremolo, trill, harmonic });
     stopRef.current = r.stop;
     let time = 0;
     let idx = 0;

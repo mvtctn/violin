@@ -482,6 +482,30 @@ export const LESSONS_EN: Record<string, LessonEN> = {
     summary: "Classical serenade with 4-part string & piano ensemble.",
     steps: [null],
   },
+  "l8-tremolo-trill": {
+    title: "Tremolo, Trill & Harmonics",
+    summary: "Advanced solo colours: bowed tremolo, finger trill and flute-like harmonics.",
+    steps: [
+      {
+        title: "Orchestral & Solo Colour",
+        body: [
+          "Tremolo: rapid wrist oscillations in the upper third of the bow for dramatic shimmer.",
+          "Trill: fast, relaxed finger alternation between two adjacent notes.",
+          "Harmonics: touch the string lightly at a nodal point (without pressing to the fingerboard) for a glassy, flute-like sound.",
+        ],
+      },
+      { title: "Bowed Tremolo" },
+      { title: "Finger Trill" },
+      { title: "Natural Harmonics" },
+    ],
+    exercise: {
+      questions: [
+        { q: "When playing bowed tremolo, what drives the rapid motion?", options: ["The whole shoulder", "A supple right wrist in the upper third of the bow", "A locked elbow", "Only the thumb"] },
+        { q: "To sound a clear natural harmonic, your left finger should…", options: ["Press hard into the fingerboard", "Touch the string lightly at a node without pressing down", "Pull the string sideways", "Use heavy vibrato"] },
+        { q: "Listen: which technique is this?", options: ["Tremolo (rapid bow)", "Pizzicato (plucked)"] },
+      ],
+    },
+  },
   "l8-recital": {
     title: "Graduation Recital",
     summary: "Record a complete performance piece with the ensemble.",

@@ -7,7 +7,7 @@ export type Step =
   | { kind: "posture" }
   | { kind: "bow-hold" }
   | { kind: "bow-anim"; pattern: ("down" | "up")[]; caption: string }
-  | { kind: "listen"; title: string; seq: string; bpm: number; caption?: string; vibrato?: boolean; staccato?: boolean }
+  | { kind: "listen"; title: string; seq: string; bpm: number; caption?: string; vibrato?: boolean; staccato?: boolean; pizzicato?: boolean; tremolo?: boolean; trill?: boolean; harmonic?: boolean }
   | { kind: "tuner-link" }
   | { kind: "song-preview"; songId: string }
   | { kind: "note-values" };
@@ -645,6 +645,35 @@ export const LEVELS: Level[] = [
         icon: "👑",
         steps: [{ kind: "song-preview", songId: "eine-kleine" }],
         exercise: { type: "play-along", songId: "eine-kleine" },
+      },
+      {
+        id: "l8-tremolo-trill",
+        title: "Tremolo, Láy rền & Bồi âm",
+        summary: "Kỹ thuật biểu diễn nâng cao: rung vĩ, láy ngón và bồi âm sáo.",
+        minutes: 18,
+        icon: "✨",
+        steps: [
+          {
+            kind: "text",
+            title: "Kỹ thuật tạo màu sắc dàn nhạc",
+            body: [
+              "Tremolo: cổ tay phải rung vĩ cực nhanh ở 1/3 ngọn vĩ tạo độ lung linh kịch tính.",
+              "Trill (Láy rền): ngón tay trái gõ nhanh, đều và thả lỏng giữa hai nốt liền kề.",
+              "Bồi âm (Harmonics): chạm hờ đầu ngón ở điểm chia 1/2 dây (không bấm xuống bàn phím) cho tiếng trong suốt như sáo.",
+            ],
+          },
+          { kind: "listen", title: "Tremolo (Rung vĩ)", seq: "E5:3 F#5:3", bpm: 72, tremolo: true },
+          { kind: "listen", title: "Trill (Láy rền)", seq: "A4:3 B4:3", bpm: 72, trill: true },
+          { kind: "listen", title: "Bồi âm (Harmonics)", seq: "A5:2 E6:2", bpm: 64, harmonic: true },
+        ],
+        exercise: {
+          type: "quiz",
+          questions: [
+            { q: "Khi chơi Tremolo, bộ phận nào của tay phải chuyển động chính?", options: ["Cả vai", "Cổ tay phải mềm mại ở 1/3 ngọn vĩ", "Khuỷu tay khóa cứng", "Ngón cái"], answer: 1 },
+            { q: "Để phát ra bồi âm (Harmonics) trong suốt, ngón tay trái cần…", options: ["Ấn thật mạnh sát bàn phím", "Chạm hờ lên dây tại điểm nút, không bấm xuống", "Kéo dây lệch sang bên", "Rung thật mạnh"], answer: 1 },
+            { q: "Nghe: đây là kỹ thuật gì?", options: ["Tremolo (rung vĩ)", "Pizzicato (gẩy dây)"], answer: 0, audio: "TREMOLO:E5:3" },
+          ],
+        },
       },
       {
         id: "l8-recital",

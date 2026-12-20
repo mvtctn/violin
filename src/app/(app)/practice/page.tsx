@@ -1,5 +1,6 @@
 import { getT } from "@/i18n/server";
 import { Metronome, PracticeTimer, RecordingsPanel } from "./tools";
+import { TechniqueLab } from "@/components/audio/TechniqueLab";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -9,11 +10,13 @@ export async function generateMetadata() {
 export default async function PracticePage() {
   const { t } = await getT();
   return (
-    <div>
-      <h1 className="font-display text-4xl font-bold">
-        {t("p.title1")} <span className="text-gradient">{t("p.title2")}</span>
-      </h1>
-      <p className="mt-2 mb-6 text-muted">{t("p.intro")}</p>
+    <div className="space-y-6">
+      <div>
+        <h1 className="font-display text-4xl font-bold">
+          {t("p.title1")} <span className="text-gradient">{t("p.title2")}</span>
+        </h1>
+        <p className="mt-2 text-muted">{t("p.intro")}</p>
+      </div>
       <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
         <div className="space-y-6">
           <PracticeTimer />
@@ -21,6 +24,7 @@ export default async function PracticePage() {
         </div>
         <RecordingsPanel />
       </div>
+      <TechniqueLab />
     </div>
   );
 }

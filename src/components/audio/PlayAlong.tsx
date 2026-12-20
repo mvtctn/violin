@@ -133,6 +133,39 @@ export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (s
   }, [active, notes.length]);
 
   const cur = active >= 0 ? notes[active]?.note : null;
+  const en = lang === "en";
+  const bowTip =
+    song.piano === "harpsichord"
+      ? en
+        ? "Use crisp, light middle-bow strokes (Baroque style); lock in with the harpsichord & cello."
+        : "Dùng nửa giữa cây vĩ gọn, sáng kiểu Baroque; nghe rõ tiếng clavecin và cello giữ nhịp."
+      : song.beatsPerBar === 3
+        ? en
+          ? "Feel the 3/4 waltz pulse: lean gently on beat 1 (down-bow) and lighten beats 2–3."
+          : "Cảm nhận nhịp 3/4 uyển chuyển: nhấn nhẹ phách 1 (kéo xuống) và thả nhẹ phách 2–3."
+        : song.piano === "arpeggio"
+          ? en
+            ? "Use long, smooth legato bows with warm vibrato on sustained notes; listen to the viola inner harmony."
+            : "Kéo vĩ dài, liền tiếng (legato), thêm vibrato ấm ở các nốt ngân; lắng nghe bè viola hòa âm."
+          : en
+            ? "Keep a steady beat in the middle bow; watch string-crossing angles with your right elbow."
+            : "Giữ nhịp chắc ở phần giữa vĩ; chú ý góc khuỷu tay phải khi chuyển dây.";
+  const leftTip =
+    song.difficulty === "Cơ bản"
+      ? en
+        ? "Keep your left wrist straight and curve fingers cleanly over the fingerboard."
+        : "Giữ cổ tay trái thẳng, các ngón bấm cong tròn tự nhiên."
+      : song.difficulty === "Sơ cấp"
+        ? en
+          ? "Check 1st-position finger spacing (1–2 whole step, 2–3 half step) against open strings."
+          : "Kiểm tra khoảng cách thế 1 (ngón 1–2 cách 1 cung, 2–3 sát nửa cung) và so với dây buông."
+        : song.difficulty === "Trung cấp"
+          ? en
+            ? "Prepare the next finger early before string crossings; keep unused fingers relaxed."
+            : "Đặt ngón chuẩn bị trước khi chuyển dây; thả lỏng các ngón chưa bấm."
+          : en
+            ? "Use expressive vibrato on long notes, clean shifts to 3rd position where needed, and dynamic bow speed."
+            : "Dùng vibrato biểu cảm ở nốt dài, chuyển thế 3 mượt khi lên quãng cao và điều tiết tốc độ vĩ theo sắc thái.";
 
   return (
     <div className="card overflow-hidden">
@@ -167,6 +200,22 @@ export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (s
       </div>
 
       <div className="p-5">
+        <div className="mb-4 grid gap-2 rounded-xl border border-gold/20 bg-gold/[0.06] p-3.5 text-xs sm:grid-cols-2">
+          <div className="flex gap-2">
+            <Icon name="bow" className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+            <div>
+              <span className="font-semibold text-gold">{en ? "Bowing & Ensemble: " : "Kỹ thuật vĩ & Hòa tấu: "}</span>
+              <span className="text-cream/85">{bowTip}</span>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Icon name="finger" className="mt-0.5 h-4 w-4 shrink-0 text-teal" />
+            <div>
+              <span className="font-semibold text-teal">{en ? "Left-hand & Intonation: " : "Tay trái & Cao độ: "}</span>
+              <span className="text-cream/85">{leftTip}</span>
+            </div>
+          </div>
+        </div>
         <div ref={staffWrap} className="overflow-x-auto rounded-xl bg-black/20 px-2">
           <Staff events={events} active={active} beatsPerBar={song.beatsPerBar} className="h-36" />
         </div>
