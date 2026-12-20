@@ -72,3 +72,24 @@ Dự án: `D:\MVT\Vibe\Violin` | Site thật: `https://violin.vigebit.app`
 - **B5. Bản nhạc tương tác & MusicXML (`src/lib/musicxml.ts`)**:
   - Đã bổ sung thẻ `<accidental>sharp</accidental>` và `<accidental>flat</accidental>` cho nốt có dấu hóa (`#`, `b`) để MuseScore/OSMD hiển thị đúng dấu hóa. Giữ `<divisions>4</divisions>` hỗ trợ tới nốt móc kép (`0.25` phách), `<clef><sign>G</sign><line>2</line></clef>`.
   - Chưa chạy kiểm tra trực tiếp bằng MuseScore hoặc OpenSheetMusicDisplay trong trình duyệt CLI; `/sheet` tiếp tục dùng renderer SVG nhẹ tự viết (0 CDN, không tải OSMD nặng trên trang chủ).
+
+---
+
+## Bảng tổng kết trung thực (cập nhật cuối đợt sửa 21/12)
+
+| Mục | Tính năng | Trạng thái | Bằng chứng đã kiểm tra | Việc chủ dự án cần làm / Rủi ro |
+|---|---|---|---|---|
+| A1 | Chứng chỉ PDF tiếng Việt & song ngữ (`@pdf-lib/fontkit` + Be Vietnam Pro OFL) | Hoàn thành (đã test sinh PDF thật) | `qa/cert-test-1.pdf` (12.9 KB, "Nguyễn Thị Ánh Tuyết", size 36), `qa/cert-test-2.pdf` (15.3 KB, 43 ký tự, tự thu size 29), `%PDF-` | Mở thử 2 file PDF trong `qa/` bằng mắt hoặc tải từ `/awards` sau khi qua bài kiểm tra |
+| A2 | Hòa tấu từ xa: kiểm tra sở hữu & unique index | Hoàn thành (đã deploy v2.5) | `0007_fixes.sql` (`ensemble_tracks_user_part_uq`), check `recordings.user_id`, max 8 bè, `ON CONFLICT DO UPDATE` | — |
+| A3 | AI feedback: hoàn lượt khi lỗi & UUID check | Hoàn thành (đã deploy v2.5) | `refundUsage()` sàn 0 khi `!resp.ok`/`catch`, `zod` UUID trên `GET` | Đặt `ANTHROPIC_API_KEY` để bật AI thật |
+| A4 | Cron nhắc lịch: GET/POST, dọn 404/410, max 200, timeout 5s | Hoàn thành (đã deploy v2.5) | Code & build PASS, deploy `#0bf2626` | Đặt `VAPID_*` + `CRON_SECRET` và gắn dịch vụ cron gọi `/api/cron/reminders` |
+| A5 | Ẩn `invite_code` với học viên, UUID check `/api/scores`, mở `camera=(self)` | Hoàn thành (đã deploy v2.5) | Code & build PASS, `next.config.ts` cập nhật `Permissions-Policy` | — |
+| B1 | Lớp học đầy đủ (nộp bài, tiến độ, timeline bình luận, chấm điểm, RBAC) | Hoàn thành (build PASS; chờ test E2E trình duyệt) | Commit `6d43032`, `0008_b1_classes.sql`, 4 API routes + `ClassDetailClient.tsx`, `tsc` & `next build` PASS | Thử thực tế với 2 tài khoản giáo viên/học viên trên `violin.vigebit.app/classes` |
+| B2 | Camera tư thế MediaPipe thật (self-hosted wasm + task models) | Hoàn thành (build PASS; chờ test camera thật) | Commit `5a52309`, `public/mediapipe/` (`pose_landmarker_lite.task` 5.51 MB, `hand_landmarker.task` 7.46 MB), `sw.js` `violit-v5`, `tsc` & `next build` PASS | Thử trên laptop/điện thoại có camera trước & kiểm tra FPS |
+| B3 | Hòa tấu từ xa (thu, lệch ms, trộn `OfflineAudioContext`, xuất WAV) | Hoàn thành (build PASS; chờ test trộn micro thật) | Commit `40d50ac`, `src/lib/audio/mix-wav.ts`, `RemoteEnsembleDetail.tsx`, `tsc` & `next build` PASS | Thử thu 2 bè có tai nghe & tải file WAV |
+| B4 | Buổi biểu diễn ảo (`/recital/[code]`, `noindex`, bật/tắt chia sẻ) | Hoàn thành (build PASS; chờ test trình duyệt) | Commit `a829cc9`, `/api/recitals`, `RecitalPlayer.tsx`, `RecitalsManager.tsx`, `tsc` & `next build` PASS | Thử tạo link chia sẻ từ `/practice` và tắt chia sẻ |
+| B5 | Bản nhạc tương tác & MusicXML (`<accidental>`) | Một phần (đã sửa thẻ dấu hóa; chưa mở thử bằng MuseScore) | Commit `2cfa12c`, thêm `<accidental>sharp/flat</accidental>` trong `src/lib/musicxml.ts` | Xuất `.musicxml` từ `/sheet` và mở thử bằng MuseScore |
+| C | QA ảnh chụp 375/768/1440px & Lighthouse mobile | Chưa chạy trong CLI | Không có Chromium/Playwright/Lighthouse headless trong môi trường CLI | Mở kiểm tra trực quan 375/768/1440px (VI/EN) và chạy Lighthouse mobile trên site thật |
+
+Kết thúc đợt sửa: 2026-12-21T06:36+07:00
+
