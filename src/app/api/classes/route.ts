@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
+import { sendPushToUsers } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
 
@@ -87,6 +88,12 @@ export async function POST(req: Request) {
       INSERT INTO assignments (class_id, title, song_id, target_bpm, due_date)
       VALUES (${cls.id}, ${d.title}, ${d.songId ?? null}, ${d.targetBpm ?? null}, ${d.dueDate ?? null})
       RETURNING id`;
+    const students = await db<{ user_id: string }[]>`SELECT user_id FROM class_members WHERE class_id = ${cls.id} AND role = 'student'`;
+    void sendPushToUsers(
+      students.map((s) => s.user_id),
+      { title: "Bài tập mới trong lớp", body: d.title, url: `/classes/${cls.id}` },
+      { title: "New class assignment", body: d.title, url: `/classes/${cls.id}` },
+    );
     return json({ ok: true, id: row.id });
   }
 

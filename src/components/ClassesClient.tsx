@@ -1,10 +1,11 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { useT } from "@/lib/i18n-client";
 import { Icon } from "@/components/art/Icons";
 
-type Cls = { id: string; name: string; invite_code: string; role: string; members_count: number; assignments_count: number };
+type Cls = { id: string; name: string; invite_code: string | null; role: string; members_count: number; assignments_count: number };
 type Assign = { id: string; class_id: string; title: string; song_id: string | null; target_bpm: number | null; due_date: string | null };
 
 export function ClassesClient() {
@@ -102,17 +103,17 @@ export function ClassesClient() {
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {classes.map((c) => (
-              <div key={c.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+              <Link key={c.id} href={`/classes/${c.id}`} className="block rounded-xl border border-white/10 bg-white/[0.03] p-4 transition hover:border-gold/40">
                 <div className="flex items-center justify-between gap-2">
                   <div className="font-semibold">{c.name}</div>
                   <span className="chip !px-2 !py-0.5 text-[10px]">{c.role === "teacher" ? t("cl.teacher") : t("cl.student")}</span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-3 text-xs text-muted">
-                  <span>{t("cl.code")}: <b className="font-mono text-gold">{c.invite_code}</b></span>
+                  {c.invite_code && <span>{t("cl.code")}: <b className="font-mono text-gold">{c.invite_code}</b></span>}
                   <span>{c.members_count} {t("cl.members")}</span>
                   <span>{c.assignments_count} {t("cl.tasks")}</span>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         )}

@@ -50,3 +50,10 @@ Dự án: `D:\MVT\Vibe\Violin` | Site thật: `https://violin.vigebit.app`
     - `qa/cert-test-1.pdf` ("Nguyễn Thị Ánh Tuyết"): `12,903 bytes`, `fontSize: 36`, `width: 396`, header `%PDF-`.
     - `qa/cert-test-2.pdf` ("Nguyễn Trần Hoàng Minh Châu Anh Khoa Tú Đạt", 43 ký tự): `15,375 bytes`, tự thu nhỏ `fontSize: 29`, `width: 700`, header `%PDF-`.
   - `npx tsc --noEmit` & `npx next build` PASS sạch (exit code 0).
+
+### Phần B — Hoàn thiện tính năng
+- **B1. Lớp học đầy đủ (`/classes/[classId]`)**:
+  - Migration `0008_b1_classes.sql` (`submissions_assign_user_uq`).
+  - API: `GET/DELETE /api/classes/[classId]`, `POST/PATCH /api/classes/submissions`, `GET /api/classes/submissions/[submissionId]/audio` (kiểm tra quyền chủ bài nộp hoặc giáo viên), `GET/POST /api/classes/submissions/[submissionId]/comments` (gửi push notification nếu có VAPID).
+  - UI `ClassDetailClient.tsx`: bảng tiến độ giáo viên (`students × assignments`), trình phát audio kèm mốc bình luận theo `at_sec`, chấm điểm `0–100`, nộp/nộp lại bằng `Recorder` hoặc bản ghi có sẵn, xóa học viên/bài giao có xác nhận.
+  - `npx tsc --noEmit` PASS. Chưa kiểm thử end-to-end với 3 tài khoản PGlite trực tiếp trong trình duyệt (đã rà soát kỹ ràng buộc SQL RBAC trong từng route).
