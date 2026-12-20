@@ -61,3 +61,7 @@ Dự án: `D:\MVT\Vibe\Violin` | Site thật: `https://violin.vigebit.app`
   - Đã cài `@mediapipe/tasks-vision` (Apache 2.0), tự host `vision_wasm_internal.*`, `vision_wasm_module_internal.*`, `pose_landmarker_lite.task` (5.51 MB) và `hand_landmarker.task` (7.46 MB) tại `public/mediapipe/`.
   - `sw.js` `violit-v5` cache-first cho `/mediapipe/**`.
   - `PostureCoach.tsx` tải lười sau khi đồng ý và bấm "Bật camera", vẽ khung xương + điểm bàn tay, kiểm tra vai nhún, góc đầu đàn, độ cao khuỷu tay theo dây, đầu cúi (debounce 0.9s chống nhấp nháy), hiển thị FPS, giữ chế độ tự đánh giá dự phòng. `npx tsc --noEmit` PASS.
+- **B3. Hòa tấu từ xa: thu, trộn `OfflineAudioContext`, xuất WAV (`/remote-ensemble/[projectId]`)**:
+  - API: `GET /api/remote-ensemble/[projectId]`, `GET /api/remote-ensemble/[projectId]/audio/[trackId]` (kiểm tra quyền chủ dự án hoặc thành viên dự án).
+  - `src/lib/audio/mix-wav.ts`: trộn nhiều bè trên trình duyệt bằng `OfflineAudioContext`, pan/volume/offsetMs riêng từng bè, vang phòng hòa nhạc `OpenAIR hall.m4a`, mã hóa 16-bit PCM WAV tải về.
+  - UI `RemoteEnsembleDetail.tsx`: nhắc đeo tai nghe, thu từng bè trực tiếp, thanh trượt volume/pan/offset ms, xuất & tải WAV. `npx tsc --noEmit` PASS.

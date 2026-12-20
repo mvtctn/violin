@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { useT } from "@/lib/i18n-client";
@@ -83,13 +84,13 @@ export function RemoteEnsembleClient({ songs }: { songs: Song[] }) {
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {projects.map((p) => (
-              <div key={p.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+              <Link key={p.id} href={`/remote-ensemble/${p.id}`} className="block rounded-xl border border-white/10 bg-white/[0.03] p-4 transition hover:border-gold/40">
                 <div className="font-semibold">{p.title}</div>
                 <div className="mt-1 flex gap-3 text-xs text-muted">
                   <span>{t("cl.code")}: <b className="font-mono text-gold">{p.invite_code}</b></span>
-                  <span>{p.tracks_count}/4 {t("re.parts")}</span>
+                  <span>{p.tracks_count}/8 {t("re.parts")}</span>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         )}
