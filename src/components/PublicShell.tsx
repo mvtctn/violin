@@ -4,8 +4,8 @@ import { LangToggle } from "@/lib/i18n-client";
 import { Icon } from "@/components/art/Icons";
 
 const TXT = {
-  vi: { nav: "Điều hướng chính", course: "Giáo trình", tuner: "Tuner lên dây", cta: "Học miễn phí", about: "Học violin online miễn phí cho người mới bắt đầu, song ngữ Việt – Anh.", learn: "Học", c6: "Giáo trình 6 cấp độ", tg: "Tuner & hướng dẫn lên dây", login: "Đăng ký / Đăng nhập", legal: "Nhạc phẩm sử dụng đều là giai điệu dân gian và cổ điển thuộc phạm vi công cộng. Âm thanh được tổng hợp trực tiếp trong trình duyệt." },
-  en: { nav: "Main navigation", course: "Curriculum", tuner: "Violin tuner", cta: "Start free", about: "Free online violin lessons for complete beginners, in English and Vietnamese.", learn: "Learn", c6: "6-level curriculum", tg: "Tuner & tuning guide", login: "Sign up / Sign in", legal: "All pieces used are public-domain folk and classical melodies. Sound is synthesised live in your browser." },
+  vi: { nav: "Điều hướng chính", course: "Giáo trình", tuner: "Tuner lên dây", cta: "Học miễn phí", about: "Học violin online miễn phí cho người mới bắt đầu, song ngữ Việt – Anh.", learn: "Học", c6: "Giáo trình 8 cấp độ", tg: "Tuner & hướng dẫn lên dây", login: "Đăng ký / Đăng nhập", legal: "Nhạc phẩm sử dụng đều là giai điệu dân gian và cổ điển thuộc phạm vi công cộng. Âm thanh được tổng hợp trực tiếp trong trình duyệt." },
+  en: { nav: "Main navigation", course: "Curriculum", tuner: "Violin tuner", cta: "Start free", about: "Free online violin lessons for complete beginners, in English and Vietnamese.", learn: "Learn", c6: "8-level curriculum", tg: "Tuner & tuning guide", login: "Sign up / Sign in", legal: "All pieces used are public-domain folk and classical melodies. Sound is synthesised live in your browser." },
 };
 
 export async function PublicHeader() {

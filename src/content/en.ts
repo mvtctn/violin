@@ -39,6 +39,16 @@ export const LEVELS_EN: Record<string, { title: string; tier: string; descriptio
     tier: "Advanced",
     description: "Low 2nd finger, the G major scale, vibrato, and playing together with piano and cello.",
   },
+  l7: {
+    title: "Shifting & Advanced Bowing",
+    tier: "Advanced",
+    description: "3rd position, spiccato, double stops and Vivaldi ensemble performance.",
+  },
+  l8: {
+    title: "Classical Performance & Master Ensemble",
+    tier: "Advanced",
+    description: "Dynamics, Bach Double Concerto, Mozart Serenade and your graduation recital.",
+  },
 };
 
 export const LESSONS_EN: Record<string, LessonEN> = {
@@ -379,6 +389,112 @@ export const LESSONS_EN: Record<string, LessonEN> = {
       },
       null,
     ],
+  },
+  "l7-pos3": {
+    title: "3rd Position",
+    summary: "Shift your left hand up the fingerboard to reach C6–E6.",
+    steps: [
+      {
+        title: "Shifting Principles",
+        body: [
+          "In 3rd position, your 1st finger sits where your 3rd finger used to be: D5 on the A string, A5 on the E string.",
+          "Let your thumb glide smoothly with your hand without squeezing the neck.",
+        ],
+      },
+      { title: "3rd Position Range on E" },
+    ],
+    exercise: {
+      questions: [
+        { q: "In 3rd position, which note is finger 1 on the A string?", options: ["B4", "C♯5", "D5", "E5"] },
+        { q: "In 3rd position, which note is finger 1 on the E string?", options: ["F♯5", "G♯5", "A5", "B5"] },
+        { q: "When shifting from 1st to 3rd position, your left thumb should…", options: ["Stay locked at the nut", "Glide lightly with your hand without squeezing", "Leave the violin completely", "Grip the body tightly"] },
+      ],
+    },
+  },
+  "l7-spiccato": {
+    title: "Spiccato & Martelé",
+    summary: "Bouncing bow strokes and crisp classical articulation.",
+    steps: [
+      {
+        title: "Natural Bow Bounce",
+        body: [
+          "Spiccato uses the natural spring of the stick near the balance point (about a third up from the frog), letting the bow bounce lightly off the string.",
+          "Martelé uses a crisp 'bite' on the string before each fast stroke.",
+        ],
+      },
+      { title: "Spiccato on Mozart's Theme" },
+    ],
+    exercise: { title: "Keep a steady spiccato pulse for 16 beats at 112 BPM" },
+  },
+  "l7-doublestops": {
+    title: "Double Stops",
+    summary: "Bow two adjacent strings together for rich two-part harmony.",
+    steps: [
+      {
+        title: "Balancing Bow Weight",
+        body: [
+          "Set the bow hair in the middle plane between two adjacent strings (such as D and A) with relaxed arm weight so both speak evenly.",
+          "Start by using an open string as a drone while fingering the melody on the next string.",
+        ],
+      },
+      { title: "D–A Drone and Fifths" },
+    ],
+  },
+  "l7-vivaldi": {
+    title: "Spring – Vivaldi (Excerpt)",
+    summary: "Radiant Baroque ensemble with harpsichord, viola and cello.",
+    steps: [
+      { title: "Baroque Style", body: ["Use crisp, bright strokes in the middle of the bow and lock in with the harpsichord and cello."] },
+      null,
+    ],
+  },
+  "l8-dynamics": {
+    title: "Dynamics & Expression (p, f, crescendo)",
+    summary: "Control bow speed, arm weight and contact point.",
+    steps: [
+      {
+        title: "Three Tone Variables",
+        body: [
+          "Violin volume and colour come from three variables: bow speed, arm weight, and contact point (near the bridge = bright & projecting; near the fingerboard = soft & veiled).",
+          "For a smooth crescendo, gradually increase bow speed and nudge the contact point closer to the bridge.",
+        ],
+      },
+      { title: "Singing Legato (Méditation)" },
+    ],
+    exercise: {
+      questions: [
+        { q: "For a bright, projecting forte sound, where should you place the bow?", options: ["Over the fingerboard (sul tasto)", "Closer to the bridge", "By the scroll", "In the middle of the fingerboard"] },
+        { q: "What tone does bowing over the fingerboard (sul tasto) create?", options: ["Very harsh", "Soft, gentle, with fewer high overtones", "Heavy bounce", "Silent"] },
+        { q: "To play a smooth crescendo, you should…", options: ["Gradually increase bow speed and arm weight", "Slam the bow onto the string", "Stop vibrato", "Use less bow hair"] },
+      ],
+    },
+  },
+  "l8-bach": {
+    title: "Bach – Double Violin Concerto (D minor)",
+    summary: "Baroque contrapuntal masterpiece in D minor.",
+    steps: [
+      { title: "D Minor Key Signature", body: ["D minor uses B♭ (low 1st finger on A, low 2nd finger on G). Keep your eighth notes steady and crisp."] },
+      null,
+    ],
+  },
+  "l8-mozart": {
+    title: "Mozart – Eine kleine Nachtmusik",
+    summary: "Classical serenade with 4-part string & piano ensemble.",
+    steps: [null],
+  },
+  "l8-recital": {
+    title: "Graduation Recital",
+    summary: "Record a complete performance piece with the ensemble.",
+    steps: [
+      {
+        title: "Ready for the Stage",
+        body: [
+          "You have journeyed from your first open-string notes to masterpieces by Vivaldi, Bach, Mozart and Beethoven.",
+          "Choose your favourite piece (such as Ave Maria, Méditation, or Czárdás) and record a full take with the ensemble to celebrate your graduation!",
+        ],
+      },
+    ],
+    exercise: { prompt: "Record your graduation recital piece with the ensemble backing." },
   },
 };
 

@@ -1,8 +1,13 @@
 /**
- * Bài nhạc & bài tập hòa tấu. Toàn bộ là giai điệu dân gian / cổ điển thuộc phạm vi công cộng,
- * phần đệm piano + cello được sinh tự động từ ký hiệu hợp âm từng ô nhịp.
- * Mỗi ô nhịp: notes = chuỗi "Nốt:phách", chords = hợp âm (nhiều hợp âm cách nhau dấu cách thì chia đều ô nhịp).
+ * Kho 55+ bản nhạc & bài tập hòa tấu (dân gian & cổ điển thuộc phạm vi công cộng).
+ * Chia mô-đun theo trình độ trong src/content/repertoire/ để dễ bổ sung thêm bài mới trong tương lai.
+ * Mỗi ô nhịp: n = chuỗi "Nốt:phách", c = hợp âm (tự động sinh hòa âm 4 bè: Violin, Viola, Piano/Clavecin, Cello).
  */
+import { BEGINNER_SONGS } from "./repertoire/beginner";
+import { ELEMENTARY_SONGS } from "./repertoire/elementary";
+import { INTERMEDIATE_SONGS } from "./repertoire/intermediate";
+import { ADVANCED_SONGS } from "./repertoire/advanced";
+
 export type Measure = { n: string; c: string };
 export type Song = {
   id: string;
@@ -11,222 +16,17 @@ export type Song = {
   difficulty: "Cơ bản" | "Sơ cấp" | "Trung cấp" | "Nâng cao";
   bpm: number;
   beatsPerBar: number;
-  piano: "block" | "arpeggio" | "waltz" | "alberti";
+  piano: "block" | "arpeggio" | "waltz" | "alberti" | "harpsichord";
   cello: "root" | "root-fifth" | "sustain";
   description: string;
   measures: Measure[];
 };
 
-const twinkleA: Measure[] = [
-  { n: "A4 A4 E5 E5", c: "A" },
-  { n: "F#5 F#5 E5:2", c: "D A" },
-  { n: "D5 D5 C#5 C#5", c: "D A" },
-  { n: "B4 B4 A4:2", c: "E A" },
-];
-
 export const SONGS: Song[] = [
-  {
-    id: "open-strings",
-    title: "Vũ điệu dây buông",
-    composer: "Bài tập Violin Academy",
-    difficulty: "Cơ bản",
-    bpm: 72,
-    beatsPerBar: 4,
-    piano: "block",
-    cello: "sustain",
-    description: "Chỉ dùng dây buông Rê và La, mỗi nốt kéo 2 phách. Tập kéo vĩ đều cùng đàn piano và cello.",
-    measures: [
-      { n: "D4:2 D4:2", c: "D" },
-      { n: "A4:2 A4:2", c: "A" },
-      { n: "D4:2 A4:2", c: "D A" },
-      { n: "D4:4", c: "D" },
-      { n: "A4:2 A4:2", c: "A" },
-      { n: "E5:2 E5:2", c: "A" },
-      { n: "A4:2 D4:2", c: "A D" },
-      { n: "D4:4", c: "D" },
-    ],
-  },
-  {
-    id: "scale-d",
-    title: "Gam Rê trưởng",
-    composer: "Bài tập gam",
-    difficulty: "Sơ cấp",
-    bpm: 70,
-    beatsPerBar: 4,
-    piano: "arpeggio",
-    cello: "root",
-    description: "Gam đầu tiên của mọi người học violin: dây Rê rồi dây La, đi lên và đi xuống.",
-    measures: [
-      { n: "D4 E4 F#4 G4", c: "D G" },
-      { n: "A4 B4 C#5 D5", c: "A D" },
-      { n: "D5 C#5 B4 A4", c: "D A" },
-      { n: "G4 F#4 E4 D4", c: "G D" },
-      { n: "D4:4", c: "D" },
-    ],
-  },
-  {
-    id: "twinkle",
-    title: "Lấp lánh ngôi sao nhỏ",
-    composer: "Dân ca Pháp (Ah! vous dirai-je, maman)",
-    difficulty: "Sơ cấp",
-    bpm: 84,
-    beatsPerBar: 4,
-    piano: "arpeggio",
-    cello: "root",
-    description: "Giai điệu kinh điển cho người mới, giọng La trưởng, bắt đầu từ dây La buông.",
-    measures: [
-      ...twinkleA,
-      { n: "E5 E5 D5 D5", c: "A D" },
-      { n: "C#5 C#5 B4:2", c: "A E" },
-      { n: "E5 E5 D5 D5", c: "A D" },
-      { n: "C#5 C#5 B4:2", c: "A E" },
-      ...twinkleA,
-    ],
-  },
-  {
-    id: "mary",
-    title: "Chú cừu nhỏ của Mary",
-    composer: "Dân ca Mỹ",
-    difficulty: "Sơ cấp",
-    bpm: 88,
-    beatsPerBar: 4,
-    piano: "block",
-    cello: "root-fifth",
-    description: "Ba nốt Đô thăng – Si – La trên dây La: luyện ngón 1 và ngón 2.",
-    measures: [
-      { n: "C#5 B4 A4 B4", c: "A" },
-      { n: "C#5 C#5 C#5:2", c: "A" },
-      { n: "B4 B4 B4:2", c: "E" },
-      { n: "C#5 E5 E5:2", c: "A" },
-      { n: "C#5 B4 A4 B4", c: "A" },
-      { n: "C#5 C#5 C#5 C#5", c: "A" },
-      { n: "B4 B4 C#5 B4", c: "E" },
-      { n: "A4:4", c: "A" },
-    ],
-  },
-  {
-    id: "ode",
-    title: "Khúc ca Niềm vui",
-    composer: "L. v. Beethoven – Giao hưởng số 9",
-    difficulty: "Sơ cấp",
-    bpm: 80,
-    beatsPerBar: 4,
-    piano: "alberti",
-    cello: "root",
-    description: "Giai điệu nổi tiếng nhất của Beethoven, nằm gọn trên dây Rê.",
-    measures: [
-      { n: "F#4 F#4 G4 A4", c: "D" },
-      { n: "A4 G4 F#4 E4", c: "D A" },
-      { n: "D4 D4 E4 F#4", c: "D" },
-      { n: "F#4:1.5 E4:0.5 E4:2", c: "D A" },
-      { n: "F#4 F#4 G4 A4", c: "D" },
-      { n: "A4 G4 F#4 E4", c: "D A" },
-      { n: "D4 D4 E4 F#4", c: "D" },
-      { n: "E4:1.5 D4:0.5 D4:2", c: "A D" },
-    ],
-  },
-  {
-    id: "scale-a",
-    title: "Gam La trưởng",
-    composer: "Bài tập gam",
-    difficulty: "Trung cấp",
-    bpm: 76,
-    beatsPerBar: 4,
-    piano: "arpeggio",
-    cello: "root",
-    description: "Dây La rồi dây Mi: ngón 3 trên dây Mi là nốt Sol thăng – nhớ đặt ngón sát ngón 2.",
-    measures: [
-      { n: "A4 B4 C#5 D5", c: "A D" },
-      { n: "E5 F#5 G#5 A5", c: "E A" },
-      { n: "A5 G#5 F#5 E5", c: "A E" },
-      { n: "D5 C#5 B4 A4", c: "D A" },
-      { n: "A4:4", c: "A" },
-    ],
-  },
-  {
-    id: "lightly-row",
-    title: "Chèo thuyền nhẹ nhàng",
-    composer: "Dân ca Đức (Hänschen klein)",
-    difficulty: "Trung cấp",
-    bpm: 92,
-    beatsPerBar: 4,
-    piano: "alberti",
-    cello: "root-fifth",
-    description: "Luyện chuyển dây Rê – La và giữ nhịp đều với nốt trắng.",
-    measures: [
-      { n: "A4 F#4 F#4:2", c: "D" },
-      { n: "G4 E4 E4:2", c: "A" },
-      { n: "D4 E4 F#4 G4", c: "D" },
-      { n: "A4 A4 A4:2", c: "D" },
-      { n: "A4 F#4 F#4:2", c: "D" },
-      { n: "G4 E4 E4:2", c: "A" },
-      { n: "D4 F#4 A4 A4", c: "D A" },
-      { n: "D4:4", c: "D" },
-    ],
-  },
-  {
-    id: "scale-g",
-    title: "Gam Sol trưởng",
-    composer: "Bài tập gam",
-    difficulty: "Nâng cao",
-    bpm: 72,
-    beatsPerBar: 4,
-    piano: "arpeggio",
-    cello: "root",
-    description: "Ngón 2 THẤP trên dây La (Đô bình) và ngón 2 cao trên dây Rê (Fa thăng). Bắt đầu từ dây Sol buông.",
-    measures: [
-      { n: "G3 A3 B3 C4", c: "G C" },
-      { n: "D4 E4 F#4 G4", c: "D G" },
-      { n: "G4 A4 B4 C5", c: "G C" },
-      { n: "D5:4", c: "D" },
-      { n: "C5 B4 A4 G4", c: "C G" },
-      { n: "F#4 E4 D4 C4", c: "D C" },
-      { n: "B3 A3 G3:2", c: "G D G" },
-    ],
-  },
-  {
-    id: "minuet",
-    title: "Minuet Sol trưởng",
-    composer: "C. Petzold (Sổ tay Anna Magdalena Bach)",
-    difficulty: "Nâng cao",
-    bpm: 96,
-    beatsPerBar: 3,
-    piano: "waltz",
-    cello: "root",
-    description: "Điệu nhảy 3/4 thanh lịch thời Baroque: móc đơn đều, ngón 2 thấp và ngón 2 cao xen kẽ.",
-    measures: [
-      { n: "D5 G4:0.5 A4:0.5 B4:0.5 C5:0.5", c: "G" },
-      { n: "D5 G4 G4", c: "G" },
-      { n: "E5 C5:0.5 D5:0.5 E5:0.5 F#5:0.5", c: "C" },
-      { n: "G5 G4 G4", c: "G" },
-      { n: "C5 D5:0.5 C5:0.5 B4:0.5 A4:0.5", c: "C" },
-      { n: "B4 C5:0.5 B4:0.5 A4:0.5 G4:0.5", c: "G" },
-      { n: "F#4 G4:0.5 A4:0.5 B4:0.5 G4:0.5", c: "D" },
-      { n: "A4:3", c: "D" },
-    ],
-  },
-  {
-    id: "canon",
-    title: "Canon cung Rê",
-    composer: "J. Pachelbel",
-    difficulty: "Nâng cao",
-    bpm: 66,
-    beatsPerBar: 4,
-    piano: "arpeggio",
-    cello: "sustain",
-    description: "Tác phẩm hòa tấu kinh điển: cello giữ vòng bass bất tận, violin hát giai điệu bên trên.",
-    measures: [
-      { n: "F#5:2 E5:2", c: "D A" },
-      { n: "D5:2 C#5:2", c: "Bm F#m" },
-      { n: "B4:2 A4:2", c: "G D" },
-      { n: "B4:2 C#5:2", c: "G A" },
-      { n: "F#5 D5 E5 C#5", c: "D A" },
-      { n: "D5 B4 C#5 A4", c: "Bm F#m" },
-      { n: "B4 G4 A4 F#4", c: "G D" },
-      { n: "G4 E4 A4:2", c: "G A" },
-      { n: "D5:4", c: "D" },
-    ],
-  },
+  ...BEGINNER_SONGS,
+  ...ELEMENTARY_SONGS,
+  ...INTERMEDIATE_SONGS,
+  ...ADVANCED_SONGS,
 ];
 
 export const songById = (id: string) => SONGS.find((s) => s.id === id);

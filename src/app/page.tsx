@@ -159,7 +159,7 @@ export default async function Home() {
         {/* LEVELS */}
         <section className="mx-auto mt-20 max-w-6xl px-4 sm:px-8" aria-labelledby="lo-trinh">
           <h2 id="lo-trinh" className="font-display text-4xl font-bold">
-            {en ? "6-level learning path" : "Lộ trình 6 cấp độ"}
+            {en ? "8-level learning path" : "Lộ trình 8 cấp độ"}
           </h2>
           <p className="mt-2 text-muted">{en ? "Progressive difficulty, with a test at the end of each level." : "Trình độ tăng dần, mỗi cấp kết thúc bằng một bài kiểm tra."}</p>
           <ol className="mt-8 grid gap-4 md:grid-cols-3">
@@ -207,11 +207,16 @@ export default async function Home() {
                   : "Từ “Lấp lánh ngôi sao nhỏ”, “Khúc ca Niềm vui” của Beethoven đến Minuet Sol trưởng và Canon cung Rê của Pachelbel. Phần đệm được tạo theo hợp âm, bạn điều chỉnh tốc độ và từng nhạc cụ."}
               </p>
               <ul className="mt-4 flex flex-wrap gap-2">
-                {songs.map((s) => (
+                {songs.slice(0, 10).map((s) => (
                   <li key={s.id} className="chip">
                     {s.title}
                   </li>
                 ))}
+                {songs.length > 10 && (
+                  <li className="chip !bg-gold/15 !text-gold">
+                    +{songs.length - 10} {en ? "more pieces" : "bài khác"}
+                  </li>
+                )}
               </ul>
             </div>
             <div className="flex justify-center gap-6" aria-hidden>

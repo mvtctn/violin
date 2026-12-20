@@ -505,6 +505,167 @@ export const LEVELS: Level[] = [
       },
     ],
   },
+  {
+    id: "l7",
+    order: 7,
+    title: "Chuyển thế bấm & Kỹ thuật vĩ nâng cao",
+    tier: "Nâng cao",
+    color: "#e0675e",
+    description: "Thế bấm thứ 3, spiccato, hợp âm hai dây và trình diễn Vivaldi.",
+    lessons: [
+      {
+        id: "l7-pos3",
+        title: "Thế bấm thứ 3 (3rd Position)",
+        summary: "Dịch tay trái lên cần đàn để mở rộng âm vực lên Đô6 – Mi6.",
+        minutes: 18,
+        icon: "☝️",
+        steps: [
+          {
+            kind: "text",
+            title: "Nguyên tắc chuyển thế",
+            body: [
+              "Ở thế thứ 3, ngón 1 đặt đúng vị trí cũ của ngón 3 ở thế 1: trên dây La là nốt Rê (D5), trên dây Mi là nốt La (A5).",
+              "Giữ ngón cái đi cùng bàn tay một cách thả lỏng, không bóp cần đàn khi trượt nhẹ lên.",
+            ],
+          },
+          { kind: "listen", title: "Âm vực thế 3 trên dây Mi", seq: "A5 B5 C#6 D6:2 C#6 B5 A5:2", bpm: 72 },
+        ],
+        exercise: {
+          type: "quiz",
+          questions: [
+            { q: "Ở thế bấm thứ 3, ngón 1 trên dây La là nốt nào?", options: ["Si (B4)", "Đô thăng (C#5)", "Rê (D5)", "Mi (E5)"], answer: 2 },
+            { q: "Ở thế bấm thứ 3, ngón 1 trên dây Mi là nốt nào?", options: ["Fa thăng (F#5)", "Sol thăng (G#5)", "La (A5)", "Si (B5)"], answer: 2 },
+            { q: "Khi chuyển từ thế 1 lên thế 3, ngón cái trái nên…", options: ["Giữ cố định ở hạ ẩn", "Trượt nhẹ cùng bàn tay, không bóp cần", "Nhấc hẳn khỏi đàn", "Kẹp chặt vào thân đàn"], answer: 1 },
+          ],
+        },
+      },
+      {
+        id: "l7-spiccato",
+        title: "Spiccato & Martelé",
+        summary: "Kỹ thuật nảy vĩ và nhấn sắc nét của nhạc cổ điển.",
+        minutes: 15,
+        icon: "〰️",
+        steps: [
+          {
+            kind: "text",
+            title: "Vĩ nảy tự nhiên",
+            body: [
+              "Spiccato dùng độ đàn hồi tự nhiên của cán vĩ tại điểm cân bằng (khoảng 1/3 từ gót vĩ), để vĩ tự nảy nhẹ khỏi dây giữa mỗi nốt.",
+              "Martelé tạo cú 'cắn dây' dứt khoát trước khi kéo nhanh rồi dừng lại.",
+            ],
+          },
+          { kind: "listen", title: "Spiccato trên chủ đề Mozart", seq: "G4:0.5 G4:0.5 B4:0.5 G4:0.5 D5:0.5 B4:0.5 G5:1", bpm: 108, staccato: true },
+        ],
+        exercise: { type: "rhythm", bpm: 112, beats: 16, title: "Giữ nhịp spiccato 16 phách ở 112 BPM" },
+      },
+      {
+        id: "l7-doublestops",
+        title: "Hợp âm hai dây (Double Stops)",
+        summary: "Kéo đồng thời hai dây để tạo bè hòa âm dày dặn.",
+        minutes: 15,
+        icon: "🔀",
+        steps: [
+          {
+            kind: "text",
+            title: "Cân bằng lực vĩ trên hai dây",
+            body: [
+              "Đặt lông vĩ nằm trên mặt phẳng trung gian giữa hai dây cạnh nhau (ví dụ Rê và La). Hạ nhẹ trọng lượng cánh tay phải để cả hai dây cùng rung đều.",
+              "Bắt đầu bằng cách giữ một dây buông làm nền (drone) và bấm giai điệu trên dây còn lại.",
+            ],
+          },
+          { kind: "listen", title: "Hợp âm Rê – La và quãng 5", seq: "D4:2 A4:2 D4:2 E5:2", bpm: 70 },
+        ],
+        exercise: { type: "play-along", songId: "musette-d" },
+      },
+      {
+        id: "l7-vivaldi",
+        title: "Mùa Xuân – Vivaldi (Trích đoạn)",
+        summary: "Hòa tấu Baroque rực rỡ cùng clavecin, viola và cello.",
+        minutes: 20,
+        icon: "✨",
+        steps: [
+          { kind: "text", title: "Phong cách Baroque", body: ["Chơi bằng vĩ gọn, sáng ở phần giữa vĩ; nghe rõ tiếng clavecin và cello giữ nhịp."] },
+          { kind: "song-preview", songId: "vivaldi-spring" },
+        ],
+        exercise: { type: "play-along", songId: "vivaldi-spring" },
+      },
+    ],
+  },
+  {
+    id: "l8",
+    order: 8,
+    title: "Trình diễn cổ điển & Hòa tấu bậc thầy",
+    tier: "Nâng cao",
+    color: "#f59e0b",
+    description: "Sắc thái biểu cảm, Bach Concerto hai violin, Beethoven & buổi hòa nhạc tốt nghiệp.",
+    lessons: [
+      {
+        id: "l8-dynamics",
+        title: "Sắc thái & Biểu cảm (p, f, crescendo)",
+        summary: "Điều khiển tốc độ vĩ, lực tì và điểm tiếp xúc.",
+        minutes: 15,
+        icon: "🌊",
+        steps: [
+          {
+            kind: "text",
+            title: "Ba yếu tố tạo âm sắc",
+            body: [
+              "Âm lượng và màu sắc tiếng violin phụ thuộc vào 3 biến số: tốc độ kéo vĩ, trọng lượng cánh tay (tì nhẹ hay sâu) và điểm tiếp xúc (gần ngựa đàn = sáng mạnh; gần bàn phím = êm dịu).",
+              "Muốn crescendo (mạnh dần): tăng dần tốc độ vĩ và đưa điểm tiếp xúc nhích về phía ngựa đàn.",
+            ],
+          },
+          { kind: "listen", title: "Giai điệu hát dài (Meditation)", seq: "F#5:2 A4:1 D5:1 F#5:1.5 E5:0.5 D5:2", bpm: 60, vibrato: true },
+        ],
+        exercise: {
+          type: "quiz",
+          questions: [
+            { q: "Muốn âm thanh sáng, vang và mạnh (forte), nên đặt vĩ ở đâu?", options: ["Trên bàn phím (sul tasto)", "Gần ngựa đàn hơn", "Sát cuộn đàn", "Giữa bàn phím"], answer: 1 },
+            { q: "Kéo vĩ gần bàn phím (sul tasto) tạo ra âm sắc như thế nào?", options: ["Rất gắt", "Êm dịu, mờ ảo, ít họa âm cao", "Nảy mạnh", "Không ra tiếng"], answer: 1 },
+            { q: "Để chơi crescendo (to dần) mượt mà, bạn nên…", options: ["Tăng dần tốc độ vĩ và lực cánh tay", "Đập vĩ xuống dây", "Ngừng vibrato", "Dùng ít lông vĩ hơn"], answer: 0 },
+          ],
+        },
+      },
+      {
+        id: "l8-bach",
+        title: "Bach – Concerto hai Violin (Rê thứ)",
+        summary: "Kiệt tác đối vị Baroque ở giọng Rê thứ.",
+        minutes: 20,
+        icon: "🏛️",
+        steps: [
+          { kind: "text", title: "Lưu ý dấu hóa Rê thứ", body: ["Giọng Rê thứ có Si giáng (ngón 1 thấp trên dây La, ngón 2 thấp trên dây Sol). Giữ nhịp móc đơn thật đều."] },
+          { kind: "song-preview", songId: "bach-double" },
+        ],
+        exercise: { type: "play-along", songId: "bach-double" },
+      },
+      {
+        id: "l8-mozart",
+        title: "Mozart – Eine kleine Nachtmusik",
+        summary: "Hòa tấu serenade cổ điển với 4 bè dây & piano.",
+        minutes: 20,
+        icon: "👑",
+        steps: [{ kind: "song-preview", songId: "eine-kleine" }],
+        exercise: { type: "play-along", songId: "eine-kleine" },
+      },
+      {
+        id: "l8-recital",
+        title: "Buổi hòa nhạc tốt nghiệp",
+        summary: "Thu âm tác phẩm biểu diễn hoàn chỉnh cùng dàn nhạc.",
+        minutes: 25,
+        icon: "🎉",
+        steps: [
+          {
+            kind: "text",
+            title: "Sẵn sàng lên sân khấu",
+            body: [
+              "Bạn đã đi từ những nốt dây buông đầu tiên tới các kiệt tác của Vivaldi, Bach, Mozart và Beethoven.",
+              "Hãy chọn một bản nhạc bạn yêu thích nhất (hoặc Ave Maria / Meditation / Czárdás), ghi âm lại cùng phần đệm để lưu dấu mốc tốt nghiệp!",
+            ],
+          },
+        ],
+        exercise: { type: "record", prompt: "Ghi âm bản nhạc biểu diễn tốt nghiệp của bạn cùng phần đệm.", songId: "ave-maria" },
+      },
+    ],
+  },
 ];
 
 export const ALL_LESSONS = LEVELS.flatMap((l) => l.lessons.map((ls) => ({ ...ls, levelId: l.id })));
@@ -541,5 +702,5 @@ export const BADGES = [
   { id: "minutes-60", icon: "⏳", title: "Giờ vàng", desc: "Tổng 60 phút luyện tập" },
   { id: "minutes-600", icon: "🏅", title: "Mười giờ", desc: "Tổng 600 phút luyện tập" },
   { id: "schedule", icon: "📅", title: "Có kế hoạch", desc: "Tạo lịch tập hằng tuần" },
-  ...LEVELS.map((l) => ({ id: `level-${l.id}`, icon: ["🥉", "🥈", "🥇", "🏆", "🎖️", "👑"][l.order - 1], title: `Tốt nghiệp: ${l.title}`, desc: `Vượt qua bài kiểm tra cấp ${l.order}` })),
+  ...LEVELS.map((l) => ({ id: `level-${l.id}`, icon: ["🥉", "🥈", "🥇", "🏆", "🎖️", "👑", "💎", "🌟"][l.order - 1] ?? "🏆", title: `Tốt nghiệp: ${l.title}`, desc: `Vượt qua bài kiểm tra cấp ${l.order}` })),
 ];

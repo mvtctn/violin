@@ -2,7 +2,8 @@
 import type { Lang } from "@/i18n/dict";
 import { BADGES, LEVELS, RANKS, type Exercise, type Lesson, type Level, type Step } from "./curriculum";
 import { SONGS, type Song } from "./songs";
-import { BADGES_EN, LESSONS_EN, LEVELS_EN, RANKS_EN, SONGS_EN } from "./en";
+import { BADGES_EN, LESSONS_EN, LEVELS_EN, RANKS_EN } from "./en";
+import { REPERTOIRE_EN } from "./repertoire/en";
 
 function lessonEN(l: Lesson): Lesson {
   const tr = LESSONS_EN[l.id];
@@ -41,7 +42,7 @@ export const levelFor = (id: string, lang: Lang) => levelsFor(lang).find((l) => 
 
 export function songFor(s: Song, lang: Lang): Song {
   if (lang === "vi") return s;
-  const tr = SONGS_EN[s.id];
+  const tr = REPERTOIRE_EN[s.id];
   return tr ? ({ ...s, ...tr } as Song) : s;
 }
 export const songsFor = (lang: Lang) => SONGS.map((s) => songFor(s, lang));

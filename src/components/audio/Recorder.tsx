@@ -73,7 +73,7 @@ export function Recorder({ lessonId, songId, defaultTitle, onSaved }: { lessonId
         if (s2 >= 180) stop();
       }, 250);
       setState("rec");
-      if (backing && song) (ens.current ??= new Ensemble()).play(song, song.bpm, { violin: false, piano: true, cello: true, click: false }, 1);
+      if (backing && song) (ens.current ??= new Ensemble()).play(song, song.bpm, { violin: false, viola: true, piano: true, cello: true, click: false }, 1);
     } catch {
       setErr("Không truy cập được micro. Hãy cho phép quyền micro trong trình duyệt.");
     }

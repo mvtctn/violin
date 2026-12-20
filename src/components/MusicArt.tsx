@@ -53,6 +53,11 @@ export function Staff({ events, active = -1, beatsPerBar, className }: { events:
               ♯
             </text>
           )}
+          {ev.note.includes("b") && (
+            <text x={cx - 22} y={y + 5} fontSize="16" fill={color} fontFamily="'Noto Music', serif">
+              ♭
+            </text>
+          )}
           <ellipse cx={cx} cy={y} rx="6.6" ry="4.8" transform={`rotate(-20 ${cx} ${y})`} fill={hollow ? "none" : color} stroke={color} strokeWidth={hollow ? 2 : 1} />
           {ev.beats < 4 &&
             (up ? (

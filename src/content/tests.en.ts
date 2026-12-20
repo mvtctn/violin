@@ -63,4 +63,20 @@ export const TESTS_EN: Record<string, { q: string; options: string[]; note?: str
     { q: "Listen: is this a major or minor chord?", options: ["Major", "Minor"] },
     { q: "When playing in an ensemble, which instrument should you listen to for the best timing?", options: ["Cello (bass)", "Only yourself", "No need to listen", "Clapping"] },
   ],
+  l7: [
+    { q: "In 3rd position, which note is finger 1 on the A string?", options: ["B", "C♯", "D (D5)", "E"] },
+    { q: "In 3rd position, which note is finger 1 on the E string?", options: ["F♯", "G♯", "A (A5)", "B"] },
+    { q: "What is spiccato?", options: ["Smoothly connected bowing", "A light bouncing bow stroke off the string", "Plucking the string", "Playing two strings at once"] },
+    { q: "Listen: how is this phrase played?", options: ["Pizzicato (plucked)", "Legato (bowed smoothly)"] },
+    { q: "When playing double stops, where should the bow sit?", options: ["Only on the upper string", "In the middle plane touching both strings evenly", "Right next to the scroll", "Pressed hard on the bridge"] },
+    { q: "Which work is Vivaldi's 'Spring (La Primavera)' from?", options: ["The Four Seasons", "Brandenburg Concertos", "Requiem", "Swan Lake"] },
+  ],
+  l8: [
+    { q: "For a bright, projecting forte sound, where should you bow?", options: ["Over the fingerboard", "Closer to the bridge", "Near the scroll", "Off the string"] },
+    { q: "What tone colour does bowing over the fingerboard (sul tasto) produce?", options: ["Soft, gentle and flute-like", "Harsh and metallic", "Sharp and percussive", "Out of tune"] },
+    { q: "What key is J. S. Bach's Double Violin Concerto (BWV 1043) in?", options: ["C major", "D minor", "E major", "G major"] },
+    { q: "In D minor, how is B played?", options: ["B natural", "B♭ (low 1st finger on A)", "B♯", "Open string"] },
+    { q: "Listen: is this chord major or minor?", options: ["Major", "Minor"] },
+    { q: "Which keyboard instrument is typical in Baroque ensembles (Bach, Vivaldi)?", options: ["Synthesizer", "Harpsichord", "Accordion", "Drum kit"] },
+  ],
 };

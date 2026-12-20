@@ -49,7 +49,7 @@ const vi = {
   "l.levelTag": "Cấp {n} · {t}",
 
   "learn.title": "Lộ trình học",
-  "learn.intro": "6 cấp độ từ Cơ bản đến Nâng cao & Hòa tấu. Hoàn thành bài trước để mở bài sau; vượt qua bài kiểm tra (≥ 80%) để lên cấp.",
+  "learn.intro": "8 cấp độ từ Cơ bản đến Nâng cao & Hòa tấu. Hoàn thành bài trước để mở bài sau; vượt qua bài kiểm tra (≥ 80%) để lên cấp.",
   "learn.level": "Cấp {n} · {tier}",
   "learn.lessonN": "Bài {n}",
   "learn.learnNow": "Học ngay",
@@ -114,7 +114,8 @@ const vi = {
   "tier.Nâng cao": "Nâng cao",
 
   "pa.violin": "Violin mẫu",
-  "pa.piano": "Piano",
+  "pa.viola": "Viola",
+  "pa.piano": "Piano / Clavecin",
   "pa.cello": "Cello",
   "pa.click": "Metronome",
   "pa.on": "bật",
@@ -381,7 +382,7 @@ const en: Record<Key, string> = {
   "l.levelTag": "Level {n} · {t}",
 
   "learn.title": "Learning path",
-  "learn.intro": "6 levels from Beginner to Advanced & Ensemble. Finish each lesson to unlock the next; pass the level test (≥ 80%) to move up.",
+  "learn.intro": "8 levels from Beginner to Advanced & Ensemble. Finish each lesson to unlock the next; pass the level test (≥ 80%) to move up.",
   "learn.level": "Level {n} · {tier}",
   "learn.lessonN": "Lesson {n}",
   "learn.learnNow": "Start",
@@ -446,7 +447,8 @@ const en: Record<Key, string> = {
   "tier.Nâng cao": "Advanced",
 
   "pa.violin": "Guide violin",
-  "pa.piano": "Piano",
+  "pa.viola": "Viola",
+  "pa.piano": "Piano / Harpsichord",
   "pa.cello": "Cello",
   "pa.click": "Metronome",
   "pa.on": "on",

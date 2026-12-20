@@ -68,6 +68,22 @@ export const TESTS: Record<string, TestQ[]> = {
     { q: "Nghe: đây là hợp âm trưởng hay thứ?", options: ["Trưởng", "Thứ"], answer: 0, audio: "CHORD:D" },
     { q: "Khi hòa tấu, bạn nên nghe nhạc cụ nào để giữ nhịp tốt nhất?", options: ["Cello (bass)", "Chỉ nghe chính mình", "Không cần nghe", "Tiếng vỗ tay"], answer: 0 },
   ],
+  l7: [
+    { q: "Ở thế bấm thứ 3, ngón 1 trên dây La là nốt?", options: ["Si", "Đô thăng", "Rê (D5)", "Mi"], answer: 2 },
+    { q: "Ở thế bấm thứ 3, ngón 1 trên dây Mi là nốt?", options: ["Fa thăng", "Sol thăng", "La (A5)", "Si"], answer: 2 },
+    { q: "Kỹ thuật Spiccato là gì?", options: ["Kéo liền tiếng", "Vĩ nảy nhẹ khỏi dây giữa các nốt", "Gẩy dây bằng ngón tay", "Kéo hai dây cùng lúc"], answer: 1 },
+    { q: "Nghe: đoạn này chơi theo kiểu nào?", options: ["Pizzicato (gẩy dây)", "Legato (kéo liền)"], answer: 0, audio: "PIZZ:D4 A4 F#5 D5" },
+    { q: "Khi kéo hợp âm hai dây (Double Stops), vĩ phải nằm ở đâu?", options: ["Chỉ chạm dây trên", "Nằm trên mặt phẳng trung gian chạm đều cả hai dây", "Sát cuộn đàn", "Đập mạnh xuống ngựa đàn"], answer: 1 },
+    { q: "Bản 'Mùa Xuân (La Primavera)' nằm trong tổ khúc nào của Vivaldi?", options: ["Bốn mùa (The Four Seasons)", "Brandenburg", "Kinh cầu siêu", "Hồ Thiên Nga"], answer: 0 },
+  ],
+  l8: [
+    { q: "Để tạo âm thanh sáng, vang và mạnh (forte), vị trí vĩ nên…", options: ["Trên bàn phím", "Gần ngựa đàn hơn", "Sát cuộn đàn", "Nhấc khỏi dây"], answer: 1 },
+    { q: "Kéo vĩ sát bàn phím (sul tasto) cho âm sắc thế nào?", options: ["Êm dịu, mềm mại", "Rất chói gắt", "Nảy mạnh", "Mất cao độ"], answer: 0 },
+    { q: "Concerto hai Violin của J. S. Bach (BWV 1043) viết ở giọng nào?", options: ["Đô trưởng", "Rê thứ", "Mi trưởng", "Sol trưởng"], answer: 1 },
+    { q: "Trong giọng Rê thứ, nốt Si cần bấm thế nào?", options: ["Si bình", "Si giáng (ngón 1 thấp trên dây La)", "Si thăng", "Dây buông"], answer: 1 },
+    { q: "Nghe: đây là hợp âm trưởng hay thứ?", options: ["Trưởng", "Thứ"], answer: 1, audio: "CHORD:Dm" },
+    { q: "Trong hòa tấu Baroque (Bach, Vivaldi), nhạc cụ phím thường dùng là?", options: ["Synthesizer", "Clavecin (Harpsichord)", "Accordion", "Trống jazz"], answer: 1 },
+  ],
 };
 
 export function publicTest(levelId: string, lang: Lang = "vi") {

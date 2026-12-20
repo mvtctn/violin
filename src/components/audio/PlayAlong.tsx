@@ -10,17 +10,18 @@ import { Icon } from "../art/Icons";
 
 const INSTR: { key: keyof Mix; tKey: string; icon: string; color: string }[] = [
   { key: "violin", tKey: "pa.violin", icon: "violin", color: "#e2b45b" },
+  { key: "viola", tKey: "pa.viola", icon: "wave", color: "#a78bfa" },
   { key: "piano", tKey: "pa.piano", icon: "piano", color: "#6c8fe0" },
-  { key: "cello", tKey: "pa.cello", icon: "wave", color: "#c55d8a" },
+  { key: "cello", tKey: "pa.cello", icon: "columns", color: "#c55d8a" },
   { key: "click", tKey: "pa.click", icon: "metronome", color: "#5fb3a1" },
 ];
 
-/** Hòa tấu: violin + piano + cello sinh tự động, chỉnh tốc độ, bật/tắt nhạc cụ, chấm điểm bằng micro. */
+/** Hòa tấu: violin + viola + piano/harpsichord + cello sinh tự động, chỉnh tốc độ, bật/tắt nhạc cụ, chấm điểm bằng micro. */
 export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (score: number) => void; compact?: boolean }) {
   const t = useT();
   const lang = useLang();
   const [tempo, setTempo] = useState(song.bpm);
-  const [mix, setMix] = useState<Mix>({ violin: true, piano: true, cello: true, click: false });
+  const [mix, setMix] = useState<Mix>({ violin: true, viola: true, piano: true, cello: true, click: false });
   const [playing, setPlaying] = useState(false);
   const [active, setActive] = useState(-1);
   const [progress, setProgress] = useState(0);
@@ -146,7 +147,7 @@ export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (s
             {!compact && <p className="mt-2 max-w-xl text-sm text-cream/80">{song.description}</p>}
           </div>
           <div className="flex gap-2">
-            {INSTR.slice(0, 3).map((i) => (
+            {INSTR.slice(0, 4).map((i) => (
               <div
                 key={i.key}
                 className="grid h-12 w-12 place-items-center rounded-2xl transition"
