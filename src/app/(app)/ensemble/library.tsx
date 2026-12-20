@@ -45,11 +45,15 @@ export function EnsembleLibrary({ songs }: { songs: Song[] }) {
 
   function pick(id: string) {
     setSel(id);
-    playerRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    playerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   return (
     <div className="space-y-6">
+      <div ref={playerRef} className="scroll-mt-20">
+        {song && <PlayAlong key={song.id} song={song} />}
+      </div>
+
       <div className="card overflow-hidden">
         {/* Toolbar */}
         <div className="flex flex-col gap-3 border-b border-white/10 bg-white/[0.02] p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -137,8 +141,6 @@ export function EnsembleLibrary({ songs }: { songs: Song[] }) {
           </table>
         </div>
       </div>
-
-      <div ref={playerRef}>{song && <PlayAlong key={song.id} song={song} />}</div>
     </div>
   );
 }
