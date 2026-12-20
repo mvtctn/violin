@@ -1,0 +1,60 @@
+import { randomBytes } from "node:crypto";
+import { z } from "zod";
+import { guard, json, readJson } from "@/lib/api";
+import { sql } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
+
+const createSchema = z.object({
+  recordingId: z.string().uuid(),
+  title: z.string().trim().min(2).max(100),
+});
+
+const patchSchema = z.object({
+  id: z.string().uuid(),
+  active: z.boolean(),
+});
+
+export async function GET(req: Request) {
+  const user = await guard(req, { write: false });
+  if (user instanceof Response) return user;
+  const rows = await sql()`
+    SELECT id, recording_id, title, share_code, is_public AS active, created_at::text
+    FROM recitals
+    WHERE user_id = ${user.id}
+    ORDER BY created_at DESC LIMIT 20`;
+  return json({ items: rows });
+}
+
+export async function POST(req: Request) {
+  const user = await guard(req);
+  if (user instanceof Response) return user;
+  const parsed = createSchema.safeParse(await readJson(req));
+  if (!parsed.success) return json({ error: "bad_request" }, 400);
+
+  const db = sql();
+  const [rec] = await db<{ id: string }[]>`SELECT id FROM recordings WHERE id = ${parsed.data.recordingId} AND user_id = ${user.id}`;
+  if (!rec) return json({ error: "forbidden" }, 403);
+
+  const code = randomBytes(5).toString("hex").toUpperCase();
+  const [row] = await db<{ id: string; share_code: string }[]>`
+    INSERT INTO recitals (user_id, recording_id, title, share_code, is_public)
+    VALUES (${user.id}, ${rec.id}, ${parsed.data.title}, ${code}, true)
+    RETURNING id, share_code`;
+
+  return json({ ok: true, id: row.id, shareCode: row.share_code });
+}
+
+export async function PATCH(req: Request) {
+  const user = await guard(req);
+  if (user instanceof Response) return user;
+  const parsed = patchSchema.safeParse(await readJson(req));
+  if (!parsed.success) return json({ error: "bad_request" }, 400);
+
+  const [row] = await sql()<{ id: string }[]>`
+    UPDATE recitals SET is_public = ${parsed.data.active}
+    WHERE id = ${parsed.data.id} AND user_id = ${user.id}
+    RETURNING id`;
+  if (!row) return json({ error: "not_found" }, 404);
+  return json({ ok: true });
+}

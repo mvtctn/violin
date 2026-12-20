@@ -65,3 +65,7 @@ Dự án: `D:\MVT\Vibe\Violin` | Site thật: `https://violin.vigebit.app`
   - API: `GET /api/remote-ensemble/[projectId]`, `GET /api/remote-ensemble/[projectId]/audio/[trackId]` (kiểm tra quyền chủ dự án hoặc thành viên dự án).
   - `src/lib/audio/mix-wav.ts`: trộn nhiều bè trên trình duyệt bằng `OfflineAudioContext`, pan/volume/offsetMs riêng từng bè, vang phòng hòa nhạc `OpenAIR hall.m4a`, mã hóa 16-bit PCM WAV tải về.
   - UI `RemoteEnsembleDetail.tsx`: nhắc đeo tai nghe, thu từng bè trực tiếp, thanh trượt volume/pan/offset ms, xuất & tải WAV. `npx tsc --noEmit` PASS.
+- **B4. Buổi biểu diễn ảo (`/recital/[code]`)**:
+  - API: `GET/POST/PATCH /api/recitals` (kiểm tra sở hữu bản ghi, bật/tắt link chia sẻ), `GET /api/recitals/[code]/audio` (chặn truy cập khi tắt chia sẻ trừ chủ sở hữu).
+  - Trang công khai có điều kiện `/recital/[code]` (`noindex`, không có trong sitemap), trình phát `RecitalPlayer.tsx` có tiếng vỗ tay tổng hợp (CC0-safe, không cần file ngoài).
+  - `RecitalsManager.tsx` nhúng trên `/practice`. `npx tsc --noEmit` PASS.
