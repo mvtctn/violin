@@ -1,8 +1,8 @@
 "use client";
 import Script from "next/script";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { establishServerSession, VIBEAUTH_SCRIPT_PROPS, vibeAuth } from "@/lib/vibeauth-client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { establishServerSession, VIBEAUTH_SCRIPT_PROPS, vibeAuth, waitForVibeAuth } from "@/lib/vibeauth-client";
 import { useT } from "@/lib/i18n-client";
 
 export function LoginForm() {
@@ -14,13 +14,15 @@ export function LoginForm() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const inited = useRef(false);
 
-  async function finish() {
+  const finish = useCallback(async () => {
     if (await establishServerSession()) {
       router.replace("/dashboard");
       router.refresh();
     } else setError(t("lg.sessionErr"));
-  }
+  }, [router, t]);
+
   async function run(fn: () => Promise<void>) {
     setBusy(true);
     setError(null);
@@ -32,7 +34,10 @@ export function LoginForm() {
       setBusy(false);
     }
   }
-  const onLoad = () => {
+
+  const onLoad = useCallback(() => {
+    if (inited.current || typeof window === "undefined" || !window.VibeAuth) return;
+    inited.current = true;
     setReady(true);
     if (new URLSearchParams(window.location.search).has("logged_out")) {
       vibeAuth().signOut().catch(() => undefined);
@@ -42,7 +47,21 @@ export function LoginForm() {
       .getUser()
       .then((u) => (u ? finish() : undefined))
       .catch(() => undefined);
-  };
+  }, [finish]);
+
+  useEffect(() => {
+    if (window.VibeAuth) {
+      onLoad();
+      return;
+    }
+    let cancelled = false;
+    waitForVibeAuth(8000).then((api) => {
+      if (!cancelled && api) onLoad();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [onLoad]);
 
   return (
     <div className="card flex flex-col gap-4 p-6">
