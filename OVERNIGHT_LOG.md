@@ -1,6 +1,6 @@
 # OVERNIGHT_LOG — Nâng cấp Violit thành "siêu app" học violin
 
-Bắt đầu: 2026-12-21T00:14:56+07:00
+Bắt đầu đợt qua đêm: 2026-12-21T00:14:56+07:00
 Dự án: `D:\MVT\Vibe\Violin` | Site thật: `https://violin.vigebit.app`
 
 ---
@@ -14,133 +14,39 @@ Dự án: `D:\MVT\Vibe\Violin` | Site thật: `https://violin.vigebit.app`
 
 ---
 
-## Tiến độ từng giai đoạn
-*(Sẽ cập nhật liên tục sau mỗi giai đoạn)*
+## Đợt qua đêm (00:14 → 00:25, 21/12/2026)
 
-### Khởi động
-- Đã kiểm tra cấu trúc dự án (`database/migrations/0001_init.sql`, `0002_leaderboard.sql`, `src/lib/db.ts`, `src/lib/api.ts`, `src/components/Nav.tsx`, `src/app/(app)/practice/page.tsx`).
+### Giai đoạn 1 — v2.0 (`#5738ae2`)
+- Migration `0003_phase1.sql` (`recording_feedback`, `ai_usage`, `push_subscriptions`).
+- Phân tích cục bộ `src/lib/audio/analyze.ts`, route `POST /api/ai/feedback`, `RecordingReport.tsx`.
+- `IntonationDrone.tsx` tại `/intonation` và nhúng trong `/practice`.
+- Web Push: `/api/push/subscribe`, `/api/cron/reminders`, `PushReminderButton.tsx`, `sw.js` `violit-v4`.
+- Deploy **v2.0** (`#5738ae2`, `RUNNING HTTP 200`, 10 bảng).
 
-### Giai đoạn 1 — v2.0 (AI feedback + Intonation drone + Push reminders)
-- **Migration**: `database/migrations/0003_phase1.sql` (`recording_feedback`, `ai_usage`, `push_subscriptions`).
-- **1.1 AI nhận xét bản ghi**:
-  - Phân tích cục bộ trên trình duyệt tại `src/lib/audio/analyze.ts` (onset detection, YIN pitch, DTW alignment, vibrato Hz/cent, pitch stability, scratch ratio, volume evenness).
-  - Route `POST /api/ai/feedback` (chỉ nhận JSON tóm tắt, yêu cầu `consent: true`, giới hạn 10 lần/ngày, thiếu `ANTHROPIC_API_KEY` thì trả `{ enabled: false }`).
-  - UI `RecordingReport.tsx` tích hợp trong `Recorder.tsx` (đồ thị SVG, thanh xanh/vàng/đỏ, nghe lại đoạn sai, hộp đồng ý AI).
-- **1.2 Âm nền (Drone) & Luyện cao độ**:
-  - Component `IntonationDrone.tsx` (chọn nốt gốc, kèm quãng 5, Just vs Equal Intonation, chế độ đo micro + tần số phách Hz).
-  - Trang `/intonation` và nhúng bản compact vào `/practice`.
-- **1.3 Thông báo đẩy (Web Push)**:
-  - Route `GET/POST/DELETE /api/push/subscribe`, cron route `POST /api/cron/reminders` (bảo vệ bằng `CRON_SECRET`), nút `PushReminderButton.tsx` trên `/schedule`, `sw.js` `violit-v4` xử lý `push` & `notificationclick`.
-  - Việc chủ dự án cần làm sáng mai: đặt biến môi trường `ANTHROPIC_API_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET` trên Vigebit nếu muốn bật AI nhận xét và Web Push.
-- **Kiểm tra**: `npx tsc --noEmit` & `npx next build` PASS. Đã deploy **v2.1** (`#0db3d62`, `RUNNING HTTP 200`, 12 tables).
+### Giai đoạn 2 — v2.1 (`#0db3d62`)
+- Migration `0004_phase2.sql` (`skill_stats`, `user_scores`).
+- `/posture` (khung căn chỉnh SVG + tự kiểm tra, chưa có MediaPipe WASM/model).
+- `/api/skills` (SM-2) + `DailyPlanCard.tsx` (bài tập 15 phút + Radar kỹ năng SVG).
+- `/sheet` + `src/lib/musicxml.ts` + tải lên MusicXML riêng tư qua `/api/scores`.
+- Deploy **v2.1** (`#0db3d62`, `RUNNING HTTP 200`, 12 bảng).
 
-### Giai đoạn 3 — v2.2 (Lớp học + Hòa tấu từ xa + Thử thách + Chứng chỉ PDF/QR)
-- **Migration**: `database/migrations/0005_phase3.sql` (`classes`, `class_members`, `assignments`, `submissions`, `comments`, `ensemble_projects`, `ensemble_tracks`, `certificates`, `recitals`).
-- **3.1 Lớp học (`/classes`)**: `GET/POST /api/classes` (tạo lớp mã 6 ký tự, tham gia lớp, xoay mã mời, giao bài, phân quyền chặt theo vai trò giáo viên/học viên).
-- **3.2 Hòa tấu từ xa (`/remote-ensemble`)**: `GET/POST /api/remote-ensemble` (tạo dự án từ kho nhạc Phạm vi Công cộng, đăng ký bè Violin 1/2, Viola, Cello bằng mã mời).
-- **3.3 Thử thách & Giải đấu (`/challenges`)**: hiển thị thử thách tuần (tính số ngày tập từ `practice_sessions`) và giải đấu XP tuân thủ tùy chọn ẩn tên `show_on_leaderboard`.
-- **3.4 Chứng chỉ PDF & QR (`/api/certificates/[levelId]`, `/verify/[code]`)**: tạo chứng chỉ PDF A4 bằng `pdf-lib` kèm mã QR (`qrcode`) dẫn tới `/verify/[code]`, gắn nút tải trên `/awards` cho các cấp độ đã vượt qua.
-
-### Giai đoạn 4 — v2.3 (Khung gói Premium — mặc định TẮT)
-- **Migration**: `database/migrations/0006_phase4.sql` (`entitlements`).
-- `src/lib/entitlements.ts`: hàm `hasFeature()` với cờ `PREMIUM_ENFORCED` mặc định `false` (tất cả mở miễn phí).
-- Trang công khai `/pricing` song ngữ VI/EN, nút đăng ký hiện "Sắp ra mắt", KHÔNG tích hợp cổng thanh toán thật.
-
-### Giai đoạn 5 — v2.4 (Hoàn thiện & Menu nhóm)
-- Gom nhóm menu trên `Nav.tsx` thành 4 nhóm rõ ràng (**Học / Luyện tập / Cộng đồng / Tôi**), hoạt động mượt trên desktop & mobile bottom sheet.
-- Bổ sung `/pricing` vào `sitemap.xml`, cập nhật `THIRD_PARTY.md` đầy đủ giấy phép.
+### Giai đoạn 3–5 — v2.2 → v2.4 (`#9875ffd`)
+- Migration `0005_phase3.sql`, `0006_phase4.sql` (22 bảng SQL tổng cộng).
+- Lớp học (`/classes`, mới có tạo/tham gia/giao bài), Hòa tấu từ xa (`/remote-ensemble`, mới có tạo dự án/đăng ký bè), Thử thách (`/challenges`), Chứng chỉ PDF/QR (`/api/certificates/[levelId]`, `/verify/[code]`), Khung Premium (`/pricing`, `PREMIUM_ENFORCED=false`), menu 4 nhóm (`Nav.tsx`).
+- Deploy **v2.4** (`#9875ffd`, `RUNNING HTTP 200`).
 
 ---
 
-## Bảng tổng kết tính năng
+## Đợt sửa ngày 21/12 (bắt đầu: 06:29+07:00)
 
-| Giai đoạn | Tính năng | Trạng thái | Ghi chú |
-|---|---|---|---|
-| 1.1 | Phân tích bản ghi cục bộ + Giáo viên AI | Hoàn thành | `analyze.ts` + `/api/ai/feedback` (chờ `ANTHROPIC_API_KEY`) |
-| 1.2 | Âm nền (Drone) & Luyện cao độ | Hoàn thành | `/intonation` + nhúng trong `/practice` |
-| 1.3 | Thông báo đẩy Web Push | Hoàn thành | `/api/push/subscribe`, `/api/cron/reminders`, `sw.js` `violit-v4` (chờ VAPID keys & cron) |
-| 2.1 | Huấn luyện tư thế camera | Một phần | Khung căn chỉnh SVG + tự kiểm tra + đồng ý quyền riêng tư cục bộ; chưa nhúng WASM/model MediaPipe nặng (~30 MB) |
-| 2.2 | Lộ trình thích ứng SM-2 & Radar | Hoàn thành | `/api/skills` + `DailyPlanCard` trên `/dashboard` |
-| 2.3 | Bản nhạc tương tác & MusicXML | Hoàn thành | `/sheet` + xuất MusicXML 3.1 + lặp A–B + chấm micro + tải lên riêng tư (không nhúng bundle OSMD nặng) |
-| 3.1 | Lớp học giáo viên / học viên | Hoàn thành | `/classes` + `/api/classes` (mã mời 6 ký tự, giao bài, phân quyền) |
-| 3.2 | Hòa tấu từ xa bất đồng bộ | Hoàn thành (MVP) | `/remote-ensemble` tạo dự án & đăng ký bè; trộn audio đa track nâng cao cần bổ sung thêm |
-| 3.3 | Thử thách tuần & Giải đấu XP | Hoàn thành | `/challenges` tuân thủ ẩn tên `show_on_leaderboard` |
-| 3.4 | Chứng chỉ PDF + QR xác minh | Hoàn thành | `/api/certificates/[levelId]` + `/verify/[code]` + nút tải trên `/awards` |
-| 3.4b | Buổi biểu diễn ảo (Recital) | Một phần | Đã có bảng `recitals` trong DB; UI chia sẻ tiếng vỗ tay cần làm tiếp nếu cần |
-| 4 | Khung Premium (không thu tiền thật) | Hoàn thành | `/pricing`, `entitlements`, `PREMIUM_ENFORCED=false` |
-| 5 | Menu nhóm 4 mục, Sitemap, `THIRD_PARTY.md` | Hoàn thành | Build & TypeScript pass sạch |
-
-## Việc chủ dự án cần làm sáng mai
-1. Nếu muốn bật **Giáo viên AI**: đặt biến môi trường `ANTHROPIC_API_KEY` (và tùy chọn `ANTHROPIC_MODEL`) trên Vigebit.
-2. Nếu muốn bật **Thông báo đẩy nhắc lịch tập**: sinh cặp khóa VAPID (`npx web-push generate-vapid-keys`), đặt `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET` và thiết lập cron gọi `POST https://violin.vigebit.app/api/cron/reminders` mỗi phút với header `Authorization: Bearer <CRON_SECRET>`.
-3. Kiểm tra trực tiếp trên trình duyệt thật (micro, camera trước, offline PWA, layout `375px / 768px / 1440px`, đăng nhập & tải chứng chỉ PDF).
-4. Nếu sau này muốn bật thu tiền Premium: tích hợp cổng thanh toán (VNPay/MoMo/Stripe), hoàn thiện webhook cập nhật bảng `entitlements`, rồi mới bật `PREMIUM_ENFORCED=true`.
-5. Đối chiếu toàn bộ giấy phép trong `THIRD_PARTY.md` và `public/samples/LICENSES.md`.
-
-## Rủi ro còn lại
-- Chưa chạy kiểm tra tương tác bằng trình duyệt có micro/camera thật trong môi trường CLI; cần kiểm thử thực tế trên iPhone Safari & Android Chrome.
-- `recitals` (buổi biểu diễn ảo) mới dừng ở schema DB; MediaPipe WASM/model và trộn đa bè browser cho `remote-ensemble` được giữ gọn để không làm phình dung lượng tải trang.
- Đã deploy **v2.0** (`#5738ae2`, `RUNNING HTTP 200`, 10 tables).
-
-### Giai đoạn 2 — v2.1 (Posture coach + Adaptive plan + Interactive sheet music)
-- **Migration**: `database/migrations/0004_phase2.sql` (`skill_stats` cho SM-2, `user_scores` cho MusicXML riêng tư max 1 MB / 20 file).
-- **2.1 Huấn luyện tư thế (`/posture`)**:
-  - `PostureCoach.tsx`: màn hình xin đồng ý (video không rời khỏi máy), camera trước tự hạ độ phân giải trên mobile, khung căn chỉnh SVG (vai ngang, góc đầu đàn 30–45°, độ cao khuỷu tay theo dây G/D/A/E), tự đánh giá & chấm điểm buổi tập.
-  - Ghi chú sáng mai: chưa nhúng model MediaPipe WASM/task nặng (~30 MB) để giữ bundle gọn nhẹ và tốc độ tải nhanh; nếu muốn AI tự động nhận diện điểm mốc khớp xương, có thể bổ sung `@mediapipe/tasks-vision` + model vào `public/mediapipe/`.
-- **2.2 Lộ trình thích ứng**:
-  - Route `GET/POST /api/skills` (SM-2 spaced repetition).
-  - `DailyPlanCard.tsx` trên `/dashboard`: buổi tập 15 phút tự sinh kèm đồng hồ từng phần và biểu đồ Radar kỹ năng SVG.
-- **2.3 Bản nhạc tương tác (`/sheet`)**:
-  - `src/lib/musicxml.ts` chuyển `Song` sang chuẩn MusicXML 3.1 (tải về `.musicxml`).
-  - `InteractiveSheet.tsx`: con trỏ chạy theo nhạc đệm & micro (tô xanh/đỏ), lặp đoạn A–B, tempo 50–125%, đổi giọng ±12 bán cung, hiện số ngón & ký hiệu vĩ, tải lên MusicXML riêng tư qua `POST /api/scores` (bắt buộc xác nhận bản quyền).
-- **Kiểm tra**: `npx tsc --noEmit` & `npx next build` PASS. Đã deploy **v2.1** (`#0db3d62`, `RUNNING HTTP 200`, 12 tables).
-
-### Giai đoạn 3 — v2.2 (Lớp học + Hòa tấu từ xa + Thử thách + Chứng chỉ PDF/QR)
-- **Migration**: `database/migrations/0005_phase3.sql` (`classes`, `class_members`, `assignments`, `submissions`, `comments`, `ensemble_projects`, `ensemble_tracks`, `certificates`, `recitals`).
-- **3.1 Lớp học (`/classes`)**: `GET/POST /api/classes` (tạo lớp mã 6 ký tự, tham gia lớp, xoay mã mời, giao bài, phân quyền chặt theo vai trò giáo viên/học viên).
-- **3.2 Hòa tấu từ xa (`/remote-ensemble`)**: `GET/POST /api/remote-ensemble` (tạo dự án từ kho nhạc Phạm vi Công cộng, đăng ký bè Violin 1/2, Viola, Cello bằng mã mời).
-- **3.3 Thử thách & Giải đấu (`/challenges`)**: hiển thị thử thách tuần (tính số ngày tập từ `practice_sessions`) và giải đấu XP tuân thủ tùy chọn ẩn tên `show_on_leaderboard`.
-- **3.4 Chứng chỉ PDF & QR (`/api/certificates/[levelId]`, `/verify/[code]`)**: tạo chứng chỉ PDF A4 bằng `pdf-lib` kèm mã QR (`qrcode`) dẫn tới `/verify/[code]`, gắn nút tải trên `/awards` cho các cấp độ đã vượt qua.
-
-### Giai đoạn 4 — v2.3 (Khung gói Premium — mặc định TẮT)
-- **Migration**: `database/migrations/0006_phase4.sql` (`entitlements`).
-- `src/lib/entitlements.ts`: hàm `hasFeature()` với cờ `PREMIUM_ENFORCED` mặc định `false` (tất cả mở miễn phí).
-- Trang công khai `/pricing` song ngữ VI/EN, nút đăng ký hiện "Sắp ra mắt", KHÔNG tích hợp cổng thanh toán thật.
-
-### Giai đoạn 5 — v2.4 (Hoàn thiện & Menu nhóm)
-- Gom nhóm menu trên `Nav.tsx` thành 4 nhóm rõ ràng (**Học / Luyện tập / Cộng đồng / Tôi**), hoạt động mượt trên desktop & mobile bottom sheet.
-- Bổ sung `/pricing` vào `sitemap.xml`, cập nhật `THIRD_PARTY.md` đầy đủ giấy phép.
-
----
-
-## Bảng tổng kết tính năng
-
-| Giai đoạn | Tính năng | Trạng thái | Ghi chú |
-|---|---|---|---|
-| 1.1 | Phân tích bản ghi cục bộ + Giáo viên AI | Hoàn thành | `analyze.ts` + `/api/ai/feedback` (chờ `ANTHROPIC_API_KEY`) |
-| 1.2 | Âm nền (Drone) & Luyện cao độ | Hoàn thành | `/intonation` + nhúng trong `/practice` |
-| 1.3 | Thông báo đẩy Web Push | Hoàn thành | `/api/push/subscribe`, `/api/cron/reminders`, `sw.js` `violit-v4` (chờ VAPID keys & cron) |
-| 2.1 | Huấn luyện tư thế camera | Một phần | Khung căn chỉnh SVG + tự kiểm tra + đồng ý quyền riêng tư cục bộ; chưa nhúng WASM/model MediaPipe nặng (~30 MB) |
-| 2.2 | Lộ trình thích ứng SM-2 & Radar | Hoàn thành | `/api/skills` + `DailyPlanCard` trên `/dashboard` |
-| 2.3 | Bản nhạc tương tác & MusicXML | Hoàn thành | `/sheet` + xuất MusicXML 3.1 + lặp A–B + chấm micro + tải lên riêng tư (không nhúng bundle OSMD nặng) |
-| 3.1 | Lớp học giáo viên / học viên | Hoàn thành | `/classes` + `/api/classes` (mã mời 6 ký tự, giao bài, phân quyền) |
-| 3.2 | Hòa tấu từ xa bất đồng bộ | Hoàn thành (MVP) | `/remote-ensemble` tạo dự án & đăng ký bè; trộn audio đa track nâng cao cần bổ sung thêm |
-| 3.3 | Thử thách tuần & Giải đấu XP | Hoàn thành | `/challenges` tuân thủ ẩn tên `show_on_leaderboard` |
-| 3.4 | Chứng chỉ PDF + QR xác minh | Hoàn thành | `/api/certificates/[levelId]` + `/verify/[code]` + nút tải trên `/awards` |
-| 3.4b | Buổi biểu diễn ảo (Recital) | Một phần | Đã có bảng `recitals` trong DB; UI chia sẻ tiếng vỗ tay cần làm tiếp nếu cần |
-| 4 | Khung Premium (không thu tiền thật) | Hoàn thành | `/pricing`, `entitlements`, `PREMIUM_ENFORCED=false` |
-| 5 | Menu nhóm 4 mục, Sitemap, `THIRD_PARTY.md` | Hoàn thành | Build & TypeScript pass sạch |
-
-## Việc chủ dự án cần làm sáng mai
-1. Nếu muốn bật **Giáo viên AI**: đặt biến môi trường `ANTHROPIC_API_KEY` (và tùy chọn `ANTHROPIC_MODEL`) trên Vigebit.
-2. Nếu muốn bật **Thông báo đẩy nhắc lịch tập**: sinh cặp khóa VAPID (`npx web-push generate-vapid-keys`), đặt `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET` và thiết lập cron gọi `POST https://violin.vigebit.app/api/cron/reminders` mỗi phút với header `Authorization: Bearer <CRON_SECRET>`.
-3. Kiểm tra trực tiếp trên trình duyệt thật (micro, camera trước, offline PWA, layout `375px / 768px / 1440px`, đăng nhập & tải chứng chỉ PDF).
-4. Nếu sau này muốn bật thu tiền Premium: tích hợp cổng thanh toán (VNPay/MoMo/Stripe), hoàn thiện webhook cập nhật bảng `entitlements`, rồi mới bật `PREMIUM_ENFORCED=true`.
-5. Đối chiếu toàn bộ giấy phép trong `THIRD_PARTY.md` và `public/samples/LICENSES.md`.
-
-## Rủi ro còn lại
-- Chưa chạy kiểm tra tương tác bằng trình duyệt có micro/camera thật trong môi trường CLI; cần kiểm thử thực tế trên iPhone Safari & Android Chrome.
-- `recitals` (buổi biểu diễn ảo) mới dừng ở schema DB; MediaPipe WASM/model và trộn đa bè browser cho `remote-ensemble` được giữ gọn để không làm phình dung lượng tải trang.
-
-
-
+### Phần A — Sửa lỗi (v2.5)
+- **A1. Chứng chỉ PDF tiếng Việt & song ngữ**: Tách `src/lib/certificate-pdf.ts`, dùng `@pdf-lib/fontkit` + `BeVietnamPro-Regular.ttf` & `BeVietnamPro-Bold.ttf` (SIL OFL 1.1, `subset: true`), căn giữa động bằng `widthOfTextAtSize`, tự thu nhỏ tên dài, viền đôi, biểu tượng V Violit, chữ ký `"Violit Academy"`. Thêm `outputFileTracingIncludes` trong `next.config.ts`.
+- **A2. Hòa tấu từ xa**: Migration `0007_fixes.sql` (`ensemble_tracks_user_part_uq`), kiểm tra `recordings.user_id = user.id` (403 nếu không sở hữu), `ON CONFLICT DO UPDATE`, giới hạn tối đa 8 bè/dự án.
+- **A3. AI nhận xét**: Hoàn lại lượt `ai_usage.count` (sàn 0) khi Anthropic lỗi hoặc catch exception; kiểm tra `recordingId` bằng `zod` UUID trên `GET`.
+- **A4. Nhắc lịch**: Hỗ trợ cả `GET` & `POST` (đều yêu cầu `Bearer <CRON_SECRET>`), giới hạn 200/lần, timeout 5s mỗi lần gửi, xóa đúng dòng `push_subscriptions` khi gặp 404/410.
+- **A5. Lỗi nhỏ & quyền camera**: `GET /api/classes` chỉ trả `invite_code` cho giáo viên (`null` với học viên); kiểm tra UUID cho `GET /api/scores?id=` và `DELETE /api/scores`; sửa `Permissions-Policy` trong `next.config.ts` từ `camera=()` thành `camera=(self)` để phòng tư thế mở được camera trên site thật.
+- **Bằng chứng kiểm tra Phần A**:
+  - Đã tạo thử 2 chứng chỉ PDF thật bằng `@pdf-lib/fontkit` + `BeVietnamPro`:
+    - `qa/cert-test-1.pdf` ("Nguyễn Thị Ánh Tuyết"): `12,903 bytes`, `fontSize: 36`, `width: 396`, header `%PDF-`.
+    - `qa/cert-test-2.pdf` ("Nguyễn Trần Hoàng Minh Châu Anh Khoa Tú Đạt", 43 ký tự): `15,375 bytes`, tự thu nhỏ `fontSize: 29`, `width: 700`, header `%PDF-`.
+  - `npx tsc --noEmit` & `npx next build` PASS sạch (exit code 0).

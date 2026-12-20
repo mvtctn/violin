@@ -24,9 +24,11 @@ export async function GET(req: Request) {
   const user = await guard(req, { write: false });
   if (user instanceof Response) return user;
   const db = sql();
-  const classes = await db<{ id: string; name: string; invite_code: string; teacher_id: string; role: string; members_count: number; assignments_count: number }[]>`
+  const classes = await db<{ id: string; name: string; invite_code: string | null; teacher_id: string; role: string; members_count: number; assignments_count: number }[]>`
     SELECT
-      c.id, c.name, c.invite_code, c.teacher_id, cm.role,
+      c.id, c.name,
+      CASE WHEN cm.role = 'teacher' AND c.teacher_id = ${user.id} THEN c.invite_code ELSE NULL END AS invite_code,
+      c.teacher_id, cm.role,
       (SELECT count(*)::int FROM class_members m WHERE m.class_id = c.id) AS members_count,
       (SELECT count(*)::int FROM assignments a WHERE a.class_id = c.id) AS assignments_count
     FROM class_members cm

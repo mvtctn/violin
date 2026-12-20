@@ -39,7 +39,13 @@ export async function GET(req: Request) {
   if (user instanceof Response) return user;
   const enabled = Boolean(process.env.ANTHROPIC_API_KEY);
   const url = new URL(req.url);
-  const recId = url.searchParams.get("recordingId");
+  const rawRecId = url.searchParams.get("recordingId");
+  let recId: string | null = null;
+  if (rawRecId !== null) {
+    const check = z.string().uuid().safeParse(rawRecId);
+    if (!check.success) return json({ error: "bad_request" }, 400);
+    recId = check.data;
+  }
   const rows = recId
     ? await sql()`
         SELECT id, recording_id, song_id, lang, pitch_score, rhythm_score, tone_score, feedback_text, created_at
@@ -100,6 +106,12 @@ export async function POST(req: Request) {
       ? "You are a warm, dedicated classical violin teacher. Given ONLY numeric analysis JSON (no personal data), write concise, actionable feedback with: 1) 3 things done well, 2) 3 specific things to improve with concrete practice drills, 3) 1 encouraging closing sentence. Plain markdown, under 220 words."
       : "Bạn là giáo viên violin cổ điển tận tâm, ấm áp. Dựa chỉ trên số liệu phân tích JSON (không có dữ liệu cá nhân), hãy nhận xét ngắn gọn, thiết thực bằng tiếng Việt gồm: 1) 3 điểm làm tốt, 2) 3 điểm cần sửa kèm bài tập cụ thể, 3) 1 câu động viên cuối. Markdown đơn giản, dưới 220 từ.";
 
+  const refundUsage = async () => {
+    await db`
+      UPDATE ai_usage SET count = GREATEST(0, count - 1)
+      WHERE user_id = ${user.id} AND usage_date = CURRENT_DATE`;
+  };
+
   try {
     const model = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
     const resp = await fetch("https://api.anthropic.com/v1/messages", {
@@ -117,6 +129,7 @@ export async function POST(req: Request) {
       }),
     });
     if (!resp.ok) {
+      await refundUsage();
       return json({ enabled: true, error: "ai_unavailable" }, 502);
     }
     const data = (await resp.json()) as { content?: { type: string; text?: string }[] };
@@ -129,6 +142,7 @@ export async function POST(req: Request) {
 
     return json({ enabled: true, id: saved?.id, feedback: text, usedToday: usage?.count ?? 1, dailyLimit: DAILY_LIMIT });
   } catch {
+    await refundUsage().catch(() => undefined);
     return json({ enabled: true, error: "ai_unavailable" }, 502);
   }
 }

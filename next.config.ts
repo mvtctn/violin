@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   // Vigebit chạy app Next.js dạng node-standalone.
   output: "standalone",
   poweredByHeader: false,
+  outputFileTracingIncludes: {
+    "/api/certificates/[levelId]": ["./src/assets/fonts/**/*"],
+  },
   async headers() {
     return [
       {
@@ -18,7 +21,7 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "microphone=(self), camera=()" },
+          { key: "Permissions-Policy", value: "microphone=(self), camera=(self)" },
         ],
       },
     ];

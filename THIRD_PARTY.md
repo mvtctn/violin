@@ -9,7 +9,12 @@
 - `smplr` — MIT License
 - `web-push` — MIT License
 - `pdf-lib` — MIT License
+- `@pdf-lib/fontkit` — MIT License
 - `qrcode` — MIT License
 - `zod` — MIT License
 - `jose` — MIT License
 - `postgres` — Unlicense / MIT-compatible
+
+## Bundled Fonts (for PDF Certificates)
+- **Be Vietnam Pro** (Regular & Bold TTF in `src/assets/fonts/`) — **SIL Open Font License 1.1 (OFL-1.1)**
+

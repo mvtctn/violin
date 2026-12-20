@@ -5,6 +5,8 @@ import { sql } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
+const MAX_TRACKS_PER_PROJECT = 8;
+
 const postSchema = z.object({
   action: z.enum(["create", "join-track"]),
   songId: z.string().max(60).optional(),
@@ -18,7 +20,7 @@ export async function GET(req: Request) {
   const user = await guard(req, { write: false });
   if (user instanceof Response) return user;
   const projects = await sql()`
-    SELECT p.id, p.song_id, p.title, p.invite_code, p.created_at,
+    SELECT p.id, p.song_id, p.title, p.owner_id, p.invite_code, p.created_at,
       (SELECT count(*)::int FROM ensemble_tracks t WHERE t.project_id = p.id) AS tracks_count
     FROM ensemble_projects p
     WHERE p.owner_id = ${user.id} OR EXISTS (SELECT 1 FROM ensemble_tracks t WHERE t.project_id = p.id AND t.user_id = ${user.id})
@@ -48,9 +50,26 @@ export async function POST(req: Request) {
     if (!d.inviteCode || !d.part) return json({ error: "bad_request" }, 400);
     const [p] = await db<{ id: string }[]>`SELECT id FROM ensemble_projects WHERE upper(invite_code) = ${d.inviteCode.toUpperCase()}`;
     if (!p) return json({ error: "not_found" }, 404);
+
+    // Kiểm tra quyền sở hữu bản ghi âm trước khi gắn vào dự án
+    if (d.recordingId) {
+      const [rec] = await db<{ id: string }[]>`SELECT id FROM recordings WHERE id = ${d.recordingId} AND user_id = ${user.id}`;
+      if (!rec) return json({ error: "forbidden" }, 403);
+    }
+
+    // Kiểm tra giới hạn tối đa 8 bè/dự án (không chặn nếu người dùng đang cập nhật chính bè của họ)
+    const [existing] = await db<{ id: string }[]>`
+      SELECT id FROM ensemble_tracks WHERE project_id = ${p.id} AND user_id = ${user.id} AND part = ${d.part}`;
+    if (!existing) {
+      const [{ cnt }] = await db<{ cnt: number }[]>`SELECT count(*)::int AS cnt FROM ensemble_tracks WHERE project_id = ${p.id}`;
+      if (cnt >= MAX_TRACKS_PER_PROJECT) return json({ error: "project_full", max: MAX_TRACKS_PER_PROJECT }, 400);
+    }
+
     await db`
       INSERT INTO ensemble_tracks (project_id, user_id, part, recording_id)
-      VALUES (${p.id}, ${user.id}, ${d.part}, ${d.recordingId ?? null})`;
+      VALUES (${p.id}, ${user.id}, ${d.part}, ${d.recordingId ?? null})
+      ON CONFLICT (project_id, user_id, part)
+      DO UPDATE SET recording_id = COALESCE(EXCLUDED.recording_id, ensemble_tracks.recording_id)`;
     return json({ ok: true, projectId: p.id });
   }
 

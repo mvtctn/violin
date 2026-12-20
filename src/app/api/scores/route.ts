@@ -17,9 +17,11 @@ export async function GET(req: Request) {
   const user = await guard(req, { write: false });
   if (user instanceof Response) return user;
   const url = new URL(req.url);
-  const id = url.searchParams.get("id");
-  if (id) {
-    const [row] = await sql()`SELECT id, title, xml_data, size_bytes, created_at FROM user_scores WHERE id = ${id} AND user_id = ${user.id}`;
+  const rawId = url.searchParams.get("id");
+  if (rawId !== null) {
+    const check = z.string().uuid().safeParse(rawId);
+    if (!check.success) return json({ error: "bad_request" }, 400);
+    const [row] = await sql()`SELECT id, title, xml_data, size_bytes, created_at FROM user_scores WHERE id = ${check.data} AND user_id = ${user.id}`;
     if (!row) return json({ error: "not_found" }, 404);
     return json({ item: row });
   }
@@ -54,8 +56,8 @@ export async function POST(req: Request) {
 export async function DELETE(req: Request) {
   const user = await guard(req);
   if (user instanceof Response) return user;
-  const body = (await readJson(req)) as { id?: string } | null;
-  if (!body?.id) return json({ error: "bad_request" }, 400);
-  await sql()`DELETE FROM user_scores WHERE id = ${body.id} AND user_id = ${user.id}`;
+  const parsed = z.object({ id: z.string().uuid() }).safeParse(await readJson(req));
+  if (!parsed.success) return json({ error: "bad_request" }, 400);
+  await sql()`DELETE FROM user_scores WHERE id = ${parsed.data.id} AND user_id = ${user.id}`;
   return json({ ok: true });
 }

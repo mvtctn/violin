@@ -4,8 +4,10 @@ import { sql } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-/** Route gửi thông báo đẩy trước giờ tập 10 phút. Bảo vệ bằng CRON_SECRET. */
-export async function POST(req: Request) {
+const MAX_PER_RUN = 200;
+const SEND_TIMEOUT_MS = 5000;
+
+async function handleReminders(req: Request) {
   const secret = process.env.CRON_SECRET;
   const auth = req.headers.get("authorization") || "";
   if (!secret || auth !== `Bearer ${secret}`) {
@@ -15,11 +17,10 @@ export async function POST(req: Request) {
   const priv = process.env.VAPID_PRIVATE_KEY;
   const subj = process.env.VAPID_SUBJECT || "mailto:admin@violin.vigebit.app";
   if (!pub || !priv) {
-    return json({ enabled: false, sent: 0 }, 200);
+    return json({ enabled: false, sent: 0, cleaned: 0 }, 200);
   }
   webpush.setVapidDetails(subj, pub, priv);
 
-  // Giờ Việt Nam + 10 phút
   const target = new Date(Date.now() + 10 * 60 * 1000);
   const fmt = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Ho_Chi_Minh",
@@ -34,13 +35,16 @@ export async function POST(req: Request) {
   const mm = fmt.find((p) => p.type === "minute")?.value ?? "00";
   const hhmm = `${hh}:${mm}`;
 
-  const rows = await sql()<{ endpoint: string; p256dh: string; auth: string; lang: string; focus: string; minutes: number }[]>`
+  const db = sql();
+  const rows = await db<{ endpoint: string; p256dh: string; auth: string; lang: string; focus: string; minutes: number }[]>`
     SELECT ps.endpoint, ps.p256dh, ps.auth, ps.lang, s.focus, s.minutes
     FROM schedules s
     JOIN push_subscriptions ps ON ps.user_id = s.user_id
-    WHERE s.weekday = ${wk} AND s.time_of_day = ${hhmm}`;
+    WHERE s.weekday = ${wk} AND s.time_of_day = ${hhmm}
+    LIMIT ${MAX_PER_RUN}`;
 
   let sent = 0;
+  let cleaned = 0;
   for (const r of rows) {
     const en = r.lang === "en";
     const payload = JSON.stringify({
@@ -51,11 +55,27 @@ export async function POST(req: Request) {
       url: "/practice",
     });
     try {
-      await webpush.sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, payload);
+      await webpush.sendNotification(
+        { endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } },
+        payload,
+        { timeout: SEND_TIMEOUT_MS },
+      );
       sent++;
-    } catch {
-      /* bỏ qua subscription hết hạn */
+    } catch (err: unknown) {
+      const status = (err as { statusCode?: number })?.statusCode;
+      if (status === 404 || status === 410) {
+        await db`DELETE FROM push_subscriptions WHERE endpoint = ${r.endpoint}`;
+        cleaned++;
+      }
     }
   }
-  return json({ ok: true, checkedTime: hhmm, weekday: wk, sent });
+  return json({ ok: true, checkedTime: hhmm, weekday: wk, sent, cleaned, cappedAt: MAX_PER_RUN });
+}
+
+export async function GET(req: Request) {
+  return handleReminders(req);
+}
+
+export async function POST(req: Request) {
+  return handleReminders(req);
 }
