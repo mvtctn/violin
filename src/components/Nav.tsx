@@ -9,6 +9,7 @@ const ITEMS = [
   { href: "/dashboard", key: "nav.dashboard", icon: "home" },
   { href: "/learn", key: "nav.learn", icon: "map" },
   { href: "/ensemble", key: "nav.ensemble", icon: "piano" },
+  { href: "/hero", key: "nav.hero", icon: "sparkle" },
   { href: "/tuner", key: "nav.tuner", icon: "tuner" },
   { href: "/practice", key: "nav.practice", icon: "mic" },
   { href: "/schedule", key: "nav.schedule", icon: "calendar" },
