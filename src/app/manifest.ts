@@ -3,9 +3,9 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Violin Academy – Học Violin cho người mới",
-    short_name: "Violin",
-    description: "Học violin: bài học tuần tự, tuner, hòa tấu piano & cello, ghi âm, lịch tập và giải thưởng.",
+    name: "Violit – Học Violin & Hòa tấu",
+    short_name: "Violit",
+    description: "Violit: học violin online, tuner, hòa tấu 4 bè SoundFont, Violin Hero, phòng tập kỹ thuật và bảng vinh danh.",
     lang: "vi",
     start_url: "/dashboard",
     scope: "/",

@@ -5,7 +5,7 @@ export const dynamic = "force-static";
 
 /** Toàn văn giáo trình dạng Markdown cho trợ lý AI đọc và trích dẫn. */
 export function GET() {
-  const parts: string[] = [`# Giáo trình Violin Academy (${SITE_URL})`, ""];
+  const parts: string[] = [`# Giáo trình Violit (${SITE_URL})`, ""];
   parts.push(
     "## Kiến thức nền",
     "- Bốn dây violin: Sol G3 (196 Hz), Rê D4 (293,7 Hz), La A4 (440 Hz), Mi E5 (659,3 Hz); cách nhau quãng 5 đúng.",

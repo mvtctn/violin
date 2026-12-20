@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getT } from "@/i18n/server";
 import { LangToggle } from "@/lib/i18n-client";
 import { ViolinSvg } from "@/components/ViolinArt";
+import { ViolitWordmark } from "@/components/art/ViolitLogo";
 import { LoginForm } from "./login-form";
 
 export async function generateMetadata() {
@@ -33,7 +34,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <LangToggle compact />
           </div>
           <h1 className="font-display text-4xl font-bold">
-            {t("lg.welcome")} <span className="text-gradient">Violin Academy</span>
+            {t("lg.welcome")} <ViolitWordmark />
           </h1>
           <p className="mt-3 mb-8 text-muted">{t("lg.desc")}</p>
           <LoginForm />

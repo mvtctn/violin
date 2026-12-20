@@ -15,8 +15,8 @@ export async function generateMetadata(): Promise<Metadata> {
     title: {
       absolute:
         lang === "en"
-          ? "Learn Violin Online Free for Complete Beginners | Violin Academy"
-          : "Học Violin Online Miễn Phí Cho Người Mới Bắt Đầu | Violin Academy",
+          ? "Learn Violin Online Free for Complete Beginners | Violit"
+          : "Học Violin Online Miễn Phí Cho Người Mới Bắt Đầu | Violit",
     },
     description: siteDesc(lang),
     alternates: alternates("/"),

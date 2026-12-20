@@ -365,7 +365,7 @@ const vi = {
   "part.chinrest.desc": "Chỗ tựa hàm dưới để giữ đàn mà không cần tay trái.",
 
   "badge.new": "Huy hiệu mới!",
-  "pwa.install": "Cài Violin Academy",
+  "pwa.install": "Cài đặt Violit",
   "pwa.desc": "Mở nhanh từ màn hình chính như một ứng dụng.",
   "pwa.btn": "Cài",
 };
@@ -735,7 +735,7 @@ const en: Record<Key, string> = {
   "part.chinrest.desc": "Where your jaw rests, so you can hold the violin without your left hand.",
 
   "badge.new": "New badge!",
-  "pwa.install": "Install Violin Academy",
+  "pwa.install": "Install Violit",
   "pwa.desc": "Open it from your home screen like an app.",
   "pwa.btn": "Install",
 };

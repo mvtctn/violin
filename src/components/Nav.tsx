@@ -5,6 +5,7 @@ import { useState } from "react";
 import { signOutEverywhere } from "@/lib/vibeauth-client";
 import { LangToggle, useLang, useT } from "@/lib/i18n-client";
 import { Icon } from "@/components/art/Icons";
+import { ViolitMark, ViolitWordmark } from "@/components/art/ViolitLogo";
 
 const ITEMS = [
   { href: "/dashboard", key: "nav.dashboard", icon: "home" },
@@ -32,14 +33,8 @@ export function Nav({ name, xp, streak, rank }: { name: string; xp: number; stre
     <>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/5 bg-ink/70 p-5 backdrop-blur-xl lg:flex">
         <Link href="/dashboard" className="mb-8 flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-gold to-wood text-ink shadow-lg shadow-gold/20">
-            <Icon name="violin" className="h-5 w-5" />
-          </span>
-          <span className="font-display text-xl leading-tight font-bold">
-            Violin
-            <br />
-            <span className="text-gradient">Academy</span>
-          </span>
+          <ViolitMark className="h-10 w-10 shadow-lg shadow-gold/20" />
+          <ViolitWordmark className="text-2xl" />
         </Link>
         <nav className="flex flex-1 flex-col gap-1 overflow-y-auto">
           {ITEMS.map((it) => (
@@ -79,10 +74,8 @@ export function Nav({ name, xp, streak, rank }: { name: string; xp: number; stre
       {/* Mobile & Tablet Top Header */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/5 bg-ink/85 px-4 py-3 backdrop-blur-xl lg:hidden">
         <Link href="/dashboard" className="flex items-center gap-2 font-display text-lg font-bold">
-          <Icon name="violin" className="h-5 w-5 text-gold" />
-          <span>
-            Violin <span className="text-gradient">Academy</span>
-          </span>
+          <ViolitMark className="h-8 w-8" />
+          <ViolitWordmark className="text-xl" />
         </Link>
         <div className="flex items-center gap-2.5 text-sm">
           <LangToggle compact />

@@ -1,6 +1,6 @@
 /** English metadata for all 55+ repertoire pieces. */
 export const REPERTOIRE_EN: Record<string, { title: string; composer: string; description: string }> = {
-  "open-strings": { title: "Open String Dance", composer: "Violin Academy exercise", description: "Uses only the open D and A strings, 2 beats per note. Practise even bowing with the ensemble." },
+  "open-strings": { title: "Open String Dance", composer: "Violit exercise", description: "Uses only the open D and A strings, 2 beats per note. Practise even bowing with the ensemble." },
   "open-waltz": { title: "Open String Waltz (3/4)", composer: "3/4 rhythm study", description: "Get comfortable with a flowing 3/4 waltz feel across all four open strings G – D – A – E." },
   "four-strings-march": { title: "Four-String March", composer: "String-crossing study", description: "Cross smoothly from G up to E and back down while keeping your right elbow in the right plane." },
   "hot-cross-buns": { title: "Hot Cross Buns", composer: "English folk song", description: "Your first three notes on the D string: F♯ – E – D (fingers 2 – 1 – open)." },

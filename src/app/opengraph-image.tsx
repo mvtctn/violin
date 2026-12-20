@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ICON_SVG } from "@/lib/brand";
 
-export const alt = "Violin Academy – Học Violin online miễn phí cho người mới";
+export const alt = "Violit – Học Violin online miễn phí cho người mới";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -20,7 +20,7 @@ export default async function OG() {
     (
       <div style={{ width: "100%", height: "100%", display: "flex", background: "linear-gradient(135deg,#231a2c,#0f0b12)", color: "#f6eddf", fontFamily: "BVP", padding: 70, alignItems: "center" }}>
         <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-          <div style={{ fontSize: 30, color: "#e2b45b", fontWeight: 700 }}>VIOLIN ACADEMY</div>
+          <div style={{ fontSize: 34, color: "#e2b45b", fontWeight: 700, letterSpacing: 4 }}>VIOLIT</div>
           <div style={{ fontSize: 76, fontWeight: 700, lineHeight: 1.1, marginTop: 20 }}>Học Violin từ nốt đầu tiên</div>
           <div style={{ fontSize: 32, marginTop: 24, color: "#cbbfae" }}>Bài học tuần tự · Tuner · Hòa tấu piano & cello · Ghi âm · Giải thưởng</div>
           <div style={{ display: "flex", marginTop: 40, background: "#e2b45b", color: "#1b1206", padding: "14px 30px", borderRadius: 999, fontSize: 30, fontWeight: 700, alignSelf: "flex-start" }}>Miễn phí cho người mới</div>

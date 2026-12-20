@@ -525,7 +525,7 @@ export const LESSONS_EN: Record<string, LessonEN> = {
 export const SONGS_EN: Record<string, { title: string; composer: string; description: string }> = {
   "open-strings": {
     title: "Open String Dance",
-    composer: "Violin Academy exercise",
+    composer: "Violit exercise",
     description: "Uses only the open D and A strings, 2 beats per note. Practice even bowing along with piano and cello.",
   },
   "scale-d": {

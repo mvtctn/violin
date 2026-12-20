@@ -22,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: { type: "website", locale: lang === "en" ? "en_US" : "vi_VN", alternateLocale: lang === "en" ? ["vi_VN"] : ["en_US"], siteName: SITE_NAME, url: SITE_URL, title: `${SITE_NAME} – ${OG_TITLE[lang]}`, description: desc },
     twitter: { card: "summary_large_image", title: `${SITE_NAME} – ${OG_TITLE[lang]}`, description: desc },
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
-    appleWebApp: { capable: true, title: "Violin", statusBarStyle: "black-translucent" },
+    appleWebApp: { capable: true, title: "Violit", statusBarStyle: "black-translucent" },
     formatDetection: { telephone: false },
     icons: { icon: "/icon.svg", apple: "/icons/180" },
   };

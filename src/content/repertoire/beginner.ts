@@ -5,7 +5,7 @@ export const BEGINNER_SONGS: Song[] = [
   {
     id: "open-strings",
     title: "Vũ điệu dây buông",
-    composer: "Bài tập Violin Academy",
+    composer: "Bài tập Violit",
     difficulty: "Cơ bản",
     bpm: 72,
     beatsPerBar: 4,

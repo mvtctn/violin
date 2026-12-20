@@ -12,7 +12,7 @@ export async function GET() {
     SELECT id, weekday, time_of_day AS time, minutes, focus FROM schedules WHERE user_id = ${user.id}`;
   const now = new Date();
   const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Violin Academy//VI", "CALSCALE:GREGORIAN"];
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Violit//VI", "CALSCALE:GREGORIAN"];
   for (const r of rows) {
     // Ngày gần nhất (theo giờ VN) rơi đúng thứ trong tuần.
     const d = new Date(now);

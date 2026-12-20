@@ -6,11 +6,11 @@ export const dynamic = "force-static";
 
 /** llms.txt: bản tóm tắt dạng Markdown cho trợ lý AI (GEO). */
 export function GET() {
-  const body = `# Violin Academy
+  const body = `# Violit
 
 > ${SITE_DESC}
 
-Violin Academy là ứng dụng web học violin bằng tiếng Việt, miễn phí, dành cho người mới bắt đầu. Âm thanh violin, piano, cello được tổng hợp trong trình duyệt; bài tập cao độ được chấm bằng micro.
+Violit là ứng dụng web học violin song ngữ Việt – Anh, miễn phí, dành cho người mới bắt đầu. Âm thanh violin, viola, piano, cello được tổng hợp trong trình duyệt và hỗ trợ SoundFont; bài tập cao độ được chấm bằng micro.
 
 ## Trang chính
 - [Trang chủ](${SITE_URL}/): giới thiệu tính năng, lộ trình và hỏi đáp

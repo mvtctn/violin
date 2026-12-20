@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useLang, useT } from "@/lib/i18n-client";
-import { Icon } from "@/components/art/Icons";
+import { ViolitMark } from "@/components/art/ViolitLogo";
 
 type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -26,9 +26,7 @@ export function PwaRegister() {
   if (!evt || hidden) return null;
   return (
     <div className="fixed inset-x-3 bottom-20 z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-gold/30 bg-night/95 p-3 shadow-2xl backdrop-blur lg:bottom-6">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-gold to-wood text-ink">
-        <Icon name="violin" className="h-5 w-5" />
-      </span>
+      <ViolitMark className="h-10 w-10 shrink-0" />
       <div className="flex-1 text-sm">
         <b>{t("pwa.install")}</b>
         <div className="text-muted">{t("pwa.desc")}</div>
