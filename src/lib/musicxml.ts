@@ -48,10 +48,11 @@ export function songToMusicXML(song: Song): string {
           }
           const p = splitNote(ev.note);
           if (!p) return "";
+          const acc = p.alter === 1 ? "<accidental>sharp</accidental>" : p.alter === -1 ? "<accidental>flat</accidental>" : "";
           return `<note>
           <pitch><step>${p.step}</step>${p.alter ? `<alter>${p.alter}</alter>` : ""}<octave>${p.octave}</octave></pitch>
           <duration>${dt.divisions}</duration>
-          <type>${dt.type}</type>${dt.dot ? "<dot/>" : ""}
+          <type>${dt.type}</type>${dt.dot ? "<dot/>" : ""}${acc}
         </note>`;
         })
         .join("\n        ");

@@ -69,3 +69,6 @@ Dự án: `D:\MVT\Vibe\Violin` | Site thật: `https://violin.vigebit.app`
   - API: `GET/POST/PATCH /api/recitals` (kiểm tra sở hữu bản ghi, bật/tắt link chia sẻ), `GET /api/recitals/[code]/audio` (chặn truy cập khi tắt chia sẻ trừ chủ sở hữu).
   - Trang công khai có điều kiện `/recital/[code]` (`noindex`, không có trong sitemap), trình phát `RecitalPlayer.tsx` có tiếng vỗ tay tổng hợp (CC0-safe, không cần file ngoài).
   - `RecitalsManager.tsx` nhúng trên `/practice`. `npx tsc --noEmit` PASS.
+- **B5. Bản nhạc tương tác & MusicXML (`src/lib/musicxml.ts`)**:
+  - Đã bổ sung thẻ `<accidental>sharp</accidental>` và `<accidental>flat</accidental>` cho nốt có dấu hóa (`#`, `b`) để MuseScore/OSMD hiển thị đúng dấu hóa. Giữ `<divisions>4</divisions>` hỗ trợ tới nốt móc kép (`0.25` phách), `<clef><sign>G</sign><line>2</line></clef>`.
+  - Chưa chạy kiểm tra trực tiếp bằng MuseScore hoặc OpenSheetMusicDisplay trong trình duyệt CLI; `/sheet` tiếp tục dùng renderer SVG nhẹ tự viết (0 CDN, không tải OSMD nặng trên trang chủ).
