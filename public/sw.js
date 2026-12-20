@@ -1,5 +1,5 @@
 /* Service worker Violit: cache tài nguyên tĩnh, mẫu thu âm thanh, trang ngoại tuyến khi mất mạng. */
-const VERSION = "violit-v4";
+const VERSION = "violit-v5";
 const STATIC = `${VERSION}-static`;
 const SAMPLES = `${VERSION}-samples`;
 const PAGES = `${VERSION}-pages`;
@@ -25,8 +25,8 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return; // dữ liệu cá nhân: luôn đi mạng
 
-  // Mẫu thu thật & AudioWorklet: cache-first để dùng offline
-  if (url.pathname.startsWith("/samples/") || url.pathname.startsWith("/worklets/")) {
+  // Mẫu thu thật, AudioWorklet & MediaPipe WASM/models: cache-first để dùng offline
+  if (url.pathname.startsWith("/samples/") || url.pathname.startsWith("/worklets/") || url.pathname.startsWith("/mediapipe/")) {
     e.respondWith(
       caches.match(req).then(
         (hit) =>

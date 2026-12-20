@@ -10,6 +10,7 @@
 - `web-push` — MIT License
 - `pdf-lib` — MIT License
 - `@pdf-lib/fontkit` — MIT License
+- `@mediapipe/tasks-vision` (plus `pose_landmarker_lite.task` & `hand_landmarker.task` from Google MediaPipe) — **Apache License 2.0**
 - `qrcode` — MIT License
 - `zod` — MIT License
 - `jose` — MIT License

@@ -57,3 +57,7 @@ Dự án: `D:\MVT\Vibe\Violin` | Site thật: `https://violin.vigebit.app`
   - API: `GET/DELETE /api/classes/[classId]`, `POST/PATCH /api/classes/submissions`, `GET /api/classes/submissions/[submissionId]/audio` (kiểm tra quyền chủ bài nộp hoặc giáo viên), `GET/POST /api/classes/submissions/[submissionId]/comments` (gửi push notification nếu có VAPID).
   - UI `ClassDetailClient.tsx`: bảng tiến độ giáo viên (`students × assignments`), trình phát audio kèm mốc bình luận theo `at_sec`, chấm điểm `0–100`, nộp/nộp lại bằng `Recorder` hoặc bản ghi có sẵn, xóa học viên/bài giao có xác nhận.
   - `npx tsc --noEmit` PASS. Chưa kiểm thử end-to-end với 3 tài khoản PGlite trực tiếp trong trình duyệt (đã rà soát kỹ ràng buộc SQL RBAC trong từng route).
+- **B2. Camera tư thế MediaPipe thật (`/posture`)**:
+  - Đã cài `@mediapipe/tasks-vision` (Apache 2.0), tự host `vision_wasm_internal.*`, `vision_wasm_module_internal.*`, `pose_landmarker_lite.task` (5.51 MB) và `hand_landmarker.task` (7.46 MB) tại `public/mediapipe/`.
+  - `sw.js` `violit-v5` cache-first cho `/mediapipe/**`.
+  - `PostureCoach.tsx` tải lười sau khi đồng ý và bấm "Bật camera", vẽ khung xương + điểm bàn tay, kiểm tra vai nhún, góc đầu đàn, độ cao khuỷu tay theo dây, đầu cúi (debounce 0.9s chống nhấp nháy), hiển thị FPS, giữ chế độ tự đánh giá dự phòng. `npx tsc --noEmit` PASS.
