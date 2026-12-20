@@ -15,7 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="lg:pl-64">
       <Nav name={displayName(user, p.display_name)} xp={p.xp} streak={streakAlive ? p.streak : 0} rank={rankForLang(p.xp, lang).title} />
       <BadgeToast />
-      <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-8 lg:pb-12">{children}</main>
+      <main className="mx-auto max-w-7xl px-3.5 pt-5 pb-28 sm:px-6 md:px-8 lg:pt-7 lg:pb-12 xl:px-10">{children}</main>
     </div>
   );
 }

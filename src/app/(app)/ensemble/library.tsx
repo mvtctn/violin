@@ -81,8 +81,40 @@ export function EnsembleLibrary({ songs }: { songs: Song[] }) {
           </div>
         </div>
 
-        {/* SaaS Table */}
-        <div className="max-h-[420px] overflow-x-auto overflow-y-auto">
+        {/* Mobile Card List (< sm: iPhone / Android) */}
+        <div className="max-h-[420px] divide-y divide-white/5 overflow-y-auto sm:hidden">
+          {list.length === 0 ? (
+            <p className="p-6 text-center text-sm text-muted">{en ? "No matching pieces found." : "Không tìm thấy bản nhạc phù hợp."}</p>
+          ) : (
+            list.map((s) => {
+              const active = s.id === song?.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => pick(s.id)}
+                  className={`flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition ${active ? "bg-gold/12" : "active:bg-white/[0.05]"}`}
+                >
+                  <div className="min-w-0">
+                    <div className={`truncate font-semibold ${active ? "text-gold" : "text-cream"}`}>{s.title}</div>
+                    <div className="truncate text-xs text-muted">{s.composer}</div>
+                    <div className="mt-1 flex items-center gap-2 text-[11px] text-cream/75">
+                      <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-medium ${tierStyle[s.difficulty]}`}>{t(`tier.${s.difficulty}`)}</span>
+                      <span>~{formatDuration(s)}</span>
+                      <span>· {s.bpm} BPM</span>
+                    </div>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${active ? "bg-gold text-ink" : "bg-white/10 text-cream/85"}`}>
+                    {active ? (en ? "On" : "Đang mở") : en ? "Play" : "Mở"}
+                  </span>
+                </button>
+              );
+            })
+          )}
+        </div>
+
+        {/* Tablet & Desktop SaaS Table (>= sm: iPad / Laptop / Desktop) */}
+        <div className="hidden max-h-[440px] overflow-x-auto overflow-y-auto sm:block">
           <table className="w-full min-w-[640px] border-collapse text-left text-sm">
             <thead className="sticky top-0 z-10 border-b border-white/10 bg-[#18121d]/95 text-xs tracking-wider text-muted uppercase backdrop-blur">
               <tr>

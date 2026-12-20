@@ -412,7 +412,7 @@ export function ViolinHero({ songs }: { songs: Song[] }) {
         </div>
 
         <div className="relative">
-          <canvas ref={canvasRef} className="block h-[420px] w-full bg-[#110c16]" />
+          <canvas ref={canvasRef} className="block h-[320px] w-full bg-[#110c16] sm:h-[400px] lg:h-[440px] xl:h-[480px]" />
           {!playing && !summary && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/55 p-6 text-center backdrop-blur-sm">
               <h2 className="font-display text-3xl font-bold">{song.title}</h2>

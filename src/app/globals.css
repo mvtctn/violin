@@ -25,6 +25,8 @@
 
 html {
   color-scheme: dark;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
 }
 body {
   background:
@@ -34,7 +36,8 @@ body {
   background-attachment: fixed;
   color: var(--color-cream);
   font-family: var(--font-sans);
-  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
 }
 
 .card {

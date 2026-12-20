@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
 import { signOutEverywhere } from "@/lib/vibeauth-client";
-import { LangToggle, useT } from "@/lib/i18n-client";
+import { LangToggle, useLang, useT } from "@/lib/i18n-client";
 import { Icon } from "@/components/art/Icons";
 
 const ITEMS = [
@@ -10,8 +11,8 @@ const ITEMS = [
   { href: "/learn", key: "nav.learn", icon: "map" },
   { href: "/ensemble", key: "nav.ensemble", icon: "piano" },
   { href: "/hero", key: "nav.hero", icon: "sparkle" },
-  { href: "/tuner", key: "nav.tuner", icon: "tuner" },
   { href: "/practice", key: "nav.practice", icon: "mic" },
+  { href: "/tuner", key: "nav.tuner", icon: "tuner" },
   { href: "/schedule", key: "nav.schedule", icon: "calendar" },
   { href: "/awards", key: "nav.awards", icon: "trophy" },
   { href: "/leaderboard", key: "nav.leaderboard", icon: "crown" },
@@ -21,7 +22,12 @@ export function Nav({ name, xp, streak, rank }: { name: string; xp: number; stre
   const path = usePathname();
   const router = useRouter();
   const t = useT();
+  const lang = useLang();
+  const [moreOpen, setMoreOpen] = useState(false);
   const active = (h: string) => path === h || path.startsWith(h + "/") || (h === "/learn" && path.startsWith("/test"));
+  const primaryMobile = ITEMS.slice(0, 5);
+  const extraMobile = ITEMS.slice(5);
+
   return (
     <>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/5 bg-ink/70 p-5 backdrop-blur-xl lg:flex">
@@ -35,7 +41,7 @@ export function Nav({ name, xp, streak, rank }: { name: string; xp: number; stre
             <span className="text-gradient">Academy</span>
           </span>
         </Link>
-        <nav className="flex flex-1 flex-col gap-1">
+        <nav className="flex flex-1 flex-col gap-1 overflow-y-auto">
           {ITEMS.map((it) => (
             <Link key={it.href} href={it.href} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition ${active(it.href) ? "bg-gold/15 text-gold ring-1 ring-gold/30" : "text-cream/75 hover:bg-white/5 hover:text-cream"}`}>
               <Icon name={it.icon} className="h-5 w-5 shrink-0" />
@@ -69,7 +75,9 @@ export function Nav({ name, xp, streak, rank }: { name: string; xp: number; stre
           {t("nav.logout")}
         </button>
       </aside>
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/5 bg-ink/80 px-4 py-3 backdrop-blur-xl lg:hidden">
+
+      {/* Mobile & Tablet Top Header */}
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/5 bg-ink/85 px-4 py-3 backdrop-blur-xl lg:hidden">
         <Link href="/dashboard" className="flex items-center gap-2 font-display text-lg font-bold">
           <Icon name="violin" className="h-5 w-5 text-gold" />
           <span>
@@ -91,13 +99,69 @@ export function Nav({ name, xp, streak, rank }: { name: string; xp: number; stre
           </Link>
         </div>
       </header>
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-white/10 bg-ink/90 py-2 backdrop-blur-xl lg:hidden">
-        {ITEMS.slice(0, 6).map((it) => (
-          <Link key={it.href} href={it.href} className={`flex flex-col items-center gap-0.5 text-[10px] ${active(it.href) ? "text-gold" : "text-muted"}`}>
+
+      {/* Mobile & Tablet "More" Sheet */}
+      {moreOpen && (
+        <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs lg:hidden" onClick={() => setMoreOpen(false)}>
+          <div className="fixed inset-x-0 bottom-16 mx-auto max-w-lg rounded-t-3xl border border-white/10 bg-[#17111d] p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {extraMobile.map((it) => (
+                <Link
+                  key={it.href}
+                  href={it.href}
+                  onClick={() => setMoreOpen(false)}
+                  className={`flex items-center gap-2.5 rounded-2xl px-3.5 py-3 text-sm font-medium transition ${active(it.href) ? "bg-gold/15 text-gold ring-1 ring-gold/30" : "bg-white/5 text-cream/85 hover:bg-white/10"}`}
+                >
+                  <Icon name={it.icon} className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{t(it.key)}</span>
+                </Link>
+              ))}
+              <Link
+                href="/profile"
+                onClick={() => setMoreOpen(false)}
+                className={`flex items-center gap-2.5 rounded-2xl px-3.5 py-3 text-sm font-medium transition ${active("/profile") ? "bg-gold/15 text-gold ring-1 ring-gold/30" : "bg-white/5 text-cream/85 hover:bg-white/10"}`}
+              >
+                <Icon name="user" className="h-4 w-4 shrink-0" />
+                <span className="truncate">{t("nav.profile")}</span>
+              </Link>
+              <button
+                type="button"
+                onClick={async () => {
+                  setMoreOpen(false);
+                  await signOutEverywhere();
+                  router.replace("/login?logged_out=1");
+                }}
+                className="flex items-center gap-2.5 rounded-2xl bg-red-500/10 px-3.5 py-3 text-sm font-medium text-red-200 hover:bg-red-500/20"
+              >
+                <Icon name="lock" className="h-4 w-4 shrink-0" />
+                <span className="truncate">{t("nav.logout")}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile & Tablet Bottom Bar with safe-area padding */}
+      <nav className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-white/10 bg-ink/95 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden">
+        {primaryMobile.map((it) => (
+          <Link
+            key={it.href}
+            href={it.href}
+            onClick={() => setMoreOpen(false)}
+            className={`flex min-w-[52px] flex-col items-center gap-0.5 py-0.5 text-[10px] ${active(it.href) ? "text-gold" : "text-muted"}`}
+          >
             <Icon name={it.icon} className="h-5 w-5" />
-            {t(it.key)}
+            <span className="truncate">{t(it.key)}</span>
           </Link>
         ))}
+        <button
+          type="button"
+          onClick={() => setMoreOpen((v) => !v)}
+          className={`flex min-w-[52px] flex-col items-center gap-0.5 py-0.5 text-[10px] ${moreOpen || extraMobile.some((it) => active(it.href)) ? "text-gold" : "text-muted"}`}
+        >
+          <Icon name="columns" className="h-5 w-5" />
+          <span>{lang === "en" ? "More" : "Thêm"}</span>
+        </button>
       </nav>
     </>
   );
