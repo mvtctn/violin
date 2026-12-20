@@ -7,6 +7,7 @@ import { badgesFor, levelsFor, rankForLang } from "@/content/localize";
 import { getT } from "@/i18n/server";
 import { Heatmap } from "@/components/Heatmap";
 import { ViolinSvg } from "@/components/ViolinArt";
+import { DailyPlanCard } from "@/components/DailyPlanCard";
 import { Icon } from "@/components/art/Icons";
 
 export async function generateMetadata() {
@@ -83,6 +84,11 @@ export default async function Dashboard() {
           </div>
         ))}
       </section>
+
+      <DailyPlanCard
+        nextLessonHref={nx?.kind === "lesson" ? `/learn/${nx.lesson.id}` : nx?.kind === "test" ? `/test/${nx.level.id}` : undefined}
+        nextLessonTitle={nxTitle}
+      />
 
       <section className="grid gap-6 lg:grid-cols-3">
         <div className="card p-6">
