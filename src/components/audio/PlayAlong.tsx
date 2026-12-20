@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Ensemble, type Mix } from "@/lib/audio/engine";
+import { Ensemble, onSampleState, preloadEnsembleSamples, type Mix, type SampleState } from "@/lib/audio/engine";
 import { Mic } from "@/lib/audio/pitch";
 import { freqToNote, noteName, parseSeq, type Ev } from "@/lib/music";
 import type { Song } from "@/content/songs";
@@ -32,6 +32,8 @@ export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (s
   const [hits, setHits] = useState<boolean[]>([]);
   const [result, setResult] = useState<number | null>(null);
   const [finished, setFinished] = useState(false);
+  const [sampleState, setSampleState] = useState<SampleState>("idle");
+  const [useSamples, setUseSamples] = useState(true);
   const ens = useRef<Ensemble | null>(null);
   const mic = useRef<Mic | null>(null);
   const raf = useRef(0);
@@ -41,6 +43,7 @@ export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (s
   const events: Ev[] = useMemo(() => song.measures.flatMap((m) => parseSeq(m.n)), [song]);
   const notes = events.filter((e) => e.note);
 
+  useEffect(() => onSampleState(setSampleState), []);
   useEffect(() => () => stop(), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function stop() {
@@ -70,7 +73,7 @@ export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (s
       }
     }
     const e = (ens.current ??= new Ensemble());
-    const tl = e.play(song, tempo, mix, 1);
+    const tl = e.play(song, tempo, mix, 1, useSamples);
     stats.current = tl.violin.map(() => ({ match: 0, total: 0 }));
     setHits(tl.violin.map(() => false));
     setPlaying(true);
@@ -179,7 +182,30 @@ export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (s
             </p>
             {!compact && <p className="mt-2 max-w-xl text-sm text-cream/80">{song.description}</p>}
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (sampleState === "idle") void preloadEnsembleSamples();
+                else setUseSamples((v) => !v);
+              }}
+              className={`chip !px-3 !py-1.5 text-xs transition ${useSamples && sampleState === "ready" ? "!border-teal/50 !bg-teal/15 !text-teal" : "hover:bg-white/10"}`}
+              title={en ? "Hybrid SoundFont studio samples with instant synth fallback" : "Âm thanh SoundFont phòng thu (tự fallback về Synth khi đang tải)"}
+            >
+              {sampleState === "loading"
+                ? en
+                  ? "⏳ Loading Studio SoundFont…"
+                  : "⏳ Đang tải SoundFont…"
+                : useSamples && sampleState === "ready"
+                  ? en
+                    ? "🎵 Studio SoundFont"
+                    : "🎵 SoundFont Phòng thu"
+                  : useSamples && sampleState === "idle"
+                    ? en
+                      ? "🎵 Load Studio SoundFont"
+                      : "🎵 Bật SoundFont Phòng thu"
+                    : "⚡ Synth"}
+            </button>
             {INSTR.slice(0, 4).map((i) => (
               <div
                 key={i.key}
