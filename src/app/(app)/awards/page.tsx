@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { getState } from "@/lib/progress";
-import { badgesFor, rankForLang, ranksFor } from "@/content/localize";
+import { badgesFor, levelsFor, rankForLang, ranksFor } from "@/content/localize";
 import { getT } from "@/i18n/server";
 import { Icon } from "@/components/art/Icons";
 
@@ -15,6 +15,7 @@ export default async function AwardsPage() {
   const rank = rankForLang(st.profile.xp, lang);
   const ranks = ranksFor(lang);
   const badges = badgesFor(lang);
+  const passedLevels = levelsFor(lang).filter((l) => st.passedTests.has(l.id));
   return (
     <div className="space-y-8">
       <div>
@@ -41,6 +42,25 @@ export default async function AwardsPage() {
           })}
         </div>
       </section>
+
+      {passedLevels.length > 0 && (
+        <section className="card space-y-3 p-6">
+          <h2 className="font-display text-2xl text-gold">{lang === "en" ? "PDF Certificates" : "Chứng chỉ tốt nghiệp PDF"}</h2>
+          <div className="flex flex-wrap gap-2">
+            {passedLevels.map((l) => (
+              <a
+                key={l.id}
+                href={`/api/certificates/${l.id}`}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-gold !py-2 text-xs"
+              >
+                <Icon name="award" className="h-4 w-4" /> {l.title} (PDF)
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {badges.map((b) => {
