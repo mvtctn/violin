@@ -13,6 +13,7 @@ const ITEMS = [
   { href: "/practice", key: "nav.practice", icon: "mic" },
   { href: "/schedule", key: "nav.schedule", icon: "calendar" },
   { href: "/awards", key: "nav.awards", icon: "trophy" },
+  { href: "/leaderboard", key: "nav.leaderboard", icon: "crown" },
 ] as const;
 
 export function Nav({ name, xp, streak, rank }: { name: string; xp: number; streak: number; rank: string }) {
