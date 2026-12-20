@@ -1,0 +1,57 @@
+/* Service worker Violin Academy: cache tài nguyên tĩnh, trang ngoại tuyến khi mất mạng. */
+const VERSION = "va-v1";
+const STATIC = `${VERSION}-static`;
+const PAGES = `${VERSION}-pages`;
+const OFFLINE = "/offline";
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(PAGES).then((c) => c.addAll([OFFLINE, "/", "/len-day-violin", "/icon.svg"])).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => !k.startsWith(VERSION)).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/")) return; // dữ liệu cá nhân: luôn đi mạng
+
+  // Tài nguyên build bất biến: cache trước
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname === "/icon.svg") {
+    e.respondWith(
+      caches.match(req).then(
+        (hit) =>
+          hit ||
+          fetch(req).then((res) => {
+            const copy = res.clone();
+            caches.open(STATIC).then((c) => c.put(req, copy));
+            return res;
+          }),
+      ),
+    );
+    return;
+  }
+
+  // Trang: mạng trước, mất mạng thì lấy bản cache hoặc trang ngoại tuyến
+  if (req.mode === "navigate") {
+    e.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok && ["/", "/giao-trinh", "/len-day-violin"].includes(url.pathname)) {
+            const copy = res.clone();
+            caches.open(PAGES).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((hit) => hit || caches.match(OFFLINE))),
+    );
+  }
+});

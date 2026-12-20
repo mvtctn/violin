@@ -1,0 +1,44 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth";
+import { getT } from "@/i18n/server";
+import { LangToggle } from "@/lib/i18n-client";
+import { ViolinSvg } from "@/components/ViolinArt";
+import { LoginForm } from "./login-form";
+
+export async function generateMetadata() {
+  const { t } = await getT();
+  return { title: t("lg.signIn") };
+}
+export const dynamic = "force-dynamic";
+
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ logged_out?: string }> }) {
+  const [sp, { t }] = await Promise.all([searchParams, getT()]);
+  if (!sp.logged_out && (await getCurrentUser().catch(() => null))) redirect("/dashboard");
+  return (
+    <main className="grid min-h-screen lg:grid-cols-2">
+      <section className="relative hidden overflow-hidden lg:block">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_40%_40%,rgba(226,180,91,.25),transparent_60%)]" />
+        <ViolinSvg className="animate-float absolute top-1/2 left-1/2 h-[80vh] -translate-x-1/2 -translate-y-1/2" />
+        <div className="absolute bottom-12 left-12 max-w-sm">
+          <p className="font-display text-3xl italic text-cream/90">{t("lg.quote")}</p>
+        </div>
+      </section>
+      <section className="flex items-center justify-center p-6">
+        <div className="w-full max-w-md">
+          <div className="mb-10 flex items-center justify-between">
+            <Link href="/" className="inline-flex items-center gap-2 text-muted hover:text-cream">
+              {t("lg.home")}
+            </Link>
+            <LangToggle compact />
+          </div>
+          <h1 className="font-display text-4xl font-bold">
+            {t("lg.welcome")} <span className="text-gradient">Violin Academy</span>
+          </h1>
+          <p className="mt-3 mb-8 text-muted">{t("lg.desc")}</p>
+          <LoginForm />
+        </div>
+      </section>
+    </main>
+  );
+}

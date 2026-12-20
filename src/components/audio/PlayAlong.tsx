@@ -1,0 +1,275 @@
+"use client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Ensemble, type Mix } from "@/lib/audio/engine";
+import { Mic } from "@/lib/audio/pitch";
+import { freqToNote, noteName, parseSeq, type Ev } from "@/lib/music";
+import type { Song } from "@/content/songs";
+import { useLang, useT } from "@/lib/i18n-client";
+import { Fingerboard, NoteBadge, Staff } from "../MusicArt";
+import { Icon } from "../art/Icons";
+
+const INSTR: { key: keyof Mix; tKey: string; icon: string; color: string }[] = [
+  { key: "violin", tKey: "pa.violin", icon: "violin", color: "#e2b45b" },
+  { key: "piano", tKey: "pa.piano", icon: "piano", color: "#6c8fe0" },
+  { key: "cello", tKey: "pa.cello", icon: "wave", color: "#c55d8a" },
+  { key: "click", tKey: "pa.click", icon: "metronome", color: "#5fb3a1" },
+];
+
+/** Hòa tấu: violin + piano + cello sinh tự động, chỉnh tốc độ, bật/tắt nhạc cụ, chấm điểm bằng micro. */
+export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (score: number) => void; compact?: boolean }) {
+  const t = useT();
+  const lang = useLang();
+  const [tempo, setTempo] = useState(song.bpm);
+  const [mix, setMix] = useState<Mix>({ violin: true, piano: true, cello: true, click: false });
+  const [playing, setPlaying] = useState(false);
+  const [active, setActive] = useState(-1);
+  const [progress, setProgress] = useState(0);
+  const [beatPulse, setBeatPulse] = useState(0);
+  const [useMic, setUseMic] = useState(false);
+  const [micErr, setMicErr] = useState<string | null>(null);
+  const [heard, setHeard] = useState<string | null>(null);
+  const [hits, setHits] = useState<boolean[]>([]);
+  const [result, setResult] = useState<number | null>(null);
+  const [finished, setFinished] = useState(false);
+  const ens = useRef<Ensemble | null>(null);
+  const mic = useRef<Mic | null>(null);
+  const raf = useRef(0);
+  const stats = useRef<{ match: number; total: number }[]>([]);
+  const staffWrap = useRef<HTMLDivElement>(null);
+
+  const events: Ev[] = useMemo(() => song.measures.flatMap((m) => parseSeq(m.n)), [song]);
+  const notes = events.filter((e) => e.note);
+
+  useEffect(() => () => stop(), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function stop() {
+    cancelAnimationFrame(raf.current);
+    ens.current?.stop();
+    mic.current?.stop();
+    mic.current = null;
+    setPlaying(false);
+    setActive(-1);
+    setHeard(null);
+  }
+
+  async function start() {
+    stop();
+    setResult(null);
+    setFinished(false);
+    setMicErr(null);
+    let m: Mic | null = null;
+    if (useMic) {
+      try {
+        m = new Mic();
+        await m.start();
+        mic.current = m;
+      } catch {
+        setMicErr(t("pa.micErr"));
+        return;
+      }
+    }
+    const e = (ens.current ??= new Ensemble());
+    const tl = e.play(song, tempo, mix, 1);
+    stats.current = tl.violin.map(() => ({ match: 0, total: 0 }));
+    setHits(tl.violin.map(() => false));
+    setPlaying(true);
+    const tick = () => {
+      const elapsed = e.elapsed();
+      const beat = Math.floor(elapsed / tl.spb);
+      setBeatPulse(beat);
+      let idx = -1;
+      for (let i = 0; i < tl.violin.length; i++) {
+        if (elapsed >= tl.violin[i].t && elapsed < tl.violin[i].t + tl.violin[i].dur) {
+          idx = i;
+          break;
+        }
+      }
+      setActive(idx);
+      setProgress(Math.max(0, Math.min(1, elapsed / tl.total)));
+      if (m) {
+        const p = m.read();
+        const fn = p ? freqToNote(p.freq) : null;
+        setHeard(fn ? fn.note : null);
+        if (idx >= 0 && elapsed > tl.violin[idx].t + 0.08) {
+          const s = stats.current[idx];
+          s.total++;
+          if (fn && fn.midi === tl.violin[idx].midi && Math.abs(fn.cents) <= 50) s.match++;
+        }
+      }
+      if (elapsed > tl.total + 0.4) {
+        finish(!!m);
+        return;
+      }
+      raf.current = requestAnimationFrame(tick);
+    };
+    raf.current = requestAnimationFrame(tick);
+  }
+
+  function finish(scored: boolean) {
+    stop();
+    setFinished(true);
+    setProgress(1);
+    if (scored) {
+      const h = stats.current.map((s) => s.total > 0 && s.match / s.total >= 0.3);
+      setHits(h);
+      const score = Math.round((h.filter(Boolean).length / Math.max(1, h.length)) * 100);
+      setResult(score);
+      onScore?.(score);
+    }
+  }
+
+  function toggle(k: keyof Mix) {
+    const next = { ...mix, [k]: !mix[k] };
+    setMix(next);
+    ens.current?.setMix(next);
+  }
+
+  useEffect(() => {
+    const el = staffWrap.current;
+    if (!el || active < 0) return;
+    const frac = active / Math.max(1, notes.length - 1);
+    el.scrollTo({ left: frac * (el.scrollWidth - el.clientWidth), behavior: "smooth" });
+  }, [active, notes.length]);
+
+  const cur = active >= 0 ? notes[active]?.note : null;
+
+  return (
+    <div className="card overflow-hidden">
+      <div className="relative border-b border-white/5 bg-gradient-to-r from-gold/10 via-rose/10 to-transparent p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="chip mb-2">{t(`tier.${song.difficulty}`)}</div>
+            <h3 className="font-display text-2xl">{song.title}</h3>
+            <p className="text-sm text-muted">
+              {song.composer} · {song.beatsPerBar}/4 · {t("pa.bars", { n: song.measures.length })}
+            </p>
+            {!compact && <p className="mt-2 max-w-xl text-sm text-cream/80">{song.description}</p>}
+          </div>
+          <div className="flex gap-2">
+            {INSTR.slice(0, 3).map((i) => (
+              <div
+                key={i.key}
+                className="grid h-12 w-12 place-items-center rounded-2xl transition"
+                style={{
+                  background: mix[i.key] ? i.color + "30" : "#ffffff08",
+                  color: i.color,
+                  transform: playing && mix[i.key] && beatPulse % 2 === (i.key === "cello" ? 0 : 1) ? "scale(1.12)" : "scale(1)",
+                  opacity: mix[i.key] ? 1 : 0.35,
+                }}
+                title={t(i.tKey)}
+              >
+                <Icon name={i.icon} className="h-6 w-6" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="p-5">
+        <div ref={staffWrap} className="overflow-x-auto rounded-xl bg-black/20 px-2">
+          <Staff events={events} active={active} beatsPerBar={song.beatsPerBar} className="h-36" />
+        </div>
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
+          <div className="h-full rounded-full bg-gradient-to-r from-gold to-rose" style={{ width: `${progress * 100}%` }} />
+        </div>
+
+        <div className="mt-4 grid items-center gap-4 md:grid-cols-[1fr_220px]">
+          <Fingerboard note={cur ?? notes[0]?.note} className="w-full" />
+          <div className="text-center">
+            <div className="text-xs tracking-widest text-muted uppercase">{t("pa.current")}</div>
+            <div className="font-display text-5xl text-gold">{cur ? noteName(cur, lang) : "–"}</div>
+            {cur && <NoteBadge note={cur} />}
+            {useMic && playing && (
+              <div className="mt-2 text-sm text-muted">
+                {t("pa.heard")}: <b className="text-cream">{heard ? `${noteName(heard, lang)} (${heard})` : "…"}</b>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-5 grid gap-4 lg:grid-cols-[1fr_auto]">
+          <div className="flex flex-wrap gap-2">
+            {INSTR.map((i) => (
+              <button key={i.key} onClick={() => toggle(i.key)} className={`chip !px-3 !py-1.5 text-sm transition ${mix[i.key] ? "" : "opacity-45"}`} style={mix[i.key] ? { background: i.color + "33", borderColor: i.color + "88" } : undefined}>
+                <Icon name={i.icon} className="h-4 w-4" /> {t(i.tKey)} {mix[i.key] ? t("pa.on") : t("pa.off")}
+              </button>
+            ))}
+          </div>
+          <label className="flex items-center gap-3 text-sm">
+            <span className="text-muted">{t("pa.tempo")}</span>
+            <input type="range" min={Math.round(song.bpm * 0.5)} max={Math.round(song.bpm * 1.25)} value={tempo} disabled={playing} onChange={(e) => setTempo(Number(e.target.value))} className="accent-[#e2b45b]" />
+            <b className="w-20">{tempo} BPM</b>
+          </label>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          {playing ? (
+            <button onClick={stop} className="btn btn-ghost">
+              {t("c.stop")}
+            </button>
+          ) : (
+            <button onClick={start} className="btn btn-gold">
+              {useMic ? t("pa.playScore") : t("pa.play")}
+            </button>
+          )}
+          <label className="flex cursor-pointer items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={useMic}
+              disabled={playing}
+              onChange={(e) => {
+                setUseMic(e.target.checked);
+                if (e.target.checked && mix.violin) {
+                  const next = { ...mix, violin: false };
+                  setMix(next);
+                }
+              }}
+              className="accent-[#e2b45b]"
+            />
+            {t("pa.mic")}
+          </label>
+        </div>
+        {micErr && <p className="mt-3 rounded-xl bg-red-500/15 px-4 py-2 text-sm text-red-200">{micErr}</p>}
+
+        {finished && (
+          <div className="animate-fade-up mt-5 rounded-2xl bg-white/5 p-4">
+            {result != null ? (
+              <>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-sm text-muted">{t("pa.pitchScore")}</div>
+                    <div className="font-display text-4xl text-gold">{result}%</div>
+                  </div>
+                  <div className="text-right text-sm text-muted">{result >= 80 ? t("pa.excellent") : result >= 60 ? t("pa.good") : t("pa.slower")}</div>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-1">
+                  {hits.map((h, i) => (
+                    <span key={i} title={notes[i]?.note ?? ""} className={`h-3 w-3 rounded-sm ${h ? "bg-teal" : "bg-red-400/60"}`} />
+                  ))}
+                </div>
+              </>
+            ) : onScore ? (
+              <div>
+                <p className="mb-3">{t("pa.self")}</p>
+                <div className="flex flex-wrap gap-2">
+                  <button className="btn btn-gold" onClick={() => onScore(90)}>
+                    {t("pa.well")}
+                  </button>
+                  <button className="btn btn-ghost" onClick={() => onScore(70)}>
+                    {t("pa.ok")}
+                  </button>
+                  <button className="btn btn-ghost" onClick={() => onScore(40)}>
+                    {t("pa.more")}
+                  </button>
+                </div>
+                <p className="mt-2 text-xs text-muted">{t("pa.tipMic")}</p>
+              </div>
+            ) : (
+              <p>{t("pa.done")}</p>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

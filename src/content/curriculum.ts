@@ -1,0 +1,545 @@
+/** Giáo trình: 6 cấp độ từ Cơ bản tới Nâng cao & Hòa tấu. Dùng chung client + server (không chứa đáp án bài kiểm tra). */
+
+export type Step =
+  | { kind: "text"; title: string; body: string[] }
+  | { kind: "tip"; text: string }
+  | { kind: "violin-parts" }
+  | { kind: "posture" }
+  | { kind: "bow-hold" }
+  | { kind: "bow-anim"; pattern: ("down" | "up")[]; caption: string }
+  | { kind: "listen"; title: string; seq: string; bpm: number; caption?: string; vibrato?: boolean; staccato?: boolean }
+  | { kind: "tuner-link" }
+  | { kind: "song-preview"; songId: string }
+  | { kind: "note-values" };
+
+export type MiniQ = { q: string; options: string[]; answer: number; explain?: string; audio?: string };
+
+export type Exercise =
+  | { type: "quiz"; questions: MiniQ[] }
+  | { type: "pitch"; notes: string[]; tolerance: number; title: string }
+  | { type: "ear"; pool: string[]; rounds: number; title: string }
+  | { type: "rhythm"; bpm: number; beats: number; title: string; bowing?: boolean }
+  | { type: "play-along"; songId: string }
+  | { type: "record"; prompt: string; songId?: string };
+
+export type Lesson = { id: string; title: string; summary: string; minutes: number; icon: string; steps: Step[]; exercise: Exercise };
+export type Level = { id: string; order: number; title: string; tier: string; color: string; description: string; lessons: Lesson[] };
+
+export const LEVELS: Level[] = [
+  {
+    id: "l1",
+    order: 1,
+    title: "Làm quen với Violin",
+    tier: "Cơ bản",
+    color: "#d4a24c",
+    description: "Cấu tạo cây đàn, tư thế, cách cầm vĩ và lên dây.",
+    lessons: [
+      {
+        id: "l1-parts",
+        title: "Cấu tạo cây đàn",
+        summary: "Gọi đúng tên từng bộ phận của violin và vĩ.",
+        minutes: 8,
+        icon: "🎻",
+        steps: [
+          {
+            kind: "text",
+            title: "Cây đàn của bạn",
+            body: [
+              "Violin là nhạc cụ dây cao nhất trong họ vĩ cầm (violin – viola – cello – contrabass). Âm thanh sinh ra khi lông vĩ cọ xát làm dây rung, rung động truyền qua ngựa đàn xuống mặt đàn và được hộp cộng hưởng khuếch đại.",
+              "Hãy di chuột (hoặc chạm) vào từng bộ phận trên hình để xem tên và chức năng.",
+            ],
+          },
+          { kind: "violin-parts" },
+          { kind: "tip", text: "Không chạm tay vào lông vĩ: dầu trên da làm lông vĩ mất độ bám, âm thanh sẽ bị trượt." },
+        ],
+        exercise: {
+          type: "quiz",
+          questions: [
+            { q: "Bộ phận nào đỡ dây đàn và truyền rung động xuống mặt đàn?", options: ["Bàn phím", "Ngựa đàn", "Cuộn đàn", "Cằm tì"], answer: 1 },
+            { q: "Dùng gì để lên dây tinh chỉnh từng chút một?", options: ["Trục lên dây", "Khóa vĩ", "Vít tinh chỉnh (fine tuner)", "Tai đàn"], answer: 2 },
+            { q: "Nhựa thông (rosin) được bôi vào đâu?", options: ["Lông vĩ", "Dây đàn", "Mặt đàn", "Bàn phím"], answer: 0 },
+          ],
+        },
+      },
+      {
+        id: "l1-posture",
+        title: "Tư thế đứng & giữ đàn",
+        summary: "Đặt đàn trên vai, cằm tì nhẹ, cổ tay thẳng.",
+        minutes: 10,
+        icon: "🧍",
+        steps: [
+          {
+            kind: "text",
+            title: "Tư thế cơ bản",
+            body: [
+              "Đứng thẳng, hai chân rộng bằng vai, trọng tâm hơi dồn về chân trái. Vai thả lỏng.",
+              "Đặt đàn lên xương đòn bên trái, hàm dưới tựa nhẹ vào cằm tì. Đầu đàn hướng sang trái khoảng 45° và hơi chếch lên.",
+              "Tay trái đỡ cần đàn bằng gốc ngón trỏ và ngón cái – không bóp chặt. Cổ tay trái thẳng, không gập vào cần đàn.",
+            ],
+          },
+          { kind: "posture" },
+          { kind: "tip", text: "Mẹo tự kiểm tra: bỏ tay trái ra, đàn vẫn đứng vững nhờ vai và cằm? Nếu được, tư thế của bạn đã đúng." },
+        ],
+        exercise: {
+          type: "quiz",
+          questions: [
+            { q: "Đàn được đặt lên vai nào?", options: ["Vai phải", "Vai trái", "Giữa ngực", "Tùy thích"], answer: 1 },
+            { q: "Cổ tay trái khi giữ cần đàn nên thế nào?", options: ["Gập vào cần đàn", "Thẳng, thả lỏng", "Cong ra ngoài", "Tì vào thân đàn"], answer: 1 },
+            { q: "Đầu đàn hướng về đâu?", options: ["Thẳng ra trước", "Sang trái khoảng 45°", "Sang phải", "Chúc xuống đất"], answer: 1 },
+          ],
+        },
+      },
+      {
+        id: "l1-bowhold",
+        title: "Cách cầm vĩ",
+        summary: "Bàn tay mềm mại như cầm một chú chim nhỏ.",
+        minutes: 10,
+        icon: "🪶",
+        steps: [
+          {
+            kind: "text",
+            title: "Năm ngón – năm nhiệm vụ",
+            body: [
+              "Ngón cái hơi cong, đặt ở góc giữa khóa vĩ và cán vĩ. Ngón giữa và ngón áp út vòng qua cán vĩ, đối diện ngón cái.",
+              "Ngón trỏ đặt trên cán vĩ ở đốt thứ hai – đây là ngón điều khiển sức nặng. Ngón út cong, đầu ngón đứng trên cán vĩ để giữ thăng bằng.",
+            ],
+          },
+          { kind: "bow-hold" },
+          { kind: "tip", text: "Tập 'nhện bò': cầm vĩ dựng đứng, bò các ngón lên xuống cán vĩ để bàn tay mềm dẻo." },
+        ],
+        exercise: {
+          type: "quiz",
+          questions: [
+            { q: "Ngón nào giữ thăng bằng cho vĩ, đứng cong trên cán vĩ?", options: ["Ngón cái", "Ngón trỏ", "Ngón út", "Ngón giữa"], answer: 2 },
+            { q: "Ngón cái nên như thế nào?", options: ["Duỗi thẳng cứng", "Hơi cong, mềm", "Đặt dưới lông vĩ", "Không chạm vĩ"], answer: 1 },
+            { q: "Ngón nào điều khiển sức nặng tì lên dây?", options: ["Ngón trỏ", "Ngón út", "Ngón áp út", "Ngón cái"], answer: 0 },
+          ],
+        },
+      },
+      {
+        id: "l1-tuning",
+        title: "Lên dây đàn",
+        summary: "Sol – Rê – La – Mi và cách dùng tuner.",
+        minutes: 12,
+        icon: "🎚️",
+        steps: [
+          {
+            kind: "text",
+            title: "Bốn dây, cách nhau quãng 5",
+            body: [
+              "Từ trầm đến bổng: Sol (G3), Rê (D4), La (A4 = 440 Hz), Mi (E5). Hai dây cạnh nhau luôn cách nhau một quãng 5 đúng.",
+              "Luôn lên dây La trước, rồi Rê, Sol và cuối cùng là Mi. Dùng vít tinh chỉnh cho lệch nhỏ, chỉ dùng trục lên dây khi lệch nhiều.",
+            ],
+          },
+          { kind: "listen", title: "Nghe 4 dây buông", seq: "G3:2 D4:2 A4:2 E5:2", bpm: 70, caption: "Sol – Rê – La – Mi" },
+          { kind: "tuner-link" },
+          { kind: "tip", text: "Vặn trục lên dây thì đồng thời ấn nhẹ vào trong để trục không bị tuột. Đừng lên quá căng – dây Mi rất dễ đứt!" },
+        ],
+        exercise: { type: "ear", pool: ["G3", "D4", "A4", "E5"], rounds: 6, title: "Nghe và đoán dây buông" },
+      },
+    ],
+  },
+  {
+    id: "l2",
+    order: 2,
+    title: "Dây buông & Kéo vĩ",
+    tier: "Cơ bản",
+    color: "#d9734e",
+    description: "Tạo âm thanh đầu tiên, kéo vĩ xuống – lên, giữ nhịp và chuyển dây.",
+    lessons: [
+      {
+        id: "l2-open",
+        title: "Âm thanh đầu tiên",
+        summary: "Kéo vĩ trên dây La và dây Rê buông.",
+        minutes: 10,
+        icon: "🎵",
+        steps: [
+          {
+            kind: "text",
+            title: "Điểm tiếp xúc",
+            body: [
+              "Đặt vĩ giữa ngựa đàn và cuối bàn phím, vĩ song song với ngựa đàn. Để sức nặng tự nhiên của cánh tay rơi xuống dây qua ngón trỏ.",
+              "Kéo chậm, đều. Âm thanh tốt là âm 'tròn', không rít, không sột soạt.",
+            ],
+          },
+          { kind: "listen", title: "Dây La buông", seq: "A4:4", bpm: 60 },
+          { kind: "listen", title: "Dây Rê buông", seq: "D4:4", bpm: 60 },
+        ],
+        exercise: { type: "pitch", notes: ["A4", "A4", "D4", "D4"], tolerance: 40, title: "Kéo dây buông: La, La, Rê, Rê" },
+      },
+      {
+        id: "l2-bowing",
+        title: "Kéo vĩ xuống & lên",
+        summary: "Ký hiệu ⊓ (kéo xuống) và V (đẩy lên).",
+        minutes: 10,
+        icon: "↕️",
+        steps: [
+          {
+            kind: "text",
+            title: "Hai hướng kéo vĩ",
+            body: [
+              "Kéo xuống (down-bow, ký hiệu ⊓): từ gót vĩ ra mũi vĩ, cánh tay mở ra. Đẩy lên (up-bow, ký hiệu V): từ mũi vĩ về gót vĩ.",
+              "Phách mạnh thường dùng kéo xuống. Hãy xem hoạt hình và đếm theo.",
+            ],
+          },
+          { kind: "bow-anim", pattern: ["down", "up", "down", "up"], caption: "⊓ V ⊓ V – mỗi hướng 1 phách" },
+        ],
+        exercise: { type: "rhythm", bpm: 60, beats: 8, title: "Gõ theo nhịp kéo vĩ (⊓ V ⊓ V…)", bowing: true },
+      },
+      {
+        id: "l2-rhythm",
+        title: "Nhịp và phách",
+        summary: "Nốt tròn, trắng, đen, móc đơn và máy đếm nhịp.",
+        minutes: 10,
+        icon: "⏱️",
+        steps: [
+          {
+            kind: "text",
+            title: "Trường độ nốt nhạc",
+            body: [
+              "Trong nhịp 4/4: nốt tròn = 4 phách, nốt trắng = 2 phách, nốt đen = 1 phách, nốt móc đơn = ½ phách.",
+              "Máy đếm nhịp (metronome) giúp bạn giữ tốc độ đều. Tốc độ đo bằng BPM – số phách mỗi phút.",
+            ],
+          },
+          { kind: "note-values" },
+          { kind: "listen", title: "Đen – đen – trắng", seq: "A4:1 A4:1 A4:2 D4:1 D4:1 D4:2", bpm: 80 },
+        ],
+        exercise: { type: "rhythm", bpm: 80, beats: 12, title: "Gõ đúng phách ở 80 BPM" },
+      },
+      {
+        id: "l2-crossing",
+        title: "Chuyển dây",
+        summary: "Đổi độ cao cánh tay phải để sang dây khác.",
+        minutes: 12,
+        icon: "🔀",
+        steps: [
+          {
+            kind: "text",
+            title: "Mỗi dây một 'tầng'",
+            body: [
+              "Mỗi dây có một độ cao riêng của khuỷu tay phải. Dây Sol: khuỷu tay cao nhất; dây Mi: khuỷu tay thấp nhất.",
+              "Khi chuyển dây, chỉ đổi độ cao cánh tay, không xoay cổ tay đột ngột.",
+            ],
+          },
+          { kind: "listen", title: "Rê – La – Mi – La", seq: "D4:2 A4:2 E5:2 A4:2", bpm: 72 },
+          { kind: "song-preview", songId: "open-strings" },
+        ],
+        exercise: { type: "play-along", songId: "open-strings" },
+      },
+    ],
+  },
+  {
+    id: "l3",
+    order: 3,
+    title: "Thế bấm thứ nhất",
+    tier: "Sơ cấp",
+    color: "#5fb3a1",
+    description: "Đặt ngón 1-2-3 trên dây La và Rê, gam Rê trưởng và đọc nốt.",
+    lessons: [
+      {
+        id: "l3-astring",
+        title: "Ngón 1-2-3 trên dây La",
+        summary: "La – Si – Đô thăng – Rê.",
+        minutes: 12,
+        icon: "☝️",
+        steps: [
+          {
+            kind: "text",
+            title: "Thế bấm thứ nhất",
+            body: [
+              "Ngón 1 cách đầu cần đàn khoảng 1 cung (Si). Ngón 2 cao cách ngón 1 một cung (Đô thăng). Ngón 3 sát ngón 2, cách nửa cung (Rê).",
+              "Bấm bằng đầu ngón tay, ngón cong như hình chiếc cầu. Nhiều người mới dán băng keo đánh dấu vị trí trên bàn phím – rất nên làm!",
+            ],
+          },
+          { kind: "listen", title: "Dây La: ngón 0-1-2-3", seq: "A4 B4 C#5 D5:2 C#5 B4 A4:2", bpm: 70 },
+        ],
+        exercise: { type: "pitch", notes: ["A4", "B4", "C#5", "D5"], tolerance: 35, title: "Chơi La – Si – Đô# – Rê" },
+      },
+      {
+        id: "l3-dstring",
+        title: "Ngón 1-2-3 trên dây Rê",
+        summary: "Rê – Mi – Fa thăng – Sol.",
+        minutes: 12,
+        icon: "✌️",
+        steps: [
+          {
+            kind: "text",
+            title: "Cùng khuôn ngón, khác dây",
+            body: [
+              "Khuôn ngón giống hệt dây La: ngón 1 – khoảng 1 cung – ngón 2 – nửa cung – ngón 3. Trên dây Rê ta được Mi, Fa thăng, Sol.",
+              "Nâng nhẹ khuỷu tay phải để vĩ nằm trên dây Rê mà không chạm dây Sol hay dây La.",
+            ],
+          },
+          { kind: "listen", title: "Dây Rê: ngón 0-1-2-3", seq: "D4 E4 F#4 G4:2 F#4 E4 D4:2", bpm: 70 },
+        ],
+        exercise: { type: "pitch", notes: ["D4", "E4", "F#4", "G4"], tolerance: 35, title: "Chơi Rê – Mi – Fa# – Sol" },
+      },
+      {
+        id: "l3-dscale",
+        title: "Gam Rê trưởng",
+        summary: "8 nốt trên 2 dây, có piano & cello đệm.",
+        minutes: 15,
+        icon: "🎼",
+        steps: [
+          {
+            kind: "text",
+            title: "Gam đầu tiên",
+            body: [
+              "Ghép dây Rê và dây La: Rê Mi Fa# Sol | La Si Đô# Rê. Đây là gam Rê trưởng – nền tảng của rất nhiều bài nhạc violin.",
+              "Ở chế độ hòa tấu, piano rải hợp âm và cello giữ âm trầm. Bạn có thể giảm tốc độ, tắt từng nhạc cụ.",
+            ],
+          },
+          { kind: "song-preview", songId: "scale-d" },
+        ],
+        exercise: { type: "play-along", songId: "scale-d" },
+      },
+      {
+        id: "l3-reading",
+        title: "Đọc nốt nhạc",
+        summary: "Khuông nhạc, khóa Sol và vị trí các nốt.",
+        minutes: 12,
+        icon: "📖",
+        steps: [
+          {
+            kind: "text",
+            title: "Khóa Sol",
+            body: [
+              "Violin đọc ở khóa Sol. Năm dòng kẻ từ dưới lên: Mi – Sol – Si – Rê – Fa. Bốn khe: Fa – La – Đô – Mi.",
+              "Dây Sol buông nằm dưới 2 dòng kẻ phụ bên dưới khuông, dây Rê ở dưới dòng 1, dây La ở khe thứ 2, dây Mi ở khe thứ 4.",
+            ],
+          },
+          { kind: "listen", title: "Nốt trên khuông", seq: "E4 G4 B4 D5 F#5:2", bpm: 70, caption: "Các nốt nằm trên 5 dòng kẻ" },
+        ],
+        exercise: {
+          type: "quiz",
+          questions: [
+            { q: "Violin đọc nhạc ở khóa nào?", options: ["Khóa Fa", "Khóa Đô", "Khóa Sol", "Khóa Rê"], answer: 2 },
+            { q: "Nốt nằm ở khe thứ 2 (từ dưới lên) của khuông khóa Sol là?", options: ["Fa", "La", "Đô", "Mi"], answer: 1 },
+            { q: "Nghe đoạn sau. Đây là dây buông nào?", options: ["Sol", "Rê", "La", "Mi"], answer: 3, audio: "E5:3" },
+            { q: "Dòng kẻ thứ nhất (dưới cùng) của khóa Sol là nốt?", options: ["Mi", "Sol", "Si", "Rê"], answer: 0 },
+          ],
+        },
+      },
+    ],
+  },
+  {
+    id: "l4",
+    order: 4,
+    title: "Những bài nhạc đầu tiên",
+    tier: "Sơ cấp",
+    color: "#c55d8a",
+    description: "Chơi trọn bài cùng ban nhạc đệm và ghi âm lại tiếng đàn.",
+    lessons: [
+      {
+        id: "l4-twinkle",
+        title: "Lấp lánh ngôi sao nhỏ",
+        summary: "Bài nhạc kinh điển cho người mới, có đệm.",
+        minutes: 15,
+        icon: "⭐",
+        steps: [
+          { kind: "text", title: "Bài nhạc đầu tay", body: ["Bài nằm trên dây La và dây Mi, dùng ngón 1-2-3. Mỗi nốt đen kéo một vĩ ngắn, nốt trắng kéo vĩ dài gấp đôi."] },
+          { kind: "song-preview", songId: "twinkle" },
+        ],
+        exercise: { type: "play-along", songId: "twinkle" },
+      },
+      {
+        id: "l4-mary",
+        title: "Chú cừu nhỏ của Mary",
+        summary: "Luyện ngón 1 và 2 trên dây La.",
+        minutes: 12,
+        icon: "🐑",
+        steps: [{ kind: "song-preview", songId: "mary" }],
+        exercise: { type: "play-along", songId: "mary" },
+      },
+      {
+        id: "l4-ode",
+        title: "Khúc ca Niềm vui",
+        summary: "Beethoven trên dây Rê, nhịp chấm dôi.",
+        minutes: 15,
+        icon: "🎉",
+        steps: [
+          { kind: "text", title: "Nốt đen chấm dôi", body: ["Dấu chấm sau nốt kéo dài thêm một nửa trường độ: đen chấm dôi = 1½ phách, theo sau thường là một móc đơn ½ phách."] },
+          { kind: "song-preview", songId: "ode" },
+        ],
+        exercise: { type: "play-along", songId: "ode" },
+      },
+      {
+        id: "l4-record",
+        title: "Ghi âm & tự nghe lại",
+        summary: "Ghi lại tiếng đàn, nghe và tự nhận xét.",
+        minutes: 10,
+        icon: "🎙️",
+        steps: [
+          {
+            kind: "text",
+            title: "Nghe chính mình",
+            body: [
+              "Khi đang chơi, tai ta tập trung vào ngón tay nên khó nghe chính xác. Ghi âm giúp bạn nhận ra chỗ lệch cao độ, vĩ bị rít hay nhịp không đều.",
+              "Mẹo: ghi âm mỗi tuần một lần cùng một bài để thấy rõ sự tiến bộ. Các bản ghi được lưu trong mục Luyện tập.",
+            ],
+          },
+        ],
+        exercise: { type: "record", prompt: "Ghi âm bạn chơi 'Lấp lánh ngôi sao nhỏ' (hoặc gam Rê trưởng).", songId: "twinkle" },
+      },
+    ],
+  },
+  {
+    id: "l5",
+    order: 5,
+    title: "Mở rộng kỹ thuật",
+    tier: "Trung cấp",
+    color: "#6c8fe0",
+    description: "Dây Mi, gam La trưởng, legato – staccato và bài nhạc dài hơn.",
+    lessons: [
+      {
+        id: "l5-estring",
+        title: "Dây Mi",
+        summary: "Mi – Fa thăng – Sol thăng – La.",
+        minutes: 12,
+        icon: "✨",
+        steps: [
+          { kind: "text", title: "Dây cao nhất", body: ["Dây Mi mỏng và sáng. Hạ thấp khuỷu tay phải, giảm lực tì vĩ một chút để tiếng không bị chói."] },
+          { kind: "listen", title: "Dây Mi: ngón 0-1-2-3", seq: "E5 F#5 G#5 A5:2 G#5 F#5 E5:2", bpm: 70 },
+        ],
+        exercise: { type: "pitch", notes: ["E5", "F#5", "G#5", "A5"], tolerance: 30, title: "Chơi Mi – Fa# – Sol# – La" },
+      },
+      {
+        id: "l5-ascale",
+        title: "Gam La trưởng",
+        summary: "Hai dây La và Mi, có hòa tấu.",
+        minutes: 15,
+        icon: "🎼",
+        steps: [{ kind: "song-preview", songId: "scale-a" }],
+        exercise: { type: "play-along", songId: "scale-a" },
+      },
+      {
+        id: "l5-articulation",
+        title: "Legato & Staccato",
+        summary: "Liền tiếng và nảy tiếng.",
+        minutes: 12,
+        icon: "〰️",
+        steps: [
+          {
+            kind: "text",
+            title: "Hai cách nói của cây vĩ",
+            body: [
+              "Legato: các nốt nối liền nhau, nhiều nốt trên một hướng vĩ (ký hiệu dấu luyến). Staccato: nốt ngắn, tách rời, dừng vĩ trên dây giữa các nốt.",
+            ],
+          },
+          { kind: "listen", title: "Legato", seq: "D4 E4 F#4 G4 A4:4", bpm: 72 },
+          { kind: "listen", title: "Staccato", seq: "D4 E4 F#4 G4 A4:4", bpm: 72, staccato: true },
+        ],
+        exercise: { type: "rhythm", bpm: 96, beats: 16, title: "Gõ đều 16 phách ở 96 BPM" },
+      },
+      {
+        id: "l5-lightly",
+        title: "Chèo thuyền nhẹ nhàng",
+        summary: "Chuyển dây và giữ nhịp ở tốc độ vừa.",
+        minutes: 15,
+        icon: "⛵",
+        steps: [{ kind: "song-preview", songId: "lightly-row" }],
+        exercise: { type: "play-along", songId: "lightly-row" },
+      },
+    ],
+  },
+  {
+    id: "l6",
+    order: 6,
+    title: "Nâng cao & Hòa tấu",
+    tier: "Nâng cao",
+    color: "#9b6ad6",
+    description: "Ngón 2 thấp, gam Sol, vibrato và hòa tấu cùng piano, cello.",
+    lessons: [
+      {
+        id: "l6-gscale",
+        title: "Ngón 2 thấp & Gam Sol trưởng",
+        summary: "Đô bình trên dây La, bắt đầu từ dây Sol.",
+        minutes: 15,
+        icon: "🎼",
+        steps: [
+          { kind: "text", title: "Ngón 2 thấp", body: ["Ngón 2 thấp đặt sát ngón 1 (cách nửa cung). Trên dây La ta được Đô bình (C5), trên dây Sol được Si giáng… Gam Sol trưởng dùng cả ngón 2 cao (Fa#) và ngón 2 thấp (Đô)."] },
+          { kind: "song-preview", songId: "scale-g" },
+        ],
+        exercise: { type: "play-along", songId: "scale-g" },
+      },
+      {
+        id: "l6-minuet",
+        title: "Minuet Sol trưởng",
+        summary: "Điệu 3/4 Baroque với piano & cello.",
+        minutes: 18,
+        icon: "👑",
+        steps: [{ kind: "song-preview", songId: "minuet" }],
+        exercise: { type: "play-along", songId: "minuet" },
+      },
+      {
+        id: "l6-vibrato",
+        title: "Giới thiệu vibrato",
+        summary: "Làm tiếng đàn 'hát' và ấm hơn.",
+        minutes: 12,
+        icon: "🌊",
+        steps: [
+          {
+            kind: "text",
+            title: "Rung ngón",
+            body: [
+              "Vibrato là dao động nhẹ cao độ quanh nốt chính (khoảng 5–6 lần mỗi giây), tạo bởi chuyển động lăn của đầu ngón tay trái từ cổ tay hoặc cánh tay.",
+              "Tập chậm: đặt ngón 2 trên dây La, lăn đầu ngón về phía cuộn đàn rồi trở lại, đều như con lắc. So sánh hai đoạn dưới đây.",
+            ],
+          },
+          { kind: "listen", title: "Không vibrato", seq: "C#5:4", bpm: 60 },
+          { kind: "listen", title: "Có vibrato", seq: "C#5:4", bpm: 60, vibrato: true },
+        ],
+        exercise: { type: "record", prompt: "Ghi âm một nốt dài có vibrato trên dây La (ngón 2), 4 phách." },
+      },
+      {
+        id: "l6-canon",
+        title: "Canon cung Rê – Hòa tấu",
+        summary: "Bài hòa tấu trọn vẹn cùng piano và cello.",
+        minutes: 20,
+        icon: "🏛️",
+        steps: [
+          { kind: "text", title: "Trình diễn cùng ban nhạc", body: ["Cello lặp vòng bass 8 nốt, piano rải hợp âm, còn bạn là giọng chính. Nghe kỹ cello để vào đúng nhịp."] },
+          { kind: "song-preview", songId: "canon" },
+        ],
+        exercise: { type: "play-along", songId: "canon" },
+      },
+    ],
+  },
+];
+
+export const ALL_LESSONS = LEVELS.flatMap((l) => l.lessons.map((ls) => ({ ...ls, levelId: l.id })));
+export const lessonById = (id: string) => ALL_LESSONS.find((l) => l.id === id);
+export const levelById = (id: string) => LEVELS.find((l) => l.id === id);
+export const levelOfLesson = (id: string) => LEVELS.find((l) => l.lessons.some((x) => x.id === id));
+
+export const RANKS = [
+  { xp: 0, title: "Tập sự" },
+  { xp: 200, title: "Học trò" },
+  { xp: 600, title: "Nghệ sĩ đường phố" },
+  { xp: 1200, title: "Nhạc công" },
+  { xp: 2000, title: "Nghệ sĩ hòa tấu" },
+  { xp: 3200, title: "Hòa nhạc sĩ" },
+  { xp: 5000, title: "Bậc thầy Violin" },
+];
+export function rankFor(xp: number) {
+  let i = 0;
+  while (i + 1 < RANKS.length && xp >= RANKS[i + 1].xp) i++;
+  const cur = RANKS[i];
+  const next = RANKS[i + 1];
+  return { index: i, title: cur.title, from: cur.xp, to: next?.xp ?? cur.xp, next: next?.title ?? null };
+}
+
+export const BADGES = [
+  { id: "first-lesson", icon: "🎻", title: "Nốt nhạc đầu tiên", desc: "Hoàn thành bài học đầu tiên" },
+  { id: "tuner", icon: "🎚️", title: "Đôi tai vàng", desc: "Lên dây đàn bằng tuner" },
+  { id: "recorder", icon: "🎙️", title: "Phòng thu tại gia", desc: "Lưu bản ghi âm đầu tiên" },
+  { id: "ensemble", icon: "🎹", title: "Thành viên ban nhạc", desc: "Hoàn thành bài hòa tấu đầu tiên" },
+  { id: "perfect", icon: "💯", title: "Tuyệt đối", desc: "Đạt 100% một bài kiểm tra" },
+  { id: "streak-3", icon: "🔥", title: "Lửa nhỏ", desc: "Luyện tập 3 ngày liên tiếp" },
+  { id: "streak-7", icon: "🔥", title: "Bền bỉ", desc: "Luyện tập 7 ngày liên tiếp" },
+  { id: "streak-30", icon: "☄️", title: "Kỷ luật thép", desc: "Luyện tập 30 ngày liên tiếp" },
+  { id: "minutes-60", icon: "⏳", title: "Giờ vàng", desc: "Tổng 60 phút luyện tập" },
+  { id: "minutes-600", icon: "🏅", title: "Mười giờ", desc: "Tổng 600 phút luyện tập" },
+  { id: "schedule", icon: "📅", title: "Có kế hoạch", desc: "Tạo lịch tập hằng tuần" },
+  ...LEVELS.map((l) => ({ id: `level-${l.id}`, icon: ["🥉", "🥈", "🥇", "🏆", "🎖️", "👑"][l.order - 1], title: `Tốt nghiệp: ${l.title}`, desc: `Vượt qua bài kiểm tra cấp ${l.order}` })),
+];

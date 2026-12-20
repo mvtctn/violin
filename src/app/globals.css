@@ -1,0 +1,138 @@
+@import "tailwindcss";
+@import "@fontsource/be-vietnam-pro/400.css";
+@import "@fontsource/be-vietnam-pro/500.css";
+@import "@fontsource/be-vietnam-pro/600.css";
+@import "@fontsource/be-vietnam-pro/700.css";
+@import "@fontsource/playfair-display/600.css";
+@import "@fontsource/playfair-display/700.css";
+@import "@fontsource/playfair-display/400-italic.css";
+@import "@fontsource/noto-music/400.css";
+
+@theme {
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Playfair Display", Georgia, serif;
+  --color-ink: #0f0b12;
+  --color-night: #17111d;
+  --color-plum: #231a2c;
+  --color-cream: #f6eddf;
+  --color-muted: #b8ab9b;
+  --color-gold: #e2b45b;
+  --color-amber: #c98a2e;
+  --color-wood: #9c4f26;
+  --color-rose: #c55d8a;
+  --color-teal: #5fb3a1;
+}
+
+html {
+  color-scheme: dark;
+}
+body {
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(226, 180, 91, 0.12), transparent 60%),
+    radial-gradient(900px 500px at -10% 20%, rgba(197, 93, 138, 0.1), transparent 60%),
+    linear-gradient(180deg, #120d17 0%, #0f0b12 100%);
+  background-attachment: fixed;
+  color: var(--color-cream);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+}
+
+.card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.025));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 1.25rem;
+  box-shadow: 0 10px 40px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(8px);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0.7rem 1.4rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn-gold {
+  background: linear-gradient(135deg, #f0c97a, #c98a2e);
+  color: #1b1206;
+  box-shadow: 0 8px 24px -8px rgba(226, 180, 91, 0.6);
+}
+.btn-gold:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 30px -8px rgba(226, 180, 91, 0.75);
+}
+.btn-ghost {
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: var(--color-cream);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.07);
+}
+.text-gradient {
+  background: linear-gradient(120deg, #f8dca0 0%, #e2b45b 45%, #c55d8a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0.2rem 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.input {
+  width: 100%;
+  border-radius: 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.25);
+  padding: 0.7rem 1rem;
+  outline: none;
+}
+.input:focus {
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 4px rgba(226, 180, 91, 0.15);
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(-12deg); }
+  50% { transform: translateY(-14px) rotate(-10deg); }
+}
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes string-vibe {
+  0%, 100% { transform: scaleX(1); }
+  50% { transform: scaleX(2.4); }
+}
+@keyframes pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes note-rise {
+  0% { transform: translateY(0) rotate(0); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateY(-120px) rotate(20deg); opacity: 0; }
+}
+@keyframes fade-up {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.animate-float { animation: float 6s ease-in-out infinite; }
+.animate-pop { animation: pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+.animate-fade-up { animation: fade-up 0.6s ease both; }
+.vibrate { animation: string-vibe 0.06s linear infinite; transform-origin: center; }
+.float-note { animation: note-rise 3.5s ease-out infinite; }

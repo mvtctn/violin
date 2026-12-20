@@ -1,0 +1,34 @@
+import { ImageResponse } from "next/og";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { ICON_SVG } from "@/lib/brand";
+
+export const alt = "Violin Academy – Học Violin online miễn phí cho người mới";
+export const size = { width: 1200, height: 630 };
+export const contentType = "image/png";
+
+async function font(weight: 400 | 700) {
+  const p = join(process.cwd(), `node_modules/@fontsource/be-vietnam-pro/files/be-vietnam-pro-vietnamese-${weight}-normal.woff`);
+  return readFile(p).catch(() => null);
+}
+
+export default async function OG() {
+  const [regular, bold] = await Promise.all([font(400), font(700)]);
+  const fonts = [regular && { name: "BVP", data: regular, weight: 400 as const }, bold && { name: "BVP", data: bold, weight: 700 as const }].filter(Boolean) as { name: string; data: Buffer; weight: 400 | 700 }[];
+  const icon = `data:image/svg+xml;base64,${Buffer.from(ICON_SVG).toString("base64")}`;
+  return new ImageResponse(
+    (
+      <div style={{ width: "100%", height: "100%", display: "flex", background: "linear-gradient(135deg,#231a2c,#0f0b12)", color: "#f6eddf", fontFamily: "BVP", padding: 70, alignItems: "center" }}>
+        <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+          <div style={{ fontSize: 30, color: "#e2b45b", fontWeight: 700 }}>VIOLIN ACADEMY</div>
+          <div style={{ fontSize: 76, fontWeight: 700, lineHeight: 1.1, marginTop: 20 }}>Học Violin từ nốt đầu tiên</div>
+          <div style={{ fontSize: 32, marginTop: 24, color: "#cbbfae" }}>Bài học tuần tự · Tuner · Hòa tấu piano & cello · Ghi âm · Giải thưởng</div>
+          <div style={{ display: "flex", marginTop: 40, background: "#e2b45b", color: "#1b1206", padding: "14px 30px", borderRadius: 999, fontSize: 30, fontWeight: 700, alignSelf: "flex-start" }}>Miễn phí cho người mới</div>
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={icon} width={380} height={380} alt="" style={{ borderRadius: 80 }} />
+      </div>
+    ),
+    { ...size, fonts },
+  );
+}

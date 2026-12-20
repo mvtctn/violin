@@ -1,0 +1,50 @@
+import type { Metadata, Viewport } from "next";
+import "./globals.css";
+import { OG_TITLE, SITE_NAME, SITE_URL, TAGLINE, alternates, siteDesc } from "@/lib/seo";
+import { PwaRegister } from "@/components/PwaRegister";
+import { getLang } from "@/i18n/server";
+import { LangProvider } from "@/lib/i18n-client";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const lang = await getLang();
+  const desc = siteDesc(lang);
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: { default: `${SITE_NAME} – ${TAGLINE[lang]}`, template: `%s · ${SITE_NAME}` },
+    description: desc,
+    applicationName: SITE_NAME,
+    keywords:
+      lang === "en"
+        ? ["learn violin", "learn violin online", "violin for beginners", "violin tuner", "how to tune a violin", "free violin lessons", "violin play along piano cello", "violin practice app"]
+        : ["học violin", "học violin online", "violin cho người mới bắt đầu", "tuner violin", "lên dây violin", "học vĩ cầm", "violin miễn phí", "hòa tấu violin piano cello"],
+    authors: [{ name: SITE_NAME }],
+    alternates: alternates("/"),
+    openGraph: { type: "website", locale: lang === "en" ? "en_US" : "vi_VN", alternateLocale: lang === "en" ? ["vi_VN"] : ["en_US"], siteName: SITE_NAME, url: SITE_URL, title: `${SITE_NAME} – ${OG_TITLE[lang]}`, description: desc },
+    twitter: { card: "summary_large_image", title: `${SITE_NAME} – ${OG_TITLE[lang]}`, description: desc },
+    robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
+    appleWebApp: { capable: true, title: "Violin", statusBarStyle: "black-translucent" },
+    formatDetection: { telephone: false },
+    icons: { icon: "/icon.svg", apple: "/icons/180" },
+  };
+}
+
+export const viewport: Viewport = {
+  themeColor: "#0f0b12",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const lang = await getLang();
+  return (
+    <html lang={lang}>
+      <body className="antialiased">
+        <LangProvider lang={lang}>
+          {children}
+          <PwaRegister />
+        </LangProvider>
+      </body>
+    </html>
+  );
+}
