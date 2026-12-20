@@ -182,16 +182,19 @@ export class Sampler {
     return buf;
   }
 
-  /** Phát click metronome bằng mẫu woodblock thật. */
+  /** Phát click metronome bằng mẫu woodblock thật, lọc ấm nhẹ để không chói tai. */
   playWoodblock(dest: AudioNode, accent: boolean, time: number): (() => void) | null {
     if (!this.loadedInstruments.has("woodblock")) return null;
     const buf = this.buffers.get(`woodblock/${accent ? "accent" : "normal"}`);
     if (!buf) return null;
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 2600;
     const g = this.ctx.createGain();
-    g.gain.value = accent ? 0.85 : 0.58;
-    src.connect(g).connect(dest);
+    g.gain.value = accent ? 0.48 : 0.32;
+    src.connect(lp).connect(g).connect(dest);
     src.start(time);
     return () => {
       try {

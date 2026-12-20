@@ -188,7 +188,7 @@ export function audio(): AudioContext {
     master = ctx.createGain();
     master.gain.value = 0.65;
 
-    // EQ tổng: high-pass 40 Hz + giảm nhẹ vùng 2.8 kHz giúp violin bớt chói trên loa nhỏ
+    // EQ tổng: high-pass 40 Hz + giảm nhẹ vùng chói 2.8 kHz + low-pass 6.8 kHz làm mượt tiếng kéo vĩ
     const hp = ctx.createBiquadFilter();
     hp.type = "highpass";
     hp.frequency.value = 40;
@@ -197,7 +197,12 @@ export function audio(): AudioContext {
     tame.type = "peaking";
     tame.frequency.value = 2800;
     tame.Q.value = 1.1;
-    tame.gain.value = -2.5;
+    tame.gain.value = -3.0;
+
+    const smooth = ctx.createBiquadFilter();
+    smooth.type = "lowpass";
+    smooth.frequency.value = 6800;
+    smooth.Q.value = 0.5;
 
     // Bộ nén nhẹ + limiter mềm bảo vệ loa điện thoại
     const comp = ctx.createDynamicsCompressor();
@@ -214,7 +219,7 @@ export function audio(): AudioContext {
     limiter.attack.value = 0.003;
     limiter.release.value = 0.1;
 
-    master.connect(hp).connect(tame).connect(comp).connect(limiter).connect(ctx.destination);
+    master.connect(hp).connect(tame).connect(smooth).connect(comp).connect(limiter).connect(ctx.destination);
 
     convNode = ctx.createConvolver();
     convNode.buffer = concertHallIR(ctx, 1.4, 3.4);
@@ -531,13 +536,19 @@ export function click(dest: AudioNode, t: number, accent = false, track?: Tracke
       return;
     }
   }
+  // Tiếng gõ gỗ ấm áp (tránh sóng sine 1600 Hz gây chói tai lúc bắt đầu bài)
   const osc = c.createOscillator();
-  osc.frequency.value = accent ? 1600 : 1050;
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(accent ? 680 : 490, t);
+  osc.frequency.exponentialRampToValueAtTime(accent ? 420 : 320, t + 0.035);
+  const lp = c.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.value = 1500;
   const g = c.createGain();
   g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(accent ? 0.32 : 0.2, t + 0.002);
+  g.gain.linearRampToValueAtTime(accent ? 0.18 : 0.11, t + 0.004);
   g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
-  osc.connect(g).connect(dest);
+  osc.connect(lp).connect(g).connect(dest);
   osc.start(t);
   osc.stop(t + 0.075);
   track?.push(osc);
@@ -632,7 +643,7 @@ export class Ensemble {
       viola: makeBus(mix.viola ? 0.52 : 0, 0.12, "viola", 0.9),
       piano: makeBus(mix.piano ? 0.72 : 0, 0, undefined, 0.75),
       cello: makeBus(mix.cello ? 0.78 : 0, 0.3, "cello", 0.85),
-      click: makeBus(mix.click ? 0.45 : 0, 0, undefined, 0.15),
+      click: makeBus(mix.click ? 0.32 : 0, 0, undefined, 0.12),
     };
     this.buses = buses;
     this.sfActive = {};
@@ -640,7 +651,7 @@ export class Ensemble {
     this.startAt = t0;
 
     const countInBeats = Math.round(tl.countIn / tl.spb);
-    const countInBus = !mix.click ? makeBus(0.42, 0, undefined, 0.1) : null;
+    const countInBus = !mix.click ? makeBus(0.28, 0, undefined, 0.08) : null;
     if (countInBus) {
       const ref = countInBus;
       this.nodes.push({
