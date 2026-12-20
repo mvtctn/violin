@@ -6,25 +6,35 @@
  * - Piano & Harpsichord sạch tiếng, không vỡ/rè khi đánh hợp âm dày
  * - Phòng hòa nhạc stereo mượt + bộ giới hạn đỉnh (brickwall limiter) chống méo tiếng tuyệt đối
  */
-import { Soundfont } from "smplr";
 import { chordMidis, midiToFreq, noteToMidi, parseSeq } from "@/lib/music";
 import type { Song } from "@/content/songs";
+import { Sampler, type InstrumentName, type RoomId } from "./sampler";
+
+export type { RoomId };
 
 let ctx: AudioContext | null = null;
 let master: GainNode;
 let reverbIn: GainNode;
+let convNode: ConvolverNode;
+let sampler: Sampler | null = null;
 
 export type SampleState = "idle" | "loading" | "ready" | "fallback";
-type SfKey = "violin" | "viola" | "cello" | "acoustic_grand_piano" | "harpsichord";
-type SfEntry = { sf: Soundfont; bus: GainNode; ready: boolean };
-const sfBank: Partial<Record<SfKey, SfEntry>> = {};
-let sfPromise: Promise<void> | null = null;
+let samplePromise: Promise<void> | null = null;
 let sampleState: SampleState = "idle";
+let sampleProgress = 0;
+let currentRoom: RoomId = "hall";
+let currentReverbMix = 0.28;
 const listeners = new Set<(s: SampleState) => void>();
+const progressListeners = new Set<(pct: number) => void>();
 
 function setSampleState(s: SampleState) {
   sampleState = s;
   listeners.forEach((fn) => fn(s));
+}
+
+function setSampleProgress(pct: number) {
+  sampleProgress = pct;
+  progressListeners.forEach((fn) => fn(pct));
 }
 
 export function onSampleState(fn: (s: SampleState) => void) {
@@ -35,40 +45,65 @@ export function onSampleState(fn: (s: SampleState) => void) {
   };
 }
 
-/** Tải trước bộ mẫu SoundFont (FluidR3_GM nhẹ & mượt) theo từng đợt nhỏ để không làm nghẽn CPU/mạng khi đang phát nhạc. */
-export function preloadEnsembleSamples(): Promise<void> {
-  if (typeof window === "undefined") return Promise.resolve();
-  if (sfPromise) return sfPromise;
-  const c = audio();
-  setSampleState("loading");
-  const specs: { key: SfKey; pan: number; gain: number }[] = [
-    { key: "violin", pan: -0.1, gain: 0.78 },
-    { key: "acoustic_grand_piano", pan: -0.3, gain: 0.65 },
-    { key: "viola", pan: 0.18, gain: 0.52 },
-    { key: "cello", pan: 0.32, gain: 0.72 },
-    { key: "harpsichord", pan: -0.3, gain: 0.58 },
-  ];
-  const loadOne = async ({ key, pan, gain }: { key: SfKey; pan: number; gain: number }) => {
-    try {
-      const bus = makeBus(gain, pan);
-      const sf = new Soundfont(c, { instrument: key, kit: "FluidR3_GM", destination: bus });
-      const entry: SfEntry = { sf, bus, ready: false };
-      sfBank[key] = entry;
-      await sf.load;
-      entry.ready = true;
-      return true;
-    } catch {
-      return false;
-    }
+export function onSampleProgress(fn: (pct: number) => void) {
+  fn(sampleProgress);
+  progressListeners.add(fn);
+  return () => {
+    progressListeners.delete(fn);
   };
-  sfPromise = (async () => {
-    // Tải 2 nhạc cụ chính trước, sau đó mới tải phần còn lại để tránh decodeAudioData quá tải
-    const r1 = await Promise.all(specs.slice(0, 2).map(loadOne));
-    const r2 = await Promise.all(specs.slice(2).map(loadOne));
-    const anyReady = [...r1, ...r2].some(Boolean);
-    setSampleState(anyReady ? "ready" : "fallback");
+}
+
+export function getReverbRoom(): RoomId {
+  return currentRoom;
+}
+
+export function getReverbMix(): number {
+  return currentReverbMix;
+}
+
+export function setReverbMix(amount: number) {
+  currentReverbMix = Math.max(0, Math.min(1, amount));
+  if (reverbIn && ctx) {
+    reverbIn.gain.setTargetAtTime(currentReverbMix * 0.45, ctx.currentTime, 0.04);
+  }
+}
+
+export async function setReverbRoom(room: RoomId) {
+  currentRoom = room;
+  const c = audio();
+  if (!sampler) sampler = new Sampler(c);
+  const ir = await sampler.loadIR(room);
+  if (ir && convNode) {
+    convNode.buffer = ir;
+  }
+}
+
+/** Độ trễ đầu ra + cơ sở (giây) để bù khi chấm nhịp và play-along. */
+export function getAudioLatency(): number {
+  if (!ctx) return 0;
+  const outLat = (ctx as AudioContext & { outputLatency?: number }).outputLatency ?? 0;
+  const baseLat = ctx.baseLatency ?? 0;
+  return Math.max(0, outLat + baseLat);
+}
+
+/** Tải trước bộ mẫu thu thật (Violin, Cello, Piano, Woodblock) + IR phòng; tự fallback về synth nếu offline/lỗi. */
+export function preloadEnsembleSamples(instruments: InstrumentName[] = ["violin", "cello", "piano", "woodblock"]): Promise<void> {
+  if (typeof window === "undefined") return Promise.resolve();
+  const c = audio();
+  if (!sampler) sampler = new Sampler(c);
+  if (sampleState === "ready" && instruments.every((i) => sampler!.isReady(i))) return Promise.resolve();
+  if (samplePromise) return samplePromise;
+
+  setSampleState("loading");
+  samplePromise = (async () => {
+    const [ok] = await Promise.all([
+      sampler!.preload(instruments, setSampleProgress),
+      setReverbRoom(currentRoom),
+    ]);
+    setSampleState(ok ? "ready" : "fallback");
+    if (!ok) samplePromise = null;
   })();
-  return sfPromise;
+  return samplePromise;
 }
 
 /** Tạo Impulse Response phòng hòa nhạc stereo mượt, không có gai xung gây rè. */
@@ -91,27 +126,61 @@ function concertHallIR(c: AudioContext, seconds = 1.6, decay = 3.2) {
 
 export function audio(): AudioContext {
   if (!ctx) {
-    ctx = new AudioContext({ latencyHint: "playback" });
+    ctx = new AudioContext({ latencyHint: "interactive" });
     master = ctx.createGain();
-    master.gain.value = 0.52;
+    master.gain.value = 0.65;
 
-    // Bộ nén mềm mại, trong suốt (tránh brickwall knee=0 gây méo tiếng trên transient)
+    // EQ tổng: high-pass 40 Hz + giảm nhẹ vùng 2.8 kHz giúp violin bớt chói trên loa nhỏ
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = 40;
+
+    const tame = ctx.createBiquadFilter();
+    tame.type = "peaking";
+    tame.frequency.value = 2800;
+    tame.Q.value = 1.1;
+    tame.gain.value = -2.5;
+
+    // Bộ nén nhẹ + limiter mềm bảo vệ loa điện thoại
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -14;
-    comp.knee.value = 24;
+    comp.threshold.value = -16;
+    comp.knee.value = 20;
     comp.ratio.value = 3;
-    comp.attack.value = 0.015;
-    comp.release.value = 0.25;
+    comp.attack.value = 0.012;
+    comp.release.value = 0.22;
 
-    master.connect(comp).connect(ctx.destination);
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -2;
+    limiter.knee.value = 6;
+    limiter.ratio.value = 14;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.1;
 
-    const conv = ctx.createConvolver();
-    conv.buffer = concertHallIR(ctx, 1.4, 3.4);
+    master.connect(hp).connect(tame).connect(comp).connect(limiter).connect(ctx.destination);
+
+    convNode = ctx.createConvolver();
+    convNode.buffer = concertHallIR(ctx, 1.4, 3.4);
     reverbIn = ctx.createGain();
-    reverbIn.gain.value = 0.12;
-    reverbIn.connect(conv).connect(master);
+    reverbIn.gain.value = currentReverbMix * 0.45;
+    reverbIn.connect(convNode).connect(master);
+
+    if (!sampler) sampler = new Sampler(ctx);
+
+    // Khôi phục AudioContext trên iOS/Safari khi tab bị gián đoạn (interrupted / suspended)
+    const resumeIfNeeded = () => {
+      if (ctx && (ctx.state === "suspended" || (ctx.state as string) === "interrupted")) {
+        void ctx.resume().catch(() => undefined);
+      }
+    };
+    ctx.addEventListener("statechange", resumeIfNeeded);
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") resumeIfNeeded();
+      });
+      window.addEventListener("touchstart", resumeIfNeeded, { passive: true });
+    }
   }
-  if (ctx.state === "suspended") void ctx.resume();
+  if (ctx.state === "suspended" || (ctx.state as string) === "interrupted") void ctx.resume().catch(() => undefined);
   return ctx;
 }
 
@@ -149,8 +218,8 @@ function attachStringFormants(c: AudioContext, input: AudioNode, kind: StringKin
   chain[chain.length - 1].connect(dest);
 }
 
-/** Bus đầu ra có gửi sang reverb phòng hòa nhạc, hỗ trợ pan stereo và EQ thân đàn dùng chung. */
-export function makeBus(gain = 1, pan = 0, stringKind?: StringKind): GainNode {
+/** Bus đầu ra có gửi sang reverb phòng hòa nhạc riêng từng nhạc cụ, hỗ trợ pan stereo và EQ thân đàn dùng chung. */
+export function makeBus(gain = 1, pan = 0, stringKind?: StringKind, reverbSend = 1): GainNode {
   const c = audio();
   const g = c.createGain();
   g.gain.value = gain;
@@ -160,15 +229,18 @@ export function makeBus(gain = 1, pan = 0, stringKind?: StringKind): GainNode {
   if (stringKind) attachStringFormants(c, g, stringKind, out);
   else g.connect(out);
 
+  const revSend = c.createGain();
+  revSend.gain.value = reverbSend;
+
   if (pan !== 0 && typeof c.createStereoPanner === "function") {
     const p = c.createStereoPanner();
     p.pan.value = pan;
     out.connect(p);
     p.connect(master);
-    p.connect(reverbIn);
+    p.connect(revSend).connect(reverbIn);
   } else {
     out.connect(master);
-    out.connect(reverbIn);
+    out.connect(revSend).connect(reverbIn);
   }
   return g;
 }
@@ -394,6 +466,13 @@ export function harpsichord(dest: AudioNode, freq: number, t: number, dur: numbe
 
 export function click(dest: AudioNode, t: number, accent = false, track?: Tracked[]) {
   const c = audio();
+  if (sampler?.isReady("woodblock")) {
+    const stop = sampler.playWoodblock(dest, accent, t);
+    if (stop) {
+      track?.push({ stop });
+      return;
+    }
+  }
   const osc = c.createOscillator();
   osc.frequency.value = accent ? 1600 : 1050;
   const g = c.createGain();
@@ -473,11 +552,10 @@ export function buildTimeline(song: Song, bpm: number, countInBars = 1): Timelin
 
 export type Mix = { violin: boolean; viola: boolean; piano: boolean; cello: boolean; click: boolean };
 
-/** Phát hòa tấu 4 bè + metronome bằng Lookahead Scheduler (chỉ lập lịch trước ~0.35s) để tránh nghẽn CPU/giật rè trên bản nhạc dài. */
+/** Phát hòa tấu 4 bè + metronome bằng Lookahead Scheduler (chỉ lập lịch trước ~0.35s) và Sampler mẫu thu thật (tự fallback về synth). */
 export class Ensemble {
   private nodes: { end: number; stop: (t?: number) => void }[] = [];
   private buses: Record<keyof Mix, GainNode> | null = null;
-  private sfActive: Partial<Record<keyof Mix, SfEntry>> = {};
   private timer: number | null = null;
   startAt = 0;
   timeline: Timeline | null = null;
@@ -488,20 +566,26 @@ export class Ensemble {
     if (useSamples) void preloadEnsembleSamples();
     const tl = buildTimeline(song, bpm, countInBars);
     this.timeline = tl;
+
+    // Đặt vị trí stereo: violin -0.25, viola +0.12, piano 0, cello +0.3; mỗi nhạc cụ có send reverb riêng
+    const useS = useSamples && sampler;
+    const vReady = !!(useS && sampler!.isReady("violin"));
+    const cReady = !!(useS && sampler!.isReady("cello"));
+    const pReady = !!(useS && song.piano !== "harpsichord" && sampler!.isReady("piano"));
+
     const buses = {
-      violin: makeBus(mix.violin ? 0.85 : 0, -0.1, "violin"),
-      viola: makeBus(mix.viola ? 0.55 : 0, 0.18, "viola"),
-      piano: makeBus(mix.piano ? 0.72 : 0, -0.3),
-      cello: makeBus(mix.cello ? 0.76 : 0, 0.32, "cello"),
-      click: makeBus(mix.click ? 0.45 : 0, 0),
+      violin: makeBus(mix.violin ? 0.85 : 0, -0.25, vReady ? undefined : "violin", 1.0),
+      viola: makeBus(mix.viola ? 0.52 : 0, 0.12, "viola", 0.9),
+      piano: makeBus(mix.piano ? 0.72 : 0, 0, undefined, 0.75),
+      cello: makeBus(mix.cello ? 0.78 : 0, 0.3, cReady ? undefined : "cello", 0.85),
+      click: makeBus(mix.click ? 0.45 : 0, 0, undefined, 0.15),
     };
     this.buses = buses;
-    this.sfActive = {};
     const t0 = c.currentTime + 0.12;
     this.startAt = t0;
 
     const countInBeats = Math.round(tl.countIn / tl.spb);
-    const countInBus = !mix.click ? makeBus(0.4, 0) : null;
+    const countInBus = !mix.click ? makeBus(0.42, 0, undefined, 0.1) : null;
     if (countInBus) {
       const ref = countInBus;
       this.nodes.push({
@@ -510,16 +594,6 @@ export class Ensemble {
       });
     }
 
-    const useSf = (mixKey: keyof Mix, sfKey: SfKey, defaultGain: number): SfEntry | null => {
-      if (!useSamples) return null;
-      const e = sfBank[sfKey];
-      if (!e?.ready) return null;
-      e.bus.gain.setValueAtTime(mix[mixKey] ? defaultGain : 0, c.currentTime);
-      this.sfActive[mixKey] = e;
-      return e;
-    };
-
-    const keySfName: SfKey = song.piano === "harpsichord" ? "harpsichord" : "acoustic_grand_piano";
     const keySynth = song.piano === "harpsichord" ? harpsichord : piano;
 
     let iBeat = 0;
@@ -532,7 +606,6 @@ export class Ensemble {
       const now = c.currentTime;
       const horizon = now + 0.35;
 
-      // Dọn các node đã phát xong để mảng nodes luôn nhỏ gọn
       if (this.nodes.length > 64) {
         this.nodes = this.nodes.filter((n) => n.end > now - 0.1);
       }
@@ -543,18 +616,17 @@ export class Ensemble {
         const tracked: Tracked[] = [];
         click(buses.click, bt, b.accent, tracked);
         if (countInBus && iBeat < countInBeats) click(countInBus, bt, b.accent, tracked);
-        for (const tr of tracked) this.nodes.push({ end: bt + 0.1, stop: (t) => tr.stop(t) });
+        for (const tr of tracked) this.nodes.push({ end: bt + 0.35, stop: (t) => tr.stop(t) });
         iBeat++;
       }
 
-      const sfViolin = this.sfActive.violin ?? useSf("violin", "violin", 0.78);
       while (iViolin < tl.violin.length && t0 + tl.violin[iViolin].t <= horizon) {
         const n = tl.violin[iViolin];
         const nt = t0 + n.t;
         const dur = n.dur * 0.97;
-        if (sfViolin) {
-          const stop = sfViolin.sf.start({ note: n.midi, time: nt, duration: dur, velocity: 88 });
-          this.nodes.push({ end: nt + dur + 0.2, stop: () => stop() });
+        const stopSample = vReady ? sampler!.playNote("violin", buses.violin, { midi: n.midi, time: nt, duration: dur, velocity: 0.78 }) : null;
+        if (stopSample) {
+          this.nodes.push({ end: nt + dur + 0.25, stop: stopSample });
         } else {
           const tracked: Tracked[] = [];
           violin(buses.violin, midiToFreq(n.midi), nt, dur, { track: tracked });
@@ -563,30 +635,23 @@ export class Ensemble {
         iViolin++;
       }
 
-      const sfViola = this.sfActive.viola ?? useSf("viola", "viola", 0.52);
       while (iViola < tl.viola.length && t0 + tl.viola[iViola].t <= horizon) {
         const n = tl.viola[iViola];
         const nt = t0 + n.t;
         const dur = n.dur * 0.96;
-        if (sfViola) {
-          const stop = sfViola.sf.start({ note: n.midi, time: nt, duration: dur, velocity: 65 });
-          this.nodes.push({ end: nt + dur + 0.2, stop: () => stop() });
-        } else {
-          const tracked: Tracked[] = [];
-          viola(buses.viola, midiToFreq(n.midi), nt, dur, { track: tracked, gain: 0.68 });
-          for (const tr of tracked) this.nodes.push({ end: nt + dur + 0.25, stop: (t) => tr.stop(t) });
-        }
+        const tracked: Tracked[] = [];
+        viola(buses.viola, midiToFreq(n.midi), nt, dur, { track: tracked, gain: 0.68 });
+        for (const tr of tracked) this.nodes.push({ end: nt + dur + 0.25, stop: (t) => tr.stop(t) });
         iViola++;
       }
 
-      const sfCello = this.sfActive.cello ?? useSf("cello", "cello", 0.72);
       while (iCello < tl.cello.length && t0 + tl.cello[iCello].t <= horizon) {
         const n = tl.cello[iCello];
         const nt = t0 + n.t;
         const dur = n.dur * 0.95;
-        if (sfCello) {
-          const stop = sfCello.sf.start({ note: n.midi, time: nt, duration: dur, velocity: 78 });
-          this.nodes.push({ end: nt + dur + 0.2, stop: () => stop() });
+        const stopSample = cReady ? sampler!.playNote("cello", buses.cello, { midi: n.midi, time: nt, duration: dur, velocity: 0.72 }) : null;
+        if (stopSample) {
+          this.nodes.push({ end: nt + dur + 0.25, stop: stopSample });
         } else {
           const tracked: Tracked[] = [];
           cello(buses.cello, midiToFreq(n.midi), nt, dur, { track: tracked, gain: 0.8 });
@@ -595,13 +660,12 @@ export class Ensemble {
         iCello++;
       }
 
-      const sfKeys = this.sfActive.piano ?? useSf("piano", keySfName, song.piano === "harpsichord" ? 0.58 : 0.65);
       while (iPiano < tl.piano.length && t0 + tl.piano[iPiano].t <= horizon) {
         const n = tl.piano[iPiano];
         const nt = t0 + n.t;
-        if (sfKeys) {
-          const stop = sfKeys.sf.start({ note: n.midi, time: nt, duration: n.dur, velocity: 68 });
-          this.nodes.push({ end: nt + n.dur + 0.2, stop: () => stop() });
+        const stopSample = pReady ? sampler!.playNote("piano", buses.piano, { midi: n.midi, time: nt, duration: n.dur, velocity: 0.62, gain: 0.82 }) : null;
+        if (stopSample) {
+          this.nodes.push({ end: nt + n.dur + 0.35, stop: stopSample });
         } else {
           const tracked: Tracked[] = [];
           keySynth(buses.piano, midiToFreq(n.midi), nt, n.dur, { track: tracked, gain: 0.7 });
@@ -633,14 +697,10 @@ export class Ensemble {
     const c = audio();
     const set = (k: keyof Mix, v: number) => this.buses![k].gain.setTargetAtTime(v, c.currentTime, 0.03);
     set("violin", mix.violin ? 0.85 : 0);
-    set("viola", mix.viola ? 0.55 : 0);
+    set("viola", mix.viola ? 0.52 : 0);
     set("piano", mix.piano ? 0.72 : 0);
-    set("cello", mix.cello ? 0.76 : 0);
+    set("cello", mix.cello ? 0.78 : 0);
     set("click", mix.click ? 0.45 : 0);
-    const sfGains: Record<keyof Mix, number> = { violin: 0.78, viola: 0.52, piano: 0.65, cello: 0.72, click: 0 };
-    for (const [k, e] of Object.entries(this.sfActive) as [keyof Mix, SfEntry | undefined][]) {
-      if (e) e.bus.gain.setTargetAtTime(mix[k] ? sfGains[k] : 0, c.currentTime, 0.03);
-    }
   }
 
   /** Thời gian đã phát (giây, tính từ đầu dòng thời gian). */
@@ -679,6 +739,7 @@ export function playSpec(
   opts: { vibrato?: boolean; staccato?: boolean; pizzicato?: boolean; tremolo?: boolean; trill?: boolean; harmonic?: boolean } = {},
 ) {
   const c = audio();
+  void preloadEnsembleSamples(["violin", "woodblock"]);
   const bus = makeBus(1, 0, "violin");
   const track: Tracked[] = [];
   const t0 = c.currentTime + 0.08;
@@ -721,11 +782,18 @@ export function playSpec(
     spec = spec.slice(9);
   }
   let t = 0;
+  const vReady = !!sampler?.isReady("violin");
   parseSeq(spec).forEach((ev, i) => {
     const dur = ev.beats * spb;
     if (ev.note) {
       const vib = opts.vibrato || i === vibIdx ? 0.009 : vibIdx >= 0 ? 0 : undefined;
-      violin(bus, midiToFreq(noteToMidi(ev.note)), t0 + t, dur * 0.96, { staccato, pizzicato, tremolo, trill, harmonic, vibrato: vib, track });
+      const midi = noteToMidi(ev.note);
+      const stopSample =
+        vReady && !tremolo && !trill && !harmonic
+          ? sampler!.playNote("violin", bus, { midi, time: t0 + t, duration: dur * 0.96, staccato, pizzicato, vibrato: vib })
+          : null;
+      if (stopSample) track.push({ stop: stopSample });
+      else violin(bus, midiToFreq(midi), t0 + t, dur * 0.96, { staccato, pizzicato, tremolo, trill, harmonic, vibrato: vib, track });
     }
     t += dur;
   });
@@ -734,8 +802,15 @@ export function playSpec(
 
 /** Phát nốt chuẩn kéo dài (cho tuner). */
 export function referenceTone(note: string, seconds = 2.5) {
-  const bus = makeBus(1, 0, "violin");
+  const c = audio();
+  void preloadEnsembleSamples(["violin", "woodblock"]);
+  const bus = makeBus(1, 0, sampler?.isReady("violin") ? undefined : "violin");
   const track: Tracked[] = [];
-  violin(bus, midiToFreq(noteToMidi(note)), audio().currentTime + 0.03, seconds, { vibrato: 0, track });
+  const midi = noteToMidi(note);
+  const stopSample = sampler?.isReady("violin")
+    ? sampler.playNote("violin", bus, { midi, time: c.currentTime + 0.03, duration: seconds, vibrato: 0 })
+    : null;
+  if (stopSample) track.push({ stop: stopSample });
+  else violin(bus, midiToFreq(midi), c.currentTime + 0.03, seconds, { vibrato: 0, track });
   return () => track.forEach((n) => n.stop());
 }

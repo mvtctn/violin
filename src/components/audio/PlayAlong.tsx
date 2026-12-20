@@ -1,6 +1,19 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Ensemble, onSampleState, preloadEnsembleSamples, type Mix, type SampleState } from "@/lib/audio/engine";
+import {
+  Ensemble,
+  getAudioLatency,
+  getReverbMix,
+  getReverbRoom,
+  onSampleProgress,
+  onSampleState,
+  preloadEnsembleSamples,
+  setReverbMix,
+  setReverbRoom,
+  type Mix,
+  type RoomId,
+  type SampleState,
+} from "@/lib/audio/engine";
 import { Mic } from "@/lib/audio/pitch";
 import { freqToNote, noteName, parseSeq, type Ev } from "@/lib/music";
 import type { Song } from "@/content/songs";
@@ -33,7 +46,10 @@ export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (s
   const [result, setResult] = useState<number | null>(null);
   const [finished, setFinished] = useState(false);
   const [sampleState, setSampleState] = useState<SampleState>("idle");
+  const [samplePct, setSamplePct] = useState(0);
   const [useSamples, setUseSamples] = useState(true);
+  const [room, setRoom] = useState<RoomId>(() => getReverbRoom());
+  const [revMix, setRevMix] = useState<number>(() => Math.round(getReverbMix() * 100));
   const ens = useRef<Ensemble | null>(null);
   const mic = useRef<Mic | null>(null);
   const raf = useRef(0);
@@ -44,6 +60,26 @@ export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (s
   const notes = events.filter((e) => e.note);
 
   useEffect(() => onSampleState(setSampleState), []);
+  useEffect(() => onSampleProgress(setSamplePct), []);
+  useEffect(() => {
+    try {
+      const savedRoom = localStorage.getItem("violit-reverb-room") as RoomId | null;
+      if (savedRoom === "practice" || savedRoom === "hall" || savedRoom === "cathedral") {
+        setRoom(savedRoom);
+        void setReverbRoom(savedRoom);
+      }
+      const savedMix = localStorage.getItem("violit-reverb-mix");
+      if (savedMix !== null) {
+        const v = Math.max(0, Math.min(100, Number(savedMix)));
+        if (Number.isFinite(v)) {
+          setRevMix(v);
+          setReverbMix(v / 100);
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
   useEffect(() => () => stop(), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function stop() {
@@ -94,10 +130,16 @@ export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (s
         const p = m.read();
         const fn = p ? freqToNote(p.freq) : null;
         setHeard(fn ? fn.note : null);
-        if (idx >= 0 && elapsed > tl.violin[idx].t + 0.08) {
-          const s = stats.current[idx];
+        // Bù độ trễ đầu ra + cơ sở của AudioContext khi chấm cao độ
+        const compElapsed = elapsed - getAudioLatency();
+        let scoreIdx = idx;
+        if (compElapsed < tl.violin[idx]?.t) {
+          scoreIdx = tl.violin.findIndex((n) => compElapsed >= n.t && compElapsed < n.t + n.dur);
+        }
+        if (scoreIdx >= 0 && compElapsed > tl.violin[scoreIdx].t + 0.06) {
+          const s = stats.current[scoreIdx];
           s.total++;
-          if (fn && fn.midi === tl.violin[idx].midi && Math.abs(fn.cents) <= 50) s.match++;
+          if (fn && fn.midi === tl.violin[scoreIdx].midi && Math.abs(fn.cents) <= 50) s.match++;
         }
       }
       if (elapsed > tl.total + 0.4) {
@@ -194,16 +236,16 @@ export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (s
             >
               {sampleState === "loading"
                 ? en
-                  ? "⏳ Loading Studio SoundFont…"
-                  : "⏳ Đang tải SoundFont…"
+                  ? `⏳ Loading audio… ${samplePct}%`
+                  : `⏳ Đang tải âm thanh… ${samplePct}%`
                 : useSamples && sampleState === "ready"
                   ? en
-                    ? "🎵 Studio SoundFont"
-                    : "🎵 SoundFont Phòng thu"
+                    ? "🎵 Real Samples"
+                    : "🎵 Mẫu thu thật"
                   : useSamples && sampleState === "idle"
                     ? en
-                      ? "🎵 Load Studio SoundFont"
-                      : "🎵 Bật SoundFont Phòng thu"
+                      ? "🎵 Load Real Samples"
+                      : "🎵 Tải mẫu thu thật"
                     : "⚡ Synth"}
             </button>
             {INSTR.slice(0, 4).map((i) => (
@@ -271,10 +313,53 @@ export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (s
               </button>
             ))}
           </div>
-          <label className="flex items-center gap-3 text-sm">
-            <span className="text-muted">{t("pa.tempo")}</span>
-            <input type="range" min={Math.round(song.bpm * 0.5)} max={Math.round(song.bpm * 1.25)} value={tempo} disabled={playing} onChange={(e) => setTempo(Number(e.target.value))} className="accent-[#e2b45b]" />
-            <b className="w-20">{tempo} BPM</b>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-3 text-sm">
+              <span className="text-muted">{t("pa.tempo")}</span>
+              <input type="range" min={Math.round(song.bpm * 0.5)} max={Math.round(song.bpm * 1.25)} value={tempo} disabled={playing} onChange={(e) => setTempo(Number(e.target.value))} className="accent-[#e2b45b]" />
+              <b className="w-20">{tempo} BPM</b>
+            </label>
+          </div>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-xs">
+          <label className="flex items-center gap-2">
+            <span className="text-muted">{en ? "Room" : "Phòng vang"}:</span>
+            <select
+              value={room}
+              onChange={(e) => {
+                const r = e.target.value as RoomId;
+                setRoom(r);
+                void setReverbRoom(r);
+                try {
+                  localStorage.setItem("violit-reverb-room", r);
+                } catch {}
+              }}
+              className="rounded-lg border border-white/15 bg-night px-2 py-1 text-xs text-cream"
+            >
+              <option value="practice">{en ? "Practice room" : "Phòng tập"}</option>
+              <option value="hall">{en ? "Concert hall" : "Phòng hòa nhạc"}</option>
+              <option value="cathedral">{en ? "Cathedral" : "Nhà thờ"}</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-2">
+            <span className="text-muted">{en ? "Reverb" : "Độ vang"}:</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={revMix}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setRevMix(v);
+                setReverbMix(v / 100);
+                try {
+                  localStorage.setItem("violit-reverb-mix", String(v));
+                } catch {}
+              }}
+              className="w-24 accent-[#5fb3a1]"
+            />
+            <b className="w-9 text-right text-cream/90">{revMix}%</b>
           </label>
         </div>
 

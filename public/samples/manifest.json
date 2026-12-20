@@ -1,0 +1,913 @@
+{
+  "version": 1,
+  "instruments": {
+    "violin": [
+      {
+        "midi": 55,
+        "note": "G3",
+        "dyn": "f",
+        "art": "sus",
+        "key": "G3_f",
+        "dur": 3,
+        "loopStart": 0.45,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 55,
+        "note": "G3",
+        "dyn": "p",
+        "art": "sus",
+        "key": "G3_p",
+        "dur": 3,
+        "loopStart": 0.45,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 60,
+        "note": "C4",
+        "dyn": "f",
+        "art": "sus",
+        "key": "C4_f",
+        "dur": 3,
+        "loopStart": 0.45,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 60,
+        "note": "C4",
+        "dyn": "p",
+        "art": "sus",
+        "key": "C4_p",
+        "dur": 3,
+        "loopStart": 0.45,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 64,
+        "note": "E4",
+        "dyn": "f",
+        "art": "sus",
+        "key": "E4_f",
+        "dur": 3,
+        "loopStart": 0.45,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 64,
+        "note": "E4",
+        "dyn": "p",
+        "art": "sus",
+        "key": "E4_p",
+        "dur": 3,
+        "loopStart": 0.45,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 67,
+        "note": "G4",
+        "dyn": "f",
+        "art": "sus",
+        "key": "G4_f",
+        "dur": 3,
+        "loopStart": 0.45,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 67,
+        "note": "G4",
+        "dyn": "p",
+        "art": "sus",
+        "key": "G4_p",
+        "dur": 3,
+        "loopStart": 0.45,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 72,
+        "note": "C5",
+        "dyn": "f",
+        "art": "sus",
+        "key": "C5_f",
+        "dur": 3,
+        "loopStart": 0.45,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 72,
+        "note": "C5",
+        "dyn": "p",
+        "art": "sus",
+        "key": "C5_p",
+        "dur": 3,
+        "loopStart": 0.45,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 76,
+        "note": "E5",
+        "dyn": "f",
+        "art": "sus",
+        "key": "E5_f",
+        "dur": 3,
+        "loopStart": 0.45,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 76,
+        "note": "E5",
+        "dyn": "p",
+        "art": "sus",
+        "key": "E5_p",
+        "dur": 3,
+        "loopStart": 0.45,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 79,
+        "note": "G5",
+        "dyn": "f",
+        "art": "sus",
+        "key": "G5_f",
+        "dur": 3,
+        "loopStart": 0.45,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 79,
+        "note": "G5",
+        "dyn": "p",
+        "art": "sus",
+        "key": "G5_p",
+        "dur": 3,
+        "loopStart": 0.45,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 84,
+        "note": "C6",
+        "dyn": "f",
+        "art": "sus",
+        "key": "C6_f",
+        "dur": 3,
+        "loopStart": 0.45,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 84,
+        "note": "C6",
+        "dyn": "p",
+        "art": "sus",
+        "key": "C6_p",
+        "dur": 3,
+        "loopStart": 0.45,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 88,
+        "note": "E6",
+        "dyn": "f",
+        "art": "sus",
+        "key": "E6_f",
+        "dur": 3,
+        "loopStart": 0.45,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 88,
+        "note": "E6",
+        "dyn": "p",
+        "art": "sus",
+        "key": "E6_p",
+        "dur": 3,
+        "loopStart": 0.45,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 91,
+        "note": "G6",
+        "dyn": "f",
+        "art": "sus",
+        "key": "G6_f",
+        "dur": 3,
+        "loopStart": 0.45,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 91,
+        "note": "G6",
+        "dyn": "p",
+        "art": "sus",
+        "key": "G6_p",
+        "dur": 3,
+        "loopStart": 0.45,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 96,
+        "note": "C7",
+        "dyn": "f",
+        "art": "sus",
+        "key": "C7_f",
+        "dur": 3,
+        "loopStart": 0.45,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 96,
+        "note": "C7",
+        "dyn": "p",
+        "art": "sus",
+        "key": "C7_p",
+        "dur": 3,
+        "loopStart": 0.45,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 55,
+        "note": "G3",
+        "dyn": "f",
+        "art": "stac",
+        "key": "G3_stac",
+        "dur": 0.75
+      },
+      {
+        "midi": 60,
+        "note": "C4",
+        "dyn": "f",
+        "art": "stac",
+        "key": "C4_stac",
+        "dur": 0.75
+      },
+      {
+        "midi": 64,
+        "note": "E4",
+        "dyn": "f",
+        "art": "stac",
+        "key": "E4_stac",
+        "dur": 0.75
+      },
+      {
+        "midi": 67,
+        "note": "G4",
+        "dyn": "f",
+        "art": "stac",
+        "key": "G4_stac",
+        "dur": 0.75
+      },
+      {
+        "midi": 72,
+        "note": "C5",
+        "dyn": "f",
+        "art": "stac",
+        "key": "C5_stac",
+        "dur": 0.75
+      },
+      {
+        "midi": 76,
+        "note": "E5",
+        "dyn": "f",
+        "art": "stac",
+        "key": "E5_stac",
+        "dur": 0.75
+      },
+      {
+        "midi": 79,
+        "note": "G5",
+        "dyn": "f",
+        "art": "stac",
+        "key": "G5_stac",
+        "dur": 0.75
+      },
+      {
+        "midi": 84,
+        "note": "C6",
+        "dyn": "f",
+        "art": "stac",
+        "key": "C6_stac",
+        "dur": 0.75
+      },
+      {
+        "midi": 55,
+        "note": "G3",
+        "dyn": "f",
+        "art": "pizz",
+        "key": "G3_pizz",
+        "dur": 0.9
+      },
+      {
+        "midi": 60,
+        "note": "C4",
+        "dyn": "f",
+        "art": "pizz",
+        "key": "C4_pizz",
+        "dur": 0.9
+      },
+      {
+        "midi": 64,
+        "note": "E4",
+        "dyn": "f",
+        "art": "pizz",
+        "key": "E4_pizz",
+        "dur": 0.9
+      },
+      {
+        "midi": 67,
+        "note": "G4",
+        "dyn": "f",
+        "art": "pizz",
+        "key": "G4_pizz",
+        "dur": 0.9
+      },
+      {
+        "midi": 72,
+        "note": "C5",
+        "dyn": "f",
+        "art": "pizz",
+        "key": "C5_pizz",
+        "dur": 0.9
+      },
+      {
+        "midi": 76,
+        "note": "E5",
+        "dyn": "f",
+        "art": "pizz",
+        "key": "E5_pizz",
+        "dur": 0.9
+      },
+      {
+        "midi": 79,
+        "note": "G5",
+        "dyn": "f",
+        "art": "pizz",
+        "key": "G5_pizz",
+        "dur": 0.9
+      },
+      {
+        "midi": 88,
+        "note": "E6",
+        "dyn": "f",
+        "art": "pizz",
+        "key": "E6_pizz",
+        "dur": 0.9
+      },
+      {
+        "midi": 93,
+        "note": "A6",
+        "dyn": "f",
+        "art": "pizz",
+        "key": "A6_pizz",
+        "dur": 0.9
+      }
+    ],
+    "cello": [
+      {
+        "midi": 38,
+        "note": "D2",
+        "dyn": "p",
+        "art": "sus",
+        "key": "D2_p",
+        "dur": 3,
+        "loopStart": 0.5,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 38,
+        "note": "D2",
+        "dyn": "f",
+        "art": "sus",
+        "key": "D2_f",
+        "dur": 3,
+        "loopStart": 0.5,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 41,
+        "note": "F2",
+        "dyn": "p",
+        "art": "sus",
+        "key": "F2_p",
+        "dur": 3,
+        "loopStart": 0.5,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 41,
+        "note": "F2",
+        "dyn": "f",
+        "art": "sus",
+        "key": "F2_f",
+        "dur": 3,
+        "loopStart": 0.5,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 45,
+        "note": "A2",
+        "dyn": "p",
+        "art": "sus",
+        "key": "A2_p",
+        "dur": 3,
+        "loopStart": 0.5,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 45,
+        "note": "A2",
+        "dyn": "f",
+        "art": "sus",
+        "key": "A2_f",
+        "dur": 3,
+        "loopStart": 0.5,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 48,
+        "note": "C3",
+        "dyn": "p",
+        "art": "sus",
+        "key": "C3_p",
+        "dur": 3,
+        "loopStart": 0.5,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 48,
+        "note": "C3",
+        "dyn": "f",
+        "art": "sus",
+        "key": "C3_f",
+        "dur": 3,
+        "loopStart": 0.5,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 52,
+        "note": "E3",
+        "dyn": "p",
+        "art": "sus",
+        "key": "E3_p",
+        "dur": 3,
+        "loopStart": 0.5,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 52,
+        "note": "E3",
+        "dyn": "f",
+        "art": "sus",
+        "key": "E3_f",
+        "dur": 3,
+        "loopStart": 0.5,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 55,
+        "note": "G3",
+        "dyn": "p",
+        "art": "sus",
+        "key": "G3_p",
+        "dur": 3,
+        "loopStart": 0.5,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 55,
+        "note": "G3",
+        "dyn": "f",
+        "art": "sus",
+        "key": "G3_f",
+        "dur": 3,
+        "loopStart": 0.5,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 59,
+        "note": "B3",
+        "dyn": "p",
+        "art": "sus",
+        "key": "B3_p",
+        "dur": 3,
+        "loopStart": 0.5,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 59,
+        "note": "B3",
+        "dyn": "f",
+        "art": "sus",
+        "key": "B3_f",
+        "dur": 3,
+        "loopStart": 0.5,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 62,
+        "note": "D4",
+        "dyn": "p",
+        "art": "sus",
+        "key": "D4_p",
+        "dur": 3,
+        "loopStart": 0.5,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 62,
+        "note": "D4",
+        "dyn": "f",
+        "art": "sus",
+        "key": "D4_f",
+        "dur": 3,
+        "loopStart": 0.5,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 65,
+        "note": "F4",
+        "dyn": "p",
+        "art": "sus",
+        "key": "F4_p",
+        "dur": 3,
+        "loopStart": 0.5,
+        "loopEnd": 2.3
+      },
+      {
+        "midi": 65,
+        "note": "F4",
+        "dyn": "f",
+        "art": "sus",
+        "key": "F4_f",
+        "dur": 3,
+        "loopStart": 0.5,
+        "loopEnd": 2.3
+      }
+    ],
+    "piano": [
+      {
+        "midi": 36,
+        "note": "C2",
+        "dyn": "f",
+        "art": "sus",
+        "key": "C2_f",
+        "dur": 2.6
+      },
+      {
+        "midi": 36,
+        "note": "C2",
+        "dyn": "p",
+        "art": "sus",
+        "key": "C2_p",
+        "dur": 2.6
+      },
+      {
+        "midi": 39,
+        "note": "Ds2",
+        "dyn": "f",
+        "art": "sus",
+        "key": "Ds2_f",
+        "dur": 2.6
+      },
+      {
+        "midi": 39,
+        "note": "Ds2",
+        "dyn": "p",
+        "art": "sus",
+        "key": "Ds2_p",
+        "dur": 2.6
+      },
+      {
+        "midi": 42,
+        "note": "Fs2",
+        "dyn": "f",
+        "art": "sus",
+        "key": "Fs2_f",
+        "dur": 2.6
+      },
+      {
+        "midi": 42,
+        "note": "Fs2",
+        "dyn": "p",
+        "art": "sus",
+        "key": "Fs2_p",
+        "dur": 2.6
+      },
+      {
+        "midi": 45,
+        "note": "A2",
+        "dyn": "f",
+        "art": "sus",
+        "key": "A2_f",
+        "dur": 2.6
+      },
+      {
+        "midi": 45,
+        "note": "A2",
+        "dyn": "p",
+        "art": "sus",
+        "key": "A2_p",
+        "dur": 2.6
+      },
+      {
+        "midi": 48,
+        "note": "C3",
+        "dyn": "f",
+        "art": "sus",
+        "key": "C3_f",
+        "dur": 2.6
+      },
+      {
+        "midi": 48,
+        "note": "C3",
+        "dyn": "p",
+        "art": "sus",
+        "key": "C3_p",
+        "dur": 2.6
+      },
+      {
+        "midi": 51,
+        "note": "Ds3",
+        "dyn": "f",
+        "art": "sus",
+        "key": "Ds3_f",
+        "dur": 2.6
+      },
+      {
+        "midi": 51,
+        "note": "Ds3",
+        "dyn": "p",
+        "art": "sus",
+        "key": "Ds3_p",
+        "dur": 2.6
+      },
+      {
+        "midi": 54,
+        "note": "Fs3",
+        "dyn": "f",
+        "art": "sus",
+        "key": "Fs3_f",
+        "dur": 2.6
+      },
+      {
+        "midi": 54,
+        "note": "Fs3",
+        "dyn": "p",
+        "art": "sus",
+        "key": "Fs3_p",
+        "dur": 2.6
+      },
+      {
+        "midi": 57,
+        "note": "A3",
+        "dyn": "f",
+        "art": "sus",
+        "key": "A3_f",
+        "dur": 2.6
+      },
+      {
+        "midi": 57,
+        "note": "A3",
+        "dyn": "p",
+        "art": "sus",
+        "key": "A3_p",
+        "dur": 2.6
+      },
+      {
+        "midi": 60,
+        "note": "C4",
+        "dyn": "f",
+        "art": "sus",
+        "key": "C4_f",
+        "dur": 2.6
+      },
+      {
+        "midi": 60,
+        "note": "C4",
+        "dyn": "p",
+        "art": "sus",
+        "key": "C4_p",
+        "dur": 2.6
+      },
+      {
+        "midi": 63,
+        "note": "Ds4",
+        "dyn": "f",
+        "art": "sus",
+        "key": "Ds4_f",
+        "dur": 2.6
+      },
+      {
+        "midi": 63,
+        "note": "Ds4",
+        "dyn": "p",
+        "art": "sus",
+        "key": "Ds4_p",
+        "dur": 2.6
+      },
+      {
+        "midi": 66,
+        "note": "Fs4",
+        "dyn": "f",
+        "art": "sus",
+        "key": "Fs4_f",
+        "dur": 2.6
+      },
+      {
+        "midi": 66,
+        "note": "Fs4",
+        "dyn": "p",
+        "art": "sus",
+        "key": "Fs4_p",
+        "dur": 2.6
+      },
+      {
+        "midi": 69,
+        "note": "A4",
+        "dyn": "f",
+        "art": "sus",
+        "key": "A4_f",
+        "dur": 2.6
+      },
+      {
+        "midi": 69,
+        "note": "A4",
+        "dyn": "p",
+        "art": "sus",
+        "key": "A4_p",
+        "dur": 2.6
+      },
+      {
+        "midi": 72,
+        "note": "C5",
+        "dyn": "f",
+        "art": "sus",
+        "key": "C5_f",
+        "dur": 2.6
+      },
+      {
+        "midi": 72,
+        "note": "C5",
+        "dyn": "p",
+        "art": "sus",
+        "key": "C5_p",
+        "dur": 2.6
+      },
+      {
+        "midi": 75,
+        "note": "Ds5",
+        "dyn": "f",
+        "art": "sus",
+        "key": "Ds5_f",
+        "dur": 2.6
+      },
+      {
+        "midi": 75,
+        "note": "Ds5",
+        "dyn": "p",
+        "art": "sus",
+        "key": "Ds5_p",
+        "dur": 2.6
+      },
+      {
+        "midi": 78,
+        "note": "Fs5",
+        "dyn": "f",
+        "art": "sus",
+        "key": "Fs5_f",
+        "dur": 2.6
+      },
+      {
+        "midi": 78,
+        "note": "Fs5",
+        "dyn": "p",
+        "art": "sus",
+        "key": "Fs5_p",
+        "dur": 2.6
+      },
+      {
+        "midi": 81,
+        "note": "A5",
+        "dyn": "f",
+        "art": "sus",
+        "key": "A5_f",
+        "dur": 2.6
+      },
+      {
+        "midi": 81,
+        "note": "A5",
+        "dyn": "p",
+        "art": "sus",
+        "key": "A5_p",
+        "dur": 2.6
+      },
+      {
+        "midi": 84,
+        "note": "C6",
+        "dyn": "f",
+        "art": "sus",
+        "key": "C6_f",
+        "dur": 2.6
+      },
+      {
+        "midi": 84,
+        "note": "C6",
+        "dyn": "p",
+        "art": "sus",
+        "key": "C6_p",
+        "dur": 2.6
+      },
+      {
+        "midi": 87,
+        "note": "Ds6",
+        "dyn": "f",
+        "art": "sus",
+        "key": "Ds6_f",
+        "dur": 2.6
+      },
+      {
+        "midi": 87,
+        "note": "Ds6",
+        "dyn": "p",
+        "art": "sus",
+        "key": "Ds6_p",
+        "dur": 2.6
+      },
+      {
+        "midi": 90,
+        "note": "Fs6",
+        "dyn": "f",
+        "art": "sus",
+        "key": "Fs6_f",
+        "dur": 2.6
+      },
+      {
+        "midi": 90,
+        "note": "Fs6",
+        "dyn": "p",
+        "art": "sus",
+        "key": "Fs6_p",
+        "dur": 2.6
+      },
+      {
+        "midi": 93,
+        "note": "A6",
+        "dyn": "f",
+        "art": "sus",
+        "key": "A6_f",
+        "dur": 2.6
+      },
+      {
+        "midi": 93,
+        "note": "A6",
+        "dyn": "p",
+        "art": "sus",
+        "key": "A6_p",
+        "dur": 2.6
+      },
+      {
+        "midi": 96,
+        "note": "C7",
+        "dyn": "f",
+        "art": "sus",
+        "key": "C7_f",
+        "dur": 2.6
+      },
+      {
+        "midi": 96,
+        "note": "C7",
+        "dyn": "p",
+        "art": "sus",
+        "key": "C7_p",
+        "dur": 2.6
+      }
+    ],
+    "woodblock": [
+      {
+        "key": "accent",
+        "dur": 0.35
+      },
+      {
+        "key": "normal",
+        "dur": 0.35
+      }
+    ]
+  },
+  "irs": [
+    {
+      "id": "practice",
+      "nameVi": "Phòng tập",
+      "nameEn": "Practice room",
+      "dur": 0.85
+    },
+    {
+      "id": "hall",
+      "nameVi": "Phòng hòa nhạc",
+      "nameEn": "Concert hall",
+      "dur": 1.85
+    },
+    {
+      "id": "cathedral",
+      "nameVi": "Nhà thờ",
+      "nameEn": "Cathedral",
+      "dur": 3.1
+    }
+  ]
+}

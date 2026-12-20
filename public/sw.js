@@ -1,6 +1,7 @@
-/* Service worker Violin Academy: cache tài nguyên tĩnh, trang ngoại tuyến khi mất mạng. */
-const VERSION = "va-v1";
+/* Service worker Violit: cache tài nguyên tĩnh, mẫu thu âm thanh, trang ngoại tuyến khi mất mạng. */
+const VERSION = "violit-v2";
 const STATIC = `${VERSION}-static`;
+const SAMPLES = `${VERSION}-samples`;
 const PAGES = `${VERSION}-pages`;
 const OFFLINE = "/offline";
 
@@ -23,6 +24,24 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return; // dữ liệu cá nhân: luôn đi mạng
+
+  // Mẫu thu thật & AudioWorklet: cache-first để dùng offline
+  if (url.pathname.startsWith("/samples/") || url.pathname.startsWith("/worklets/")) {
+    e.respondWith(
+      caches.match(req).then(
+        (hit) =>
+          hit ||
+          fetch(req).then((res) => {
+            if (res.ok) {
+              const copy = res.clone();
+              caches.open(SAMPLES).then((c) => c.put(req, copy));
+            }
+            return res;
+          }),
+      ),
+    );
+    return;
+  }
 
   // Tài nguyên build bất biến: cache trước
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname === "/icon.svg") {

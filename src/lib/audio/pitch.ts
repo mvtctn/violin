@@ -1,15 +1,16 @@
 "use client";
 import { audio } from "./engine";
 
-/** Nhận cao độ từ micro bằng tự tương quan (autocorrelation) có nội suy parabol. */
-export function detectPitch(buf: Float32Array, sampleRate: number): { freq: number; clarity: number; rms: number } | null {
+export type PitchReading = { freq: number; clarity: number; rms: number };
+
+/** Nhận cao độ từ micro bằng tự tương quan (dự phòng khi trình duyệt không hỗ trợ AudioWorklet). */
+export function detectPitch(buf: Float32Array, sampleRate: number): PitchReading | null {
   let size = buf.length;
   let rms = 0;
   for (let i = 0; i < size; i++) rms += buf[i] * buf[i];
   rms = Math.sqrt(rms / size);
   if (rms < 0.008) return null;
 
-  // Cắt phần đầu/cuối yếu để giảm nhiễu
   let r1 = 0;
   let r2 = size - 1;
   const thr = 0.2;
@@ -45,8 +46,13 @@ export function detectPitch(buf: Float32Array, sampleRate: number): { freq: numb
 
 export class Mic {
   private stream: MediaStream | null = null;
+  private src: MediaStreamAudioSourceNode | null = null;
+  private worklet: AudioWorkletNode | null = null;
+  private silentGain: GainNode | null = null;
   private analyser: AnalyserNode | null = null;
   private buf = new Float32Array(2048);
+  private lastPitch: PitchReading | null = null;
+  private lastTime = 0;
   level = 0;
 
   async start() {
@@ -54,14 +60,43 @@ export class Mic {
     this.stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     });
-    const src = c.createMediaStreamSource(this.stream);
+    this.src = c.createMediaStreamSource(this.stream);
+
+    if (typeof AudioWorkletNode !== "undefined" && c.audioWorklet) {
+      try {
+        await c.audioWorklet.addModule("/worklets/pitch-processor.js");
+        const node = new AudioWorkletNode(c, "pitch-processor");
+        node.port.onmessage = (e: MessageEvent<{ pitch: PitchReading | null; rms: number }>) => {
+          this.level = Math.min(1, e.data.rms * 6);
+          if (e.data.pitch) {
+            this.lastPitch = e.data.pitch;
+            this.lastTime = performance.now();
+          } else if (performance.now() - this.lastTime > 120) {
+            this.lastPitch = null;
+          }
+        };
+        // Giữ đồ thị AudioWorklet chạy nhưng không phát tiếng micro ra loa
+        this.silentGain = c.createGain();
+        this.silentGain.gain.value = 0;
+        this.src.connect(node).connect(this.silentGain).connect(c.destination);
+        this.worklet = node;
+        return this.stream;
+      } catch {
+        /* Fallback về AnalyserNode nếu worklet lỗi */
+      }
+    }
+
     this.analyser = c.createAnalyser();
     this.analyser.fftSize = 2048;
-    src.connect(this.analyser);
+    this.src.connect(this.analyser);
     return this.stream;
   }
 
-  read() {
+  read(): PitchReading | null {
+    if (this.worklet) {
+      if (performance.now() - this.lastTime > 180) return null;
+      return this.lastPitch;
+    }
     if (!this.analyser) return null;
     this.analyser.getFloatTimeDomainData(this.buf);
     const r = detectPitch(this.buf, this.analyser.context.sampleRate);
@@ -78,7 +113,14 @@ export class Mic {
   stop() {
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = null;
+    this.worklet?.disconnect();
+    this.worklet = null;
+    this.silentGain?.disconnect();
+    this.silentGain = null;
+    this.src?.disconnect();
+    this.src = null;
     this.analyser?.disconnect();
     this.analyser = null;
+    this.lastPitch = null;
   }
 }

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Ensemble } from "@/lib/audio/engine";
+import { Ensemble, getAudioLatency } from "@/lib/audio/engine";
 import { Mic } from "@/lib/audio/pitch";
 import { fingeringFor, freqToNote, noteName, STRINGS, stringLabel } from "@/lib/music";
 import { api } from "@/lib/client";
@@ -145,7 +145,7 @@ export function ViolinHero({ songs }: { songs: Song[] }) {
       ctx.save();
       ctx.scale(dpr, dpr);
 
-      const elapsed = e.elapsed();
+      const elapsed = e.elapsed() - getAudioLatency();
       const strikeY = h - 62;
       const laneW = w / 4;
       const pxPerSec = (strikeY - 16) / lookAhead;
