@@ -3,9 +3,10 @@
  * Tải bộ mẫu FluidR3_GM (MIT) từ gleitz/midi-js-soundfonts về public/samples/fluidr3/
  * để tự host 100% cục bộ cho smplr (không gọi CDN ngoài khi chạy app).
  */
-import { createWriteStream, existsSync, mkdirSync, rmSync, readdirSync, statSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
+import { gzipSync } from "node:zlib";
 
 const ROOT = resolve(process.cwd());
 const SAMPLES = join(ROOT, "public", "samples");
@@ -14,11 +15,12 @@ const OUT = join(SAMPLES, "fluidr3");
 const INSTRUMENTS = ["violin", "viola", "cello", "acoustic_grand_piano", "harpsichord"];
 const FORMATS = ["mp3"]; // MP3 được hỗ trợ trên mọi trình duyệt (Chrome, Firefox, Edge, Safari/iOS) và giữ tổng dung lượng < 20 MB
 
-async function download(url, dest) {
-  if (existsSync(dest) && statSync(dest).size > 1024) return;
+async function downloadGzip(url, destGz) {
+  if (existsSync(destGz) && statSync(destGz).size > 1024) return;
   const res = await fetch(url, { headers: { "User-Agent": "Violit-FluidR3-Fetcher/1.0" } });
-  if (!res.ok || !res.body) throw new Error(`HTTP ${res.status} for ${url}`);
-  await pipeline(res.body, createWriteStream(dest));
+  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+  const buf = Buffer.from(await res.arrayBuffer());
+  writeFileSync(destGz, gzipSync(buf, { level: 9 }));
 }
 
 function dirSize(dir) {
@@ -37,8 +39,8 @@ async function main() {
     for (const fmt of FORMATS) {
       const file = `${inst}-${fmt}.js`;
       const url = `https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/${file}`;
-      console.log(`Downloading ${file}...`);
-      await download(url, join(OUT, file));
+      console.log(`Downloading & gzipping ${file}...`);
+      await downloadGzip(url, join(OUT, `${file}.gz`));
     }
   }
   // Dọn các thư mục/file mẫu cũ không dùng để giữ tổng public/samples dưới 20 MB
@@ -47,7 +49,7 @@ async function main() {
     if (existsSync(p)) rmSync(p, { recursive: true, force: true });
   }
   for (const f of readdirSync(OUT)) {
-    if (f.endsWith("-ogg.js")) rmSync(join(OUT, f), { force: true });
+    if (f.endsWith("-ogg.js") || f.endsWith("-mp3.js")) rmSync(join(OUT, f), { force: true });
   }
   const mb = (dirSize(SAMPLES) / (1024 * 1024)).toFixed(2);
   console.log(`✅ Done! Total public/samples size: ${mb} MB`);

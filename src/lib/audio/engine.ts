@@ -117,12 +117,27 @@ export function preloadEnsembleSamples(_instruments: InstrumentName[] = ["woodbl
     setSampleProgress(Math.min(100, Math.round((done / total) * 100)));
   };
 
+  const gzipStorage = {
+    fetch: async (url: string) => {
+      const res = await fetch(url);
+      if (!res.ok || !res.body) return res;
+      if (url.endsWith(".gz") && typeof DecompressionStream !== "undefined") {
+        return new Response(res.body.pipeThrough(new DecompressionStream("gzip")), {
+          status: res.status,
+          headers: { "Content-Type": "application/javascript" },
+        });
+      }
+      return res;
+    },
+  };
+
   samplePromise = (async () => {
     const loadSf = async ({ key, pan, gain, reverb }: { key: SfKey; pan: number; gain: number; reverb: number }) => {
       try {
         const bus = makeBus(gain, pan, undefined, reverb);
         const sf = new Soundfont(c, {
-          instrumentUrl: `/samples/fluidr3/${key}-mp3.js`,
+          instrumentUrl: `/samples/fluidr3/${key}-mp3.js.gz`,
+          storage: gzipStorage,
           destination: bus,
         });
         const entry: SfEntry = { sf, bus, ready: false };
