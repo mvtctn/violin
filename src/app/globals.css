@@ -25,7 +25,9 @@
 
 html {
   color-scheme: dark;
-  overflow-x: hidden;
+  overflow-x: clip;
+  scroll-padding-top: 72px;
+  scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
 }
 body {
@@ -37,7 +39,7 @@ body {
   color: var(--color-cream);
   font-family: var(--font-sans);
   min-height: 100dvh;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .card {
