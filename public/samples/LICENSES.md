@@ -1,14 +1,14 @@
 # Audio Sample & Impulse Response Credits
 
-All bundled audio samples and acoustic impulse responses in `public/samples/` are derived from openly licensed recordings permitting redistribution in web applications:
+All bundled audio samples and acoustic impulse responses in `public/samples/` are self-hosted and derived from openly licensed recordings permitting redistribution in web applications:
 
-1. **Solo Violin, Cello Section & Temple Block (Metronome)**
+1. **FluidR3_GM SoundFonts (Violin, Viola, Cello, Acoustic Grand Piano, Harpsichord)**
+   - Source: **Fluid (R3) General MIDI SoundFont** by **Frank Wen**, packaged via `gleitz/midi-js-soundfonts` (`https://github.com/gleitz/midi-js-soundfonts`)
+   - License: **MIT License**
+
+2. **Temple Block (Metronome Woodblock)**
    - Source: **VSCO 2 Community Edition (Versilian Studios)** — `https://github.com/sgossner/VSCO-2-CE`
    - License: **CC0 1.0 Universal (Public Domain)**
-
-2. **Acoustic Grand Piano**
-   - Source: **Salamander Grand Piano V3** by **Alexander Holm** — `https://github.com/sfzinstruments/SalamanderGrandPiano`
-   - License: **CC-BY 3.0 Unported** (`https://creativecommons.org/licenses/by/3.0/`)
 
 3. **Room Impulse Responses (Practice Room, Concert Hall, Cathedral)**
    - Source: **OpenAIR (Open Acoustic Impulse Response Library)**, University of York — `https://webfiles.york.ac.uk/OPENAIR/IRs/`

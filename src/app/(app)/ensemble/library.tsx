@@ -18,15 +18,14 @@ export function EnsembleLibrary({ songs }: { songs: Song[] }) {
   const t = useT();
   const lang = useLang();
   const en = lang === "en";
-  const [tier, setTier] = useState<(typeof TIERS)[number] | "secret-garden">("all");
+  const [tier, setTier] = useState<(typeof TIERS)[number]>("all");
   const [q, setQ] = useState("");
   const playerRef = useRef<HTMLDivElement>(null);
 
   const list = useMemo(() => {
     const query = q.trim().toLowerCase();
     return songs.filter((s) => {
-      if (tier === "secret-garden" && !s.composer.toLowerCase().includes("secret garden")) return false;
-      else if (tier !== "all" && tier !== "secret-garden" && s.difficulty !== tier) return false;
+      if (tier !== "all" && s.difficulty !== tier) return false;
       if (!query) return true;
       return s.title.toLowerCase().includes(query) || s.composer.toLowerCase().includes(query) || s.description.toLowerCase().includes(query);
     });
@@ -34,7 +33,6 @@ export function EnsembleLibrary({ songs }: { songs: Song[] }) {
 
   const [sel, setSel] = useState(songs[0].id);
   const song = songs.find((s) => s.id === sel) ?? list[0];
-  const sgCount = useMemo(() => songs.filter((s) => s.composer.toLowerCase().includes("secret garden")).length, [songs]);
 
   const tierStyle: Record<Song["difficulty"], string> = {
     "Cơ bản": "bg-amber/15 text-amber border-amber/30",
@@ -66,9 +64,6 @@ export function EnsembleLibrary({ songs }: { songs: Song[] }) {
                 </button>
               );
             })}
-            <button onClick={() => setTier("secret-garden")} className={`chip !px-3 !py-1.5 text-xs ${tier === "secret-garden" ? "!bg-gold !text-ink" : "border-teal/30 text-teal hover:bg-teal/10"}`}>
-              Secret Garden <span className="opacity-75">({sgCount})</span>
-            </button>
           </div>
           <div className="relative w-full sm:w-72">
             <input

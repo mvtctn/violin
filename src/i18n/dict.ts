@@ -252,6 +252,8 @@ const vi = {
   "lb.title1": "Bảng",
   "lb.title2": "vinh danh",
   "lb.intro": "Vinh danh những học viên chăm chỉ luyện tập mỗi ngày. Tích lũy XP qua bài học, kiểm tra, hòa tấu và chuỗi ngày tập.",
+  "lb.privacy": "Để bảo vệ quyền riêng tư, tên thật mặc định được ẩn dưới dạng Violinist #xxxx.",
+  "lb.privacyLink": "Bật hiển thị tên trong Hồ sơ →",
   "lb.yourRank": "Thứ hạng của bạn",
   "lb.rankPos": "Hạng #{n}",
   "lb.ofTotal": "trên {n} học viên",
@@ -289,6 +291,7 @@ const vi = {
   "pr.goal": "Mục tiêu mỗi ngày: {n} phút",
   "pr.save": "Lưu thay đổi",
   "pr.saved": "Đã lưu ✓",
+  "pr.showLb": "Hiện tên tôi trên bảng xếp hạng",
 
   "lg.home": "← Trang chủ",
   "lg.welcome": "Chào mừng đến",
@@ -622,6 +625,8 @@ const en: Record<Key, string> = {
   "lb.title1": "Hall of",
   "lb.title2": "Fame",
   "lb.intro": "Honouring dedicated violinists practising every day. Earn XP from lessons, tests, ensemble play-alongs and daily streaks.",
+  "lb.privacy": "For privacy, display names are hidden as Violinist #xxxx by default.",
+  "lb.privacyLink": "Show your name in Profile →",
   "lb.yourRank": "Your standing",
   "lb.rankPos": "Rank #{n}",
   "lb.ofTotal": "of {n} students",
@@ -659,6 +664,7 @@ const en: Record<Key, string> = {
   "pr.goal": "Daily goal: {n} minutes",
   "pr.save": "Save changes",
   "pr.saved": "Saved ✓",
+  "pr.showLb": "Show my name on the leaderboard",
 
   "lg.home": "← Home",
   "lg.welcome": "Welcome to",

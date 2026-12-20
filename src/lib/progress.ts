@@ -12,6 +12,7 @@ export type Profile = {
   last_practice_date: string | null;
   daily_goal_min: number;
   total_minutes: number;
+  show_on_leaderboard: boolean;
 };
 
 /** Ngày hiện tại theo giờ Việt Nam, dạng YYYY-MM-DD. */
@@ -28,7 +29,7 @@ export async function ensureProfile(userId: string, email: string | null, name: 
     INSERT INTO profiles (user_id, email, display_name)
     VALUES (${userId}, ${email}, ${(name ?? "").slice(0, 60)})
     ON CONFLICT (user_id) DO UPDATE SET email = COALESCE(EXCLUDED.email, profiles.email)
-    RETURNING user_id, email, display_name, xp, streak, best_streak, to_char(last_practice_date, 'YYYY-MM-DD') AS last_practice_date, daily_goal_min, total_minutes`;
+    RETURNING user_id, email, display_name, xp, streak, best_streak, to_char(last_practice_date, 'YYYY-MM-DD') AS last_practice_date, daily_goal_min, total_minutes, show_on_leaderboard`;
   return rows[0];
 }
 

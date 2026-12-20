@@ -32,7 +32,10 @@ export default async function LeaderboardPage() {
   const rows = await sql()<Row[]>`
     SELECT
       p.user_id,
-      COALESCE(NULLIF(trim(p.display_name), ''), 'Violinist #' || substr(p.user_id, 1, 4)) AS name,
+      CASE
+        WHEN p.show_on_leaderboard THEN COALESCE(NULLIF(trim(p.display_name), ''), 'Violinist #' || substr(p.user_id, 1, 4))
+        ELSE 'Violinist #' || substr(p.user_id, 1, 4)
+      END AS name,
       p.xp,
       p.streak,
       p.best_streak,
@@ -53,8 +56,35 @@ export default async function LeaderboardPage() {
   const [{ total_users }] = await sql()<{ total_users: number }[]>`SELECT count(*)::int AS total_users FROM profiles`;
 
   const myIndex = rows.findIndex((r) => r.user_id === user.id);
-  const me = myIndex >= 0 ? rows[myIndex] : null;
-  const myPos = myIndex >= 0 ? myIndex + 1 : null;
+  let me = myIndex >= 0 ? rows[myIndex] : null;
+  let myPos = myIndex >= 0 ? myIndex + 1 : null;
+  if (!me) {
+    const [myRow] = await sql()<(Row & { pos: number })[]>`
+      WITH ranked AS (
+        SELECT
+          p.user_id,
+          CASE
+            WHEN p.show_on_leaderboard THEN COALESCE(NULLIF(trim(p.display_name), ''), 'Violinist #' || substr(p.user_id, 1, 4))
+            ELSE 'Violinist #' || substr(p.user_id, 1, 4)
+          END AS name,
+          p.xp,
+          p.streak,
+          p.best_streak,
+          p.total_minutes,
+          to_char(p.last_practice_date, 'YYYY-MM-DD') AS last_practice_date,
+          0 AS lessons_done,
+          0 AS badges_count,
+          0 AS max_passed_order,
+          row_number() OVER (ORDER BY p.xp DESC, p.streak DESC, p.total_minutes DESC, p.created_at ASC)::int AS pos
+        FROM profiles p
+      )
+      SELECT * FROM ranked WHERE user_id = ${user.id}
+    `;
+    if (myRow) {
+      me = myRow;
+      myPos = myRow.pos;
+    }
+  }
 
   const liveStreak = (r: Row) => (r.last_practice_date && (Date.parse(today) - Date.parse(r.last_practice_date)) / 86400000 <= 1 ? r.streak : 0);
   const currentLevelFor = (r: Row) => {
@@ -79,6 +109,12 @@ export default async function LeaderboardPage() {
             {t("lb.title1")} <span className="text-gradient">{t("lb.title2")}</span>
           </h1>
           <p className="mt-2 max-w-2xl text-muted">{t("lb.intro")}</p>
+          <p className="mt-1.5 text-xs text-muted">
+            {t("lb.privacy")}{" "}
+            <Link href="/profile" className="text-gold underline hover:text-amber">
+              {t("lb.privacyLink")}
+            </Link>
+          </p>
         </div>
         <Link href="/practice" className="btn btn-gold">
           {t("nav.practice")} →

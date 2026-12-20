@@ -2,7 +2,7 @@ import type { Lang } from "@/i18n/dict";
 import { allLessonsFor, levelsFor } from "@/content/localize";
 
 export const SITE_NAME = "Violit";
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || process.env.APP_ORIGIN || "https://violin-4ce741.vigebit.app").replace(/\/$/, "");
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || process.env.APP_ORIGIN || "https://violin.vigebit.app").replace(/\/$/, "");
 
 const DESC = {
   vi: "Học violin online miễn phí cho người mới bắt đầu: 6 cấp độ từ cơ bản đến nâng cao, bài tập chấm điểm bằng micro, tuner lên dây, hòa tấu cùng piano & cello, ghi âm, lịch tập và giải thưởng.",

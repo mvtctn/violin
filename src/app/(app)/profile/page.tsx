@@ -15,7 +15,7 @@ export default async function ProfilePage() {
     <div className="mx-auto max-w-xl">
       <h1 className="font-display text-4xl font-bold">{t("pr.title")}</h1>
       <p className="mt-2 mb-6 text-muted">{user.email}</p>
-      <ProfileForm name={p.display_name || user.name || ""} goal={p.daily_goal_min} />
+      <ProfileForm name={p.display_name || user.name || ""} goal={p.daily_goal_min} showOnLeaderboard={!!p.show_on_leaderboard} />
     </div>
   );
 }
