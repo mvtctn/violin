@@ -4,6 +4,11 @@ const nextConfig: NextConfig = {
   // Vigebit chạy app Next.js dạng node-standalone.
   output: "standalone",
   poweredByHeader: false,
+  images: { unoptimized: true },
+  outputFileTracingExcludes: {
+    "/*": ["./node_modules/@img/**/*", "./node_modules/sharp/**/*"],
+    "/**/*": ["./node_modules/@img/**/*", "./node_modules/sharp/**/*"],
+  },
   outputFileTracingIncludes: {
     "/api/certificates/[levelId]": ["./src/assets/fonts/**/*"],
     "/opengraph-image": ["./src/assets/fonts/**/*"],
