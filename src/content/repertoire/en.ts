@@ -86,4 +86,6 @@ export const REPERTOIRE_EN: Record<string, { title: string; composer: string; de
   "the-swan": { title: "The Swan (Le Cygne)", composer: "C. Saint-Saëns – Carnival of the Animals", description: "Graceful cantabile melody over rippling arpeggios, ideal for deep vibrato." },
   "mendelssohn-concerto": { title: "Violin Concerto in E minor (Op. 64)", composer: "F. Mendelssohn", description: "Mendelssohn's legendary E-string opening exploring 3rd position." },
   "hungarian-dance-5": { title: "Hungarian Dance No. 5", composer: "J. Brahms", description: "Brahms's spirited D-minor Gypsy dance with crisp spiccato." },
+  "kuhlau-sonatina-op20-1": { title: "Sonatina in C Major (Op. 20 No. 1 – I. Allegro)", composer: "F. Kuhlau (1786–1832)", description: "Violin & ensemble arrangement of Friedrich Kuhlau's beloved Classical Sonatina (public domain) with Alberti bass piano, viola and cello." },
+  "kuhlau-sonatina-op55-1": { title: "Sonatina in C Major (Op. 55 No. 1 – I. Allegro)", composer: "F. Kuhlau (1786–1832)", description: "Violin & ensemble arrangement of Kuhlau's bright Op. 55 No. 1 (public domain) to practise crisp eighth notes and steady intonation over Alberti accompaniment." },
 };
