@@ -16,6 +16,7 @@ const initSchema = z.object({
   durationMs: z.number().int().min(100).max(600_000),
   sizeBytes: z.number().int().min(1),
   tempoBpm: z.number().int().min(30).max(240).optional(),
+  countInMs: z.number().int().min(0).max(30_000).optional(),
   latencyMs: z.number().int().min(-500).max(1000).optional(),
   peaks: z.array(z.number().min(0).max(100)).max(4000).optional(),
   note: z.string().max(200).optional(),
@@ -94,13 +95,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
     return json({ error: "part_assigned_to_other" }, 403);
   }
 
+  // Prune abandoned incomplete takes older than 24 hours so they never consume quota forever.
+  await db.begin(async (tx) => {
+    await tx`DELETE FROM ensemble_take_chunks WHERE take_id IN (SELECT id FROM ensemble_takes WHERE upload_complete = false AND created_at < now() - interval '24 hours')`;
+    await tx`DELETE FROM ensemble_takes WHERE upload_complete = false AND created_at < now() - interval '24 hours'`;
+  }).catch(() => undefined);
+
   const [projUsed] = await db<{ total: number }[]>`
-    SELECT COALESCE(sum(size_bytes), 0)::int AS total FROM ensemble_takes WHERE project_id = ${projectId}`;
+    SELECT COALESCE(sum(size_bytes), 0)::int AS total FROM ensemble_takes WHERE project_id = ${projectId} AND upload_complete = true`;
   if ((projUsed?.total ?? 0) + d.sizeBytes > limits.projectMaxBytes) {
     return json({ error: "project_quota_exceeded" }, 409);
   }
   const [userUsed] = await db<{ total: number }[]>`
-    SELECT COALESCE(sum(size_bytes), 0)::int AS total FROM ensemble_takes WHERE user_id = ${user.id}`;
+    SELECT COALESCE(sum(size_bytes), 0)::int AS total FROM ensemble_takes WHERE user_id = ${user.id} AND upload_complete = true`;
   if ((userUsed?.total ?? 0) + d.sizeBytes > limits.userMaxBytes) {
     return json({ error: "user_quota_exceeded" }, 409);
   }
@@ -139,8 +146,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ projec
 
   if (d.action === "finish") {
     const limits = await getEnsembleLimits();
-    const [takeMeta] = await db<{ size_bytes: number }[]>`
-      SELECT size_bytes FROM ensemble_takes WHERE id = ${d.takeId}`;
+    const [takeMeta] = await db<{ size_bytes: number; tempo_bpm: number | null; note: string }[]>`
+      SELECT size_bytes, tempo_bpm, note FROM ensemble_takes WHERE id = ${d.takeId}`;
+    const [projMeta] = await db<{ tempo_bpm: number }[]>`
+      SELECT tempo_bpm FROM ensemble_projects WHERE id = ${projectId}`;
     const [sum] = await db<{ total: number }[]>`
       SELECT COALESCE(sum(size_bytes), 0)::int AS total FROM ensemble_take_chunks WHERE take_id = ${d.takeId}`;
     const actualBytes = sum?.total ?? 0;
@@ -152,20 +161,24 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ projec
       });
       return json({ error: actualBytes <= 0 ? "empty_take" : "take_too_large" }, actualBytes <= 0 ? 400 : 413);
     }
+    const tempoMismatch = Boolean(takeMeta?.tempo_bpm && projMeta?.tempo_bpm && Math.abs(takeMeta.tempo_bpm - projMeta.tempo_bpm) > 2);
     await db.begin(async (tx) => {
       await tx`UPDATE ensemble_takes SET upload_complete = true, size_bytes = ${actualBytes} WHERE id = ${d.takeId}`;
       await tx`UPDATE ensemble_takes SET is_selected = false WHERE project_id = ${projectId} AND part_id = ${take.part_id}`;
       await tx`UPDATE ensemble_takes SET is_selected = true WHERE id = ${d.takeId}`;
-      // Auto-create a clip on timeline if part has no clips yet
-      const [clipCnt] = await tx<{ cnt: number }[]>`SELECT count(*)::int AS cnt FROM ensemble_clips WHERE project_id = ${projectId} AND part_id = ${take.part_id}`;
-      if ((clipCnt?.cnt ?? 0) === 0) {
-        await tx`
-          INSERT INTO ensemble_clips (project_id, part_id, take_id, start_ms, in_ms, out_ms, gain_db, fade_in_ms, fade_out_ms, muted, sort_order)
-          VALUES (${projectId}, ${take.part_id}, ${d.takeId}, 0, ${Math.max(0, take.latency_ms)}, ${Math.max(50, take.duration_ms)}, 0, 10, 10, false, 0)`;
+      // Auto-create a clip on timeline only if tempo matches project tempo and part has no clips yet
+      if (!tempoMismatch) {
+        const [clipCnt] = await tx<{ cnt: number }[]>`SELECT count(*)::int AS cnt FROM ensemble_clips WHERE project_id = ${projectId} AND part_id = ${take.part_id}`;
+        if ((clipCnt?.cnt ?? 0) === 0) {
+          const skipInMs = Math.min(Math.max(0, take.duration_ms - 100), Math.max(0, take.latency_ms));
+          await tx`
+            INSERT INTO ensemble_clips (project_id, part_id, take_id, start_ms, in_ms, out_ms, gain_db, fade_in_ms, fade_out_ms, muted, sort_order)
+            VALUES (${projectId}, ${take.part_id}, ${d.takeId}, 0, ${skipInMs}, ${Math.max(skipInMs + 50, take.duration_ms)}, 0, 10, 10, false, 0)`;
+        }
       }
       await tx`UPDATE ensemble_projects SET updated_at = now() WHERE id = ${projectId}`;
     });
-    return json({ ok: true });
+    return json({ ok: true, tempoMismatch });
   }
 
   if (d.action === "select") {

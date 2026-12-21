@@ -66,10 +66,10 @@ export function fingeringFor(note: string): Fingering | null {
   }
   const offE = midi - opens[3];
   if (offE === 7) return { string: 3, finger: 4, offset: 7, position: 1 };
-  // Mở rộng thế 3 trên dây Mi cho C6..E6+ (ngón 1 tại A5=off5, 2 tại B5=off7, 3 tại C6/C#6=off8-9, 4 tại D6+=off10+)
-  const clamped = Math.min(12, Math.max(8, offE));
-  const finger: Fingering["finger"] = clamped <= 9 ? 3 : 4;
-  return { string: 3, finger, offset: clamped, low: clamped === 8 || clamped === 11, position: 3 };
+  // Mở rộng thế 3 trên dây Mi cho C6..E6 (off 8..12). Cao hơn E6 thì trả null (ngoài phạm vi).
+  if (offE > 12 || offE < 8) return null;
+  const finger: Fingering["finger"] = offE <= 9 ? 3 : 4;
+  return { string: 3, finger, offset: offE, low: offE === 8 || offE === 11, position: 3 };
 }
 
 /** "D", "Bm", "F#m", "A7", "G" → các nốt MIDI của hợp âm (gốc ở quãng 4). */

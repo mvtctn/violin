@@ -135,6 +135,7 @@ export type StudioPayload = {
     allow_minors: boolean;
     class_id: string | null;
     myRole: "owner" | "editor" | "performer" | "listener";
+    myUserId?: string;
     isOwner: boolean;
   };
   parts: PartItem[];

@@ -47,16 +47,24 @@ export function RemoteEnsembleDetail({ projectId }: { projectId: string }) {
     void load();
   }, [load]);
 
-  // Presence heartbeat every 20s
+  // Presence heartbeat every 20s + refresh online member list
   useEffect(() => {
-    const beat = () =>
-      fetch(`/api/remote-ensemble/${projectId}`, {
+    const beat = async () => {
+      await fetch(`/api/remote-ensemble/${projectId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "heartbeat" }),
       }).catch(() => undefined);
+      const r = await fetch(`/api/remote-ensemble/${projectId}`, { cache: "no-store" }).catch(() => null);
+      if (r?.ok) {
+        const d = (await r.json()) as StudioPayload;
+        setData((prev) =>
+          prev ? { ...prev, members: d.members, comments: d.comments, exports: d.exports, takes: d.takes } : d,
+        );
+      }
+    };
     void beat();
-    const id = window.setInterval(beat, 20_000);
+    const id = window.setInterval(() => void beat(), 20_000);
     return () => window.clearInterval(id);
   }, [projectId]);
 
@@ -185,6 +193,8 @@ export function RemoteEnsembleDetail({ projectId }: { projectId: string }) {
           projectId={projectId}
           defaultTempo={proj.tempo_bpm}
           isOwnerOrEditor={proj.myRole === "owner" || proj.myRole === "editor"}
+          isOwner={proj.isOwner}
+          myUserId={proj.myUserId}
         />
       )}
 

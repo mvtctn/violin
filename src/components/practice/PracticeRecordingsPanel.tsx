@@ -150,7 +150,11 @@ export function PracticeRecordingsPanel({
         audioRef.current?.pause();
         setPlayingId(null);
       }
-      await fetch(`/api/recordings/${deleteItem.id}`, { method: "DELETE" });
+      const res = await fetch(`/api/recordings/${deleteItem.id}`, { method: "DELETE" });
+      if (!res.ok) {
+        showToast(en ? "Failed to delete recording." : "Không thể xoá bản ghi. Vui lòng thử lại.");
+        return;
+      }
       setDeleteItem(null);
       showToast(en ? "Recording deleted." : "Đã xoá bản ghi.");
       await load();

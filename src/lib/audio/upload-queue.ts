@@ -11,6 +11,7 @@ export type PendingTake = {
   mime: string;
   durationMs: number;
   tempoBpm: number;
+  countInMs?: number;
   latencyMs: number;
   peaks: number[];
   note: string;
@@ -78,7 +79,7 @@ const CHUNK_SIZE = 1024 * 1024; // 1 MB chunks
 export async function uploadTakeChunked(
   item: Omit<PendingTake, "id" | "createdAt">,
   onProgress?: (pct: number) => void,
-): Promise<{ ok: boolean; takeId?: string; error?: string }> {
+): Promise<{ ok: boolean; takeId?: string; tempoMismatch?: boolean; error?: string }> {
   try {
     const initRes = await fetch(`/api/remote-ensemble/${item.projectId}/takes`, {
       method: "POST",
@@ -90,7 +91,8 @@ export async function uploadTakeChunked(
         durationMs: item.durationMs,
         sizeBytes: item.blob.size,
         tempoBpm: item.tempoBpm,
-        latencyMs: item.latencyMs,
+        countInMs: item.countInMs ?? 0,
+        latencyMs: item.latencyMs + (item.countInMs ?? 0),
         peaks: item.peaks,
         note: item.note,
       }),
@@ -118,9 +120,10 @@ export async function uploadTakeChunked(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "finish", takeId }),
     });
+    const finJson = (await finRes.json().catch(() => ({}))) as { tempoMismatch?: boolean };
     if (!finRes.ok) return { ok: false, error: "finish_failed" };
     onProgress?.(100);
-    return { ok: true, takeId };
+    return { ok: true, takeId, tempoMismatch: finJson.tempoMismatch };
   } catch {
     return { ok: false, error: "network_error" };
   }

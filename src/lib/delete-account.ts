@@ -32,19 +32,57 @@ export async function deleteUserAccountTx(userId: string) {
     await tx`DELETE FROM ensemble_tracks WHERE user_id = ${userId}`;
     await tx`UPDATE ensemble_tracks SET recording_id = NULL WHERE recording_id IN (SELECT id FROM recordings WHERE user_id = ${userId})`;
 
+    // v3.5-v3.8 ensemble studio tables
+    await tx`DELETE FROM ensemble_comments WHERE author_id = ${userId}`;
+    await tx`DELETE FROM ensemble_signals WHERE from_user = ${userId}`;
+    await tx`DELETE FROM ensemble_live_events WHERE user_id = ${userId}`;
+    await tx`DELETE FROM ensemble_live_participants WHERE user_id = ${userId}`;
+    await tx`DELETE FROM ensemble_clips WHERE take_id IN (SELECT id FROM ensemble_takes WHERE user_id = ${userId})`;
+    await tx`DELETE FROM ensemble_take_chunks WHERE take_id IN (SELECT id FROM ensemble_takes WHERE user_id = ${userId})`;
+    await tx`DELETE FROM ensemble_takes WHERE user_id = ${userId}`;
+    await tx`UPDATE ensemble_parts SET assigned_user_id = NULL WHERE assigned_user_id = ${userId}`;
+    await tx`DELETE FROM ensemble_members WHERE user_id = ${userId}`;
+    await tx`UPDATE ensemble_exports SET created_by = '__deleted_user__' WHERE created_by = ${userId}`;
+    await tx`UPDATE ensemble_live_sessions SET host_id = '__deleted_user__', status = 'ended', ended_at = COALESCE(ended_at, now()) WHERE host_id = ${userId}`;
+
     const ownedProjects = await tx<{ id: string; others: number }[]>`
       SELECT ep.id,
-        (SELECT count(*)::int FROM ensemble_tracks et WHERE et.project_id = ep.id AND et.user_id <> ${userId}) AS others
+        (
+          (SELECT count(*)::int FROM ensemble_tracks et WHERE et.project_id = ep.id AND et.user_id <> ${userId}) +
+          (SELECT count(*)::int FROM ensemble_members em WHERE em.project_id = ep.id AND em.user_id <> ${userId}) +
+          (SELECT count(*)::int FROM ensemble_takes tk WHERE tk.project_id = ep.id AND tk.user_id <> ${userId})
+        ) AS others
       FROM ensemble_projects ep
       WHERE ep.owner_id = ${userId}`;
     for (const ep of ownedProjects) {
       if (ep.others > 0) {
         await tx`UPDATE ensemble_projects SET owner_id = '__deleted_user__' WHERE id = ${ep.id}`;
       } else {
+        await tx`DELETE FROM ensemble_signals WHERE session_id IN (SELECT id FROM ensemble_live_sessions WHERE project_id = ${ep.id})`;
+        await tx`DELETE FROM ensemble_live_events WHERE session_id IN (SELECT id FROM ensemble_live_sessions WHERE project_id = ${ep.id})`;
+        await tx`DELETE FROM ensemble_live_participants WHERE session_id IN (SELECT id FROM ensemble_live_sessions WHERE project_id = ${ep.id})`;
+        await tx`DELETE FROM ensemble_live_sessions WHERE project_id = ${ep.id}`;
+        await tx`DELETE FROM ensemble_comments WHERE project_id = ${ep.id}`;
+        await tx`DELETE FROM ensemble_exports WHERE project_id = ${ep.id}`;
+        await tx`DELETE FROM ensemble_clips WHERE project_id = ${ep.id}`;
+        await tx`DELETE FROM ensemble_take_chunks WHERE take_id IN (SELECT id FROM ensemble_takes WHERE project_id = ${ep.id})`;
+        await tx`DELETE FROM ensemble_takes WHERE project_id = ${ep.id}`;
+        await tx`DELETE FROM ensemble_parts WHERE project_id = ${ep.id}`;
+        await tx`DELETE FROM ensemble_members WHERE project_id = ${ep.id}`;
         await tx`DELETE FROM ensemble_tracks WHERE project_id = ${ep.id}`;
         await tx`DELETE FROM ensemble_projects WHERE id = ${ep.id}`;
       }
     }
+
+    // Admin / system audit tables referencing profiles(user_id)
+    await tx`DELETE FROM content_reports WHERE reporter_id = ${userId}`;
+    await tx`UPDATE content_reports SET handled_by = '__deleted_user__' WHERE handled_by = ${userId}`;
+    await tx`UPDATE broadcasts SET created_by = '__deleted_user__' WHERE created_by = ${userId}`;
+    await tx`UPDATE site_banners SET created_by = '__deleted_user__' WHERE created_by = ${userId}`;
+    await tx`UPDATE coupons SET created_by = '__deleted_user__' WHERE created_by = ${userId}`;
+    await tx`UPDATE secrets SET created_by = '__deleted_user__' WHERE created_by = ${userId}`;
+    await tx`UPDATE plan_price_history SET changed_by = '__deleted_user__' WHERE changed_by = ${userId}`;
+    await tx`UPDATE app_settings SET updated_by = NULL WHERE updated_by = ${userId}`;
 
     await tx`DELETE FROM recordings WHERE user_id = ${userId}`;
     await tx`DELETE FROM user_scores WHERE user_id = ${userId}`;

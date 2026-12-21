@@ -372,6 +372,16 @@ export function Fingerboard({
         </g>
       )}
 
+      {/* Nhãn ngoài phạm vi nếu nốt cao hơn E6 */}
+      {note && !f && (
+        <g>
+          <rect x="350" y="108" width="200" height="44" rx="22" fill="#2A1B37" stroke="#C55D8A" strokeWidth="2.5" />
+          <text x="450" y="136" fontSize="16" fontWeight="700" fill="#F6EDDF" textAnchor="middle">
+            {en ? "Out of range" : "Ngoài phạm vi"}
+          </text>
+        </g>
+      )}
+
       {/* Nốt đang chơi */}
       {f && (
         <g key={note ?? "cur"} className="animate-pop" style={{ transformOrigin: `${dotX(f)}px ${rowY(f.string)}px` }}>

@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   outputFileTracingIncludes: {
     "/api/certificates/[levelId]": ["./src/assets/fonts/**/*"],
+    "/opengraph-image": ["./src/assets/fonts/**/*"],
   },
   async headers() {
     return [

@@ -75,6 +75,11 @@ export async function POST(req: Request) {
   }
   const [{ count }] = await db<{ count: number }[]>`SELECT count(*)::int AS count FROM recordings WHERE user_id = ${user.id}`;
   if (count >= 50) return json({ error: "quota", message: "Tối đa 50 bản ghi. Hãy xóa bớt bản cũ." }, 409);
+  const [{ totalBytes }] = await db<{ totalBytes: number }[]>`
+    SELECT COALESCE(sum(size_bytes), 0)::int AS "totalBytes" FROM recordings WHERE user_id = ${user.id}`;
+  if ((totalBytes ?? 0) + buf.length > QUOTA_BYTES) {
+    return json({ error: "quota_bytes_exceeded", message: "Đã vượt dung lượng 20 MB. Hãy xóa bớt bản cũ.", usedBytes: totalBytes ?? 0, quotaBytes: QUOTA_BYTES }, 409);
+  }
   const [row] = await db`
     INSERT INTO recordings (user_id, lesson_id, song_id, title, mime, duration_ms, size_bytes, data)
     VALUES (${user.id}, ${lessonId}, ${songId}, ${title}, ${mime}, ${duration}, ${buf.length}, ${buf})

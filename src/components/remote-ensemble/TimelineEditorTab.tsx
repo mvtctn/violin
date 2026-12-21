@@ -76,22 +76,24 @@ export function TimelineEditorTab({
 
   const histRef = useRef(new HistoryStack<{ clips: ClipItem[]; mix: ProjectMix }>(100));
   const saveTimerRef = useRef<number>(0);
+  const dirtyRef = useRef(false);
   const verRef = useRef(mixVersion);
   verRef.current = mixVersion;
 
-  useEffect(() => setClips(initialClips), [initialClips]);
-  useEffect(() => setMix(initialMix), [initialMix]);
+  // Never clobber unsaved local edits when the parent polls/reloads project state.
+  useEffect(() => {
+    if (!dirtyRef.current) setClips(initialClips);
+  }, [initialClips]);
+  useEffect(() => {
+    if (!dirtyRef.current) setMix(initialMix);
+  }, [initialMix]);
 
   const takeMap = useMemo(() => new Map(takes.map((t) => [t.id, t])), [takes]);
 
-  const commit = useCallback((nextClips: ClipItem[], nextMix: ProjectMix) => {
-    histRef.current.push({ clips, mix });
-    setClips(nextClips);
-    setMix(nextMix);
-    if (!canEdit) return;
-    setSaveStatus("saving");
-    window.clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = window.setTimeout(async () => {
+  const flushSave = useCallback(
+    async (nextClips: ClipItem[], nextMix: ProjectMix) => {
+      if (!canEdit) return;
+      setSaveStatus("saving");
       try {
         const res = await fetch(`/api/remote-ensemble/${projectId}`, {
           method: "PATCH",
@@ -127,28 +129,53 @@ export function TimelineEditorTab({
           verRef.current = d.mixVersion;
           onVersionSync(d.mixVersion);
         }
+        dirtyRef.current = false;
         setSaveStatus("saved");
       } catch {
         setSaveStatus("error");
       }
-    }, 1800);
-  }, [clips, mix, canEdit, projectId, onVersionSync]);
+    },
+    [canEdit, projectId, onVersionSync],
+  );
+
+  const scheduleSave = useCallback(
+    (nextClips: ClipItem[], nextMix: ProjectMix) => {
+      if (!canEdit) return;
+      dirtyRef.current = true;
+      setSaveStatus("saving");
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = window.setTimeout(() => void flushSave(nextClips, nextMix), 1800);
+    },
+    [canEdit, flushSave],
+  );
+
+  const commit = useCallback(
+    (nextClips: ClipItem[], nextMix: ProjectMix) => {
+      histRef.current.push({ clips, mix });
+      setClips(nextClips);
+      setMix(nextMix);
+      scheduleSave(nextClips, nextMix);
+    },
+    [clips, mix, scheduleSave],
+  );
 
   const undo = useCallback(() => {
     const prev = histRef.current.undo({ clips, mix });
     if (prev) {
       setClips(prev.clips);
       setMix(prev.mix);
+      scheduleSave(prev.clips, prev.mix);
     }
-  }, [clips, mix]);
+  }, [clips, mix, scheduleSave]);
 
   const redo = useCallback(() => {
     const next = histRef.current.redo({ clips, mix });
     if (next) {
       setClips(next.clips);
       setMix(next.mix);
+      scheduleSave(next.clips, next.mix);
     }
-  }, [clips, mix]);
+  }, [clips, mix, scheduleSave]);
 
   const partMixOf = (partId: string): PartMixSettings => mix.parts[partId] ?? DEFAULT_PART_MIX;
   const patchPartMix = (partId: string, patch: Partial<PartMixSettings>) => {

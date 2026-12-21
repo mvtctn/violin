@@ -197,6 +197,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
   }
   if (d.action === "end") {
     await db`UPDATE ensemble_live_sessions SET status = 'ended', ended_at = now() WHERE id = ${sess.id}`;
+    await db`
+      INSERT INTO ensemble_signals (session_id, from_user, to_user, kind, payload)
+      VALUES (${sess.id}, ${user.id}, NULL, 'session_ended', '{}'::jsonb)`;
     await db`INSERT INTO ensemble_live_events (session_id, user_id, event) VALUES (${sess.id}, ${user.id}, 'session_ended')`;
     return json({ ok: true });
   }

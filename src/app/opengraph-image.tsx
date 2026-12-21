@@ -10,8 +10,9 @@ export const contentType = "image/png";
 export const dynamic = "force-dynamic";
 
 async function font(weight: 400 | 700) {
-  const p = join(process.cwd(), `node_modules/@fontsource/be-vietnam-pro/files/be-vietnam-pro-vietnamese-${weight}-normal.woff`);
-  return readFile(p).catch(() => null);
+  const file = weight === 700 ? "BeVietnamPro-Bold.ttf" : "BeVietnamPro-Regular.ttf";
+  const bundled = join(process.cwd(), "src/assets/fonts", file);
+  return readFile(bundled).catch(() => null);
 }
 
 export default async function OG() {

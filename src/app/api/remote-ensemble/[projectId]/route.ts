@@ -3,7 +3,6 @@ import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
 import { cleanText } from "@/lib/invite";
 import { canEditMix, canManageProject, getEnsembleAccess, getEnsembleLimits } from "@/lib/ensemble-auth";
-import { checkMixVersion } from "@/lib/ensemble-dsp";
 
 export const dynamic = "force-dynamic";
 
@@ -71,7 +70,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ projectI
     SELECT COALESCE(sum(size_bytes), 0)::int AS total FROM ensemble_takes WHERE project_id = ${projectId}`;
 
   return json({
-    project: { ...proj, myRole: access.role, isOwner: access.role === "owner" },
+    project: { ...proj, myRole: access.role, myUserId: user.id, isOwner: access.role === "owner" },
     parts,
     members,
     takes,
@@ -176,16 +175,32 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ projec
 
   if (d.action === "saveMix") {
     if (!canEditMix(access)) return json({ error: "forbidden" }, 403);
-    const [cur] = await db<{ mix_version: number }[]>`SELECT mix_version FROM ensemble_projects WHERE id = ${projectId}`;
-    const chk = checkMixVersion(d.expectedVersion, cur?.mix_version ?? 1);
-    if (!chk.ok) return json({ error: "version_conflict", currentVersion: chk.conflict }, 409);
 
-    await db.begin(async (tx) => {
-      await tx`
+    const result = await db.begin(async (tx) => {
+      const [updated] = await tx<{ mix_version: number }[]>`
         UPDATE ensemble_projects
-        SET mix = ${JSON.stringify(d.mix)}::jsonb, mix_version = ${chk.next}, updated_at = now()
-        WHERE id = ${projectId}`;
+        SET mix = ${JSON.stringify(d.mix)}::jsonb, mix_version = mix_version + 1, updated_at = now()
+        WHERE id = ${projectId} AND mix_version = ${d.expectedVersion}
+        RETURNING mix_version`;
+      if (!updated) {
+        const [cur] = await tx<{ mix_version: number }[]>`SELECT mix_version FROM ensemble_projects WHERE id = ${projectId}`;
+        return { conflict: cur?.mix_version ?? d.expectedVersion + 1 as number };
+      }
+
       if (d.clips) {
+        if (d.clips.length > 0) {
+          const validParts = new Set(
+            (await tx<{ id: string }[]>`SELECT id FROM ensemble_parts WHERE project_id = ${projectId}`).map((r) => r.id),
+          );
+          const validTakes = new Set(
+            (await tx<{ id: string }[]>`SELECT id FROM ensemble_takes WHERE project_id = ${projectId} AND upload_complete = true`).map((r) => r.id),
+          );
+          for (const c of d.clips) {
+            if (!validParts.has(c.partId) || !validTakes.has(c.takeId)) {
+              throw new Error("INVALID_CLIP_REF");
+            }
+          }
+        }
         await tx`DELETE FROM ensemble_clips WHERE project_id = ${projectId}`;
         for (let i = 0; i < d.clips.length; i++) {
           const c = d.clips[i];
@@ -194,8 +209,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ projec
             VALUES (${projectId}, ${c.partId}, ${c.takeId}, ${c.startMs}, ${c.inMs}, ${c.outMs}, ${c.gainDb}, ${c.fadeInMs}, ${c.fadeOutMs}, ${c.muted}, ${c.sortOrder ?? i})`;
         }
       }
+      return { ok: true, mixVersion: updated.mix_version };
+    }).catch((err: unknown) => {
+      if (err instanceof Error && err.message === "INVALID_CLIP_REF") return { invalidClip: true };
+      throw err;
     });
-    return json({ ok: true, mixVersion: chk.next });
+
+    if ("invalidClip" in result) return json({ error: "invalid_clip_ref" }, 400);
+    if ("conflict" in result) return json({ error: "version_conflict", currentVersion: result.conflict }, 409);
+    return json(result);
   }
 
   // Owner-only project management

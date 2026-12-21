@@ -39,8 +39,23 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   const { id } = await ctx.params;
   if (!isSameOrigin(req.headers)) return new Response("forbidden", { status: 403 });
   const user = await getCurrentUser();
-  if (!user) return new Response("unauthorized", { status: 401 });
-  if (!UUID.test(id)) return new Response("not found", { status: 404 });
-  await sql()`DELETE FROM recordings WHERE id = ${id} AND user_id = ${user.id}`;
+  if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
+  if (!UUID.test(id)) return Response.json({ error: "not_found" }, { status: 404 });
+
+  const db = sql();
+  const [owned] = await db<{ id: string }[]>`SELECT id FROM recordings WHERE id = ${id} AND user_id = ${user.id}`;
+  if (!owned) return Response.json({ error: "not_found" }, { status: 404 });
+
+  // Detach/clean all 5 FK references safely in one transaction before deleting the recording.
+  const deleted = await db.begin(async (tx) => {
+    await tx`DELETE FROM recording_feedback WHERE recording_id = ${id}`;
+    await tx`DELETE FROM recitals WHERE recording_id = ${id}`;
+    await tx`UPDATE submissions SET recording_id = NULL WHERE recording_id = ${id}`;
+    await tx`UPDATE ensemble_tracks SET recording_id = NULL WHERE recording_id = ${id}`;
+    await tx`UPDATE ensemble_takes SET recording_id = NULL WHERE recording_id = ${id}`;
+    const rows = await tx<{ id: string }[]>`DELETE FROM recordings WHERE id = ${id} AND user_id = ${user.id} RETURNING id`;
+    return rows.length > 0;
+  });
+  if (!deleted) return Response.json({ error: "not_found" }, { status: 404 });
   return Response.json({ ok: true });
 }

@@ -24,10 +24,14 @@ export function LiveRoomTab({
   projectId,
   defaultTempo,
   isOwnerOrEditor,
+  isOwner = false,
+  myUserId,
 }: {
   projectId: string;
   defaultTempo: number;
   isOwnerOrEditor: boolean;
+  isOwner?: boolean;
+  myUserId?: string;
 }) {
   const en = useLang() === "en";
   const [session, setSession] = useState<LiveSession | null>(null);
@@ -41,23 +45,44 @@ export function LiveRoomTab({
   const esRef = useRef<EventSource | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const metroRef = useRef<number>(0);
+  const metroTimeoutRef = useRef<number>(0);
+  const serverOffsetRef = useRef<number>(0);
+  const lastEventIdRef = useRef<string>("");
+  const seenIdsRef = useRef<Set<string>>(new Set());
+
+  const stopMetro = useCallback(() => {
+    window.clearTimeout(metroTimeoutRef.current);
+    window.clearInterval(metroRef.current);
+    metroTimeoutRef.current = 0;
+    metroRef.current = 0;
+  }, []);
 
   const load = useCallback(async () => {
     try {
+      const tReq = Date.now();
       const r = await fetch(`/api/remote-ensemble/${projectId}/live`, { cache: "no-store" });
       if (!r.ok) return;
       const d = (await r.json()) as {
         session: LiveSession | null;
         participants: LiveParticipant[];
         hasTurn: boolean;
+        serverNowMs?: number;
       };
+      const tRes = Date.now();
+      if (typeof d.serverNowMs === "number") {
+        // Compensate clock skew using RTT/2
+        serverOffsetRef.current = d.serverNowMs - (tReq + tRes) / 2;
+      }
       setSession(d.session);
       setParticipants(d.participants ?? []);
       setHasTurn(d.hasTurn);
+      if (!d.session || d.session.status !== "open") {
+        stopMetro();
+      }
     } catch {
       /* ignore */
     }
-  }, [projectId]);
+  }, [projectId, stopMetro]);
 
   useEffect(() => {
     void load();
@@ -65,36 +90,57 @@ export function LiveRoomTab({
     return () => window.clearInterval(id);
   }, [load]);
 
-  const scheduleSyncedMetro = (startAtMs: number, bpm: number) => {
-    window.clearInterval(metroRef.current);
-    const delay = Math.max(0, startAtMs - Date.now());
-    setMsg(en ? `Starting synced count-in at ${bpm} BPM...` : `Đếm vào đồng bộ ở ${bpm} BPM...`);
-    window.setTimeout(() => {
-      const c = audio();
-      const bus = makeBus(0.75, 0, undefined, 0);
-      let beat = 0;
-      const intervalMs = 60_000 / Math.max(40, bpm);
-      metroRef.current = window.setInterval(() => {
-        click(bus, c.currentTime + 0.02, beat % 4 === 0);
-        beat++;
-      }, intervalMs);
-    }, delay);
-  };
+  const scheduleSyncedMetro = useCallback(
+    (startAtMs: number, bpm: number) => {
+      stopMetro();
+      const estServerNow = Date.now() + serverOffsetRef.current;
+      const delay = Math.max(0, startAtMs - estServerNow);
+      setMsg(en ? `Starting synced count-in at ${bpm} BPM...` : `Đếm vào đồng bộ ở ${bpm} BPM...`);
+      metroTimeoutRef.current = window.setTimeout(() => {
+        const c = audio();
+        void c.resume().catch(() => undefined);
+        const bus = makeBus(0.75, 0, undefined, 0);
+        let beat = 0;
+        const intervalMs = 60_000 / Math.max(40, bpm);
+        metroRef.current = window.setInterval(() => {
+          click(bus, c.currentTime + 0.02, beat % 4 === 0);
+          beat++;
+        }, intervalMs);
+      }, delay);
+    },
+    [en, stopMetro],
+  );
 
   const connectEvents = (sessionId: string) => {
     esRef.current?.close();
-    const es = new EventSource(`/api/remote-ensemble/${projectId}/live/events?sessionId=${encodeURIComponent(sessionId)}`);
+    const qs = new URLSearchParams({ sessionId });
+    if (lastEventIdRef.current) qs.set("afterId", lastEventIdRef.current);
+    const es = new EventSource(`/api/remote-ensemble/${projectId}/live/events?${qs}`);
     es.addEventListener("signal", (e) => {
       try {
-        const s = JSON.parse((e as MessageEvent).data) as { kind: string; payload: Record<string, unknown> };
+        const me = e as MessageEvent;
+        const s = JSON.parse(me.data) as { id?: string; kind: string; payload: Record<string, unknown> };
+        if (s.id) {
+          if (seenIdsRef.current.has(s.id)) return;
+          seenIdsRef.current.add(s.id);
+          lastEventIdRef.current = s.id;
+        }
         if (s.kind === "count_in" && typeof s.payload?.startAtMs === "number") {
           scheduleSyncedMetro(s.payload.startAtMs, Number(s.payload.tempoBpm ?? defaultTempo));
+        } else if (s.kind === "session_ended") {
+          stopMetro();
+          setJoined(false);
+          void load();
         } else if (s.kind === "heart" || s.kind === "applause") {
           setReactions((prev) => [...prev.slice(-5), s.kind === "heart" ? "♥" : "👏"]);
         }
       } catch {
         /* ignore */
       }
+    });
+    es.addEventListener("closed", () => {
+      stopMetro();
+      es.close();
     });
     esRef.current = es;
   };
@@ -103,10 +149,12 @@ export function LiveRoomTab({
     () => () => {
       esRef.current?.close();
       streamRef.current?.getTracks().forEach((t) => t.stop());
-      window.clearInterval(metroRef.current);
+      stopMetro();
     },
-    [],
+    [stopMetro],
   );
+
+  const isHost = Boolean(session && ((myUserId && session.host_id === myUserId) || isOwner));
 
   const act = async (body: Record<string, unknown>) => {
     const r = await fetch(`/api/remote-ensemble/${projectId}/live`, {
@@ -231,9 +279,18 @@ export function LiveRoomTab({
                   </button>
                 </>
               )}
-              {isOwnerOrEditor && (
+              {isHost && (
                 <>
-                  <button type="button" onClick={() => void act({ action: "countIn", sessionId: session.id, tempoBpm: defaultTempo })} className="rounded-full bg-[#5FB3A1] px-3 py-1.5 text-xs font-bold text-[#171020]">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = (await act({ action: "countIn", sessionId: session.id, tempoBpm: defaultTempo })) as { startAtMs?: number };
+                      if (typeof res.startAtMs === "number") {
+                        scheduleSyncedMetro(res.startAtMs, defaultTempo);
+                      }
+                    }}
+                    className="rounded-full bg-[#5FB3A1] px-3 py-1.5 text-xs font-bold text-[#171020]"
+                  >
                     {en ? "Synced Count-in" : "Đếm vào & Bắt đầu"}
                   </button>
                   <button type="button" onClick={() => void act({ action: "lock", sessionId: session.id, locked: !session.locked }).then(load)} className="rounded-full border border-white/20 px-3 py-1.5 text-xs">
@@ -243,7 +300,7 @@ export function LiveRoomTab({
                     type="button"
                     onClick={async () => {
                       await act({ action: "end", sessionId: session.id });
-                      window.clearInterval(metroRef.current);
+                      stopMetro();
                       setJoined(false);
                       await load();
                     }}
@@ -265,7 +322,7 @@ export function LiveRoomTab({
                   <div className="font-semibold text-[#F6EDDF]">{p.display_name}</div>
                   <div className="text-[10px] text-muted">{p.role} · {p.status}</div>
                 </div>
-                {isOwnerOrEditor && p.status === "pending" && (
+                {isHost && p.status === "pending" && (
                   <button
                     type="button"
                     onClick={() => void act({ action: "approve", sessionId: session.id, userId: p.user_id }).then(load)}

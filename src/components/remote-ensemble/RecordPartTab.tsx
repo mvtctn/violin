@@ -169,12 +169,16 @@ export function RecordPartTab({
           /* ignore */
         }
 
+        const beatsPerBar = song?.beatsPerBar ?? 4;
+        const countInMs = Math.round(countInBars * beatsPerBar * (60_000 / Math.max(40, recTempo)));
+
         const item: Omit<PendingTake, "id" | "createdAt"> = {
           projectId,
           partId,
           mime: cleanMime,
           durationMs: durMs,
           tempoBpm: recTempo,
+          countInMs,
           latencyMs,
           peaks,
           note: note.trim(),
@@ -185,7 +189,15 @@ export function RecordPartTab({
         setUploadPct(5);
         const res = await uploadTakeChunked(item, setUploadPct);
         if (res.ok) {
-          setMsg(en ? "Take uploaded & added!" : "Đã tải take lên dự án!");
+          setMsg(
+            res.tempoMismatch
+              ? en
+                ? "Take saved! Recorded at a different tempo so it was NOT auto-placed on the timeline."
+                : "Đã lưu take! Do thu ở tempo chậm khác tempo gốc nên chưa tự đặt lên timeline."
+              : en
+                ? "Take uploaded & added!"
+                : "Đã tải take lên dự án!",
+          );
           setNote("");
           onUploaded();
         } else if (res.error === "network_error") {
@@ -229,27 +241,60 @@ export function RecordPartTab({
     stopAll();
   };
 
-  const handleCalTap = () => {
-    const now = performance.now();
+  // Real AudioContext-scheduled click latency calibration (compares tap time vs actual click time, NOT first tap)
+  const calClickTimes = useRef<number[]>([]);
+  const calTimerRef = useRef<number>(0);
+
+  const handleCalTap = async () => {
     if (!calActive) {
-      tapTimes.current = [now];
+      const { audio, click, makeBus } = await import("@/lib/audio/engine");
+      const ctx = audio();
+      await ctx.resume().catch(() => undefined);
+      const bus = makeBus(0.75, 0, undefined, 0);
+      const intervalMs = 600;
+      const basePerf = performance.now() + 250;
+      const baseCtx = ctx.currentTime + 0.25;
+      const scheduled: number[] = [];
+      for (let i = 0; i < 8; i++) {
+        click(bus, baseCtx + (i * intervalMs) / 1000, i % 4 === 0);
+        scheduled.push(basePerf + i * intervalMs);
+      }
+      calClickTimes.current = scheduled;
+      tapTimes.current = [];
       setCalActive(true);
+      setMsg(en ? "Tap this button on each click (8 clicks)..." : "Chạm nút này theo đúng 8 tiếng click...");
+      window.clearTimeout(calTimerRef.current);
+      calTimerRef.current = window.setTimeout(() => {
+        setCalActive(false);
+        calClickTimes.current = [];
+      }, 6500);
       return;
     }
-    tapTimes.current.push(now);
-    if (tapTimes.current.length >= 8) {
-      // Measure drift from ideal 600ms grid
-      const t0 = tapTimes.current[0];
-      const diffs = tapTimes.current.slice(1).map((t, i) => Math.abs((t - t0) - (i + 1) * 600));
-      const est = Math.min(300, Math.round(diffs.reduce((a, b) => a + b, 0) / diffs.length));
+
+    const now = performance.now();
+    // Compare tap against the nearest ACTUAL scheduled AudioContext click timestamp
+    let bestDiff = Infinity;
+    for (const ct of calClickTimes.current) {
+      const d = now - ct;
+      if (Math.abs(d) < Math.abs(bestDiff)) bestDiff = d;
+    }
+    if (Number.isFinite(bestDiff) && Math.abs(bestDiff) < 400) {
+      tapTimes.current.push(bestDiff);
+    }
+    if (tapTimes.current.length >= 4) {
+      const sorted = [...tapTimes.current].sort((a, b) => a - b);
+      const median = sorted[Math.floor(sorted.length / 2)];
+      const est = Math.max(0, Math.min(350, Math.round(median)));
       setLatencyMs(est);
       try {
         localStorage.setItem(LATENCY_STORE, String(est));
       } catch {
         /* ignore */
       }
+      window.clearTimeout(calTimerRef.current);
+      calClickTimes.current = [];
       setCalActive(false);
-      setMsg(en ? `Latency calibrated: ${est} ms` : `Đã lưu độ trễ thiết bị: ${est} ms`);
+      setMsg(en ? `Latency calibrated vs click: ${est} ms` : `Đã đo độ trễ so với click thật: ${est} ms`);
     }
   };
 

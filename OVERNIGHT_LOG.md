@@ -516,8 +516,29 @@ Qua rà soát toàn bộ `src/content/repertoire/*.ts`:
     - Thêm rate limit (`checkRateLimit`/`recordRateLimit`) cho `create` và `join`/`join-track` của Hòa tấu từ xa.
 
 ### Kiểm tra v3.9
-- `tsc --noEmit` + `next build` + unit test `escapeHtml` & HMAC TURN + kiểm tra HTTP live (xem kết quả ngay dưới).
+- `tsc --noEmit` + `next build` + unit test `escapeHtml` & HMAC TURN + deploy `#0104e48` (`56 tables`, HTTP `200`).
+- Live check: `/` → `200`, `/admin/secrets`, `/admin/users`, `/admin/plans`, `/api/admin/services` → `404` khi chưa đăng nhập, `/opengraph-image` → `200`.
 - Chưa có `@electric-sql/pglite` / tài khoản test JWT trong CLI nên chưa chạy E2E tự động với user bị khoá / trẻ gửi `isMinor: false`.
+
+---
+
+## v3.9.1: Sửa lỗi chức năng (2026-12-21T08:40+07:00)
+
+### Đã sửa
+1. **Xoá bản ghi & tài khoản (`recordings/[id]/route.ts`, `PracticeRecordingsPanel.tsx`, `delete-account.ts`)**:
+   - Dọn đủ 5 FK (`recording_feedback`, `recitals`, `submissions`, `ensemble_tracks`, `ensemble_takes`) trong transaction trước khi xoá `recordings`; UI kiểm tra `res.ok` trước khi báo đã xoá.
+   - Rà soát `information_schema` thật trên Vigebit (đủ **48 FK** trỏ về `profiles`): bổ sung dọn toàn bộ bảng `v3.5–v3.8` (`ensemble_*`) và các bảng admin (`content_reports`, `broadcasts`, `site_banners`, `coupons`, `secrets`, `plan_price_history`, `app_settings`) vào `deleteUserAccountTx`.
+2. **Khoá lạc quan & tham chiếu clip (`remote-ensemble/[projectId]/route.ts`)**: dùng `UPDATE ... WHERE mix_version = expectedVersion RETURNING mix_version` trong transaction; kiểm tra mọi `partId`/`takeId` đều thuộc đúng `projectId`.
+3. **Chống ghi đè thay đổi chưa lưu trên timeline (`TimelineEditorTab.tsx`)**: thêm `dirtyRef`, không ghi đè khi parent reload; `undo`/`redo` tự lên lịch lưu.
+4. **Take đặt lệch & đo độ trễ sai (`takes/route.ts`, `upload-queue.ts`, `RecordPartTab.tsx`)**: trừ `countInMs` + `latencyMs` khỏi `in_ms`; cảnh báo và không tự đặt take thu ở tempo chậm lên timeline gốc; viết lại đo độ trễ so với thời điểm **click thật trên AudioContext** (thay cho lần gõ đầu tiên).
+5. **Take bỏ dở**: tự xoá take `upload_complete = false` quá 24 giờ và không tính vào hạn mức.
+6. **Stream phát âm thanh take (`takes/[takeId]/audio/route.ts`)**: phát dạng `ReadableStream` từng chunk từ PostgreSQL (không gộp 3 bản sao RAM) và hỗ trợ HTTP `Range` (`206 Partial Content`, `Accept-Ranges: bytes`).
+7. **Phòng Live (`LiveRoomTab.tsx`, `live/route.ts`)**: chỉ chủ phòng thấy nút Duyệt/Khoá/Kết thúc (`myUserId` từ server); chủ phòng cũng nghe click khi bấm đếm nhịp; bù lệch đồng hồ theo `serverNowMs` + RTT/2; phát sự kiện `session_ended` để dừng click; chống phát lặp SSE bằng `id`/`afterId`.
+8. **Trạng thái online (`RemoteEnsembleDetail.tsx`)**: refresh danh sách thành viên/comments/exports/takes mỗi 20s cùng heartbeat (không ghi đè timeline dirty).
+9. **Thế bấm ngoài phạm vi (`music.ts`, `MusicArt.tsx`)**: nốt cao hơn `E6` trả `null` thay vì kẹp về offset 12, hiện nhãn `"Ngoài phạm vi"` / `"Out of range"`.
+10. **Hạn mức 20 MB phòng tập (`api/recordings/route.ts`)**: kiểm thật `sum(size_bytes) + buf.length <= 20 MB` ở server (`409 quota_bytes_exceeded`).
+11. **Ảnh OG (`opengraph-image.tsx`)**: đọc trực tiếp `src/assets/fonts/BeVietnamPro-Regular.ttf` và `BeVietnamPro-Bold.ttf` đóng gói trong repo thay vì `node_modules/@fontsource/...`.
+12. **3 lỗi giao diện cũ**: đã kiểm tra code xác nhận `PublicHeaderClient.tsx` có `whitespace-nowrap` + `"Bắt đầu"` gọn ở `< sm`; `globals.css` có `font-variant-numeric: lining-nums tabular-nums`; `JoinClassClient.tsx` chỉ hiện `t("jn.notFound")` khi mã sai. *(Chưa chụp ảnh bằng Playwright do môi trường CLI không có Chromium.)*
 
 
 
