@@ -339,7 +339,7 @@ export function RecordPartTab({
           <div className="flex gap-2">
             <input type="number" min={0} max={500} value={latencyMs} onChange={(e) => setLatencyMs(Number(e.target.value) || 0)} className="input bg-[#171020] text-xs" />
             <button type="button" onClick={handleCalTap} className="shrink-0 rounded-xl bg-[#171020] px-2.5 text-[11px] font-bold text-[#CFA55B]">
-              {calActive ? `${tapTimes.current.length}/8` : en ? "Tap" : "Đo"}
+              {calActive ? `${tapTimes.current.length}/4` : en ? "Tap" : "Đo"}
             </button>
           </div>
         </label>

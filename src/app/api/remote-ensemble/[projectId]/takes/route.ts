@@ -3,6 +3,7 @@ import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
 import { cleanText } from "@/lib/invite";
 import { getEnsembleAccess, getEnsembleLimits } from "@/lib/ensemble-auth";
+import { readBodyLimited } from "@/lib/read-body-limited";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ const initSchema = z.object({
 });
 
 const patchSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("finish"), takeId: z.string().uuid() }),
+  z.object({ action: z.literal("finish"), takeId: z.string().uuid(), countInMs: z.number().int().min(0).max(30_000).optional() }),
   z.object({ action: z.literal("select"), takeId: z.string().uuid() }),
   z.object({ action: z.literal("note"), takeId: z.string().uuid(), note: z.string().max(200) }),
   z.object({ action: z.literal("delete"), takeId: z.string().uuid() }),
@@ -60,8 +61,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
     const maxChunks = Math.max(1, Math.ceil(take.size_bytes / (1024 * 1024)));
     if (chunkIndex >= maxChunks) return json({ error: "chunk_index_out_of_range" }, 400);
 
-    const buf = Buffer.from(await req.arrayBuffer());
-    if (buf.length === 0 || buf.length > MAX_CHUNK_BYTES) return json({ error: "chunk_too_large" }, 413);
+    const buf = await readBodyLimited(req, MAX_CHUNK_BYTES);
+    if (!buf || buf.length === 0) return json({ error: buf === null ? "chunk_too_large" : "empty_chunk" }, buf === null ? 413 : 400);
 
     const [existingSum] = await db<{ total: number }[]>`
       SELECT COALESCE(sum(size_bytes), 0)::int AS total FROM ensemble_take_chunks
@@ -170,7 +171,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ projec
       if (!tempoMismatch) {
         const [clipCnt] = await tx<{ cnt: number }[]>`SELECT count(*)::int AS cnt FROM ensemble_clips WHERE project_id = ${projectId} AND part_id = ${take.part_id}`;
         if ((clipCnt?.cnt ?? 0) === 0) {
-          const skipInMs = Math.min(Math.max(0, take.duration_ms - 100), Math.max(0, take.latency_ms));
+          const skipInMs = Math.min(Math.max(0, take.duration_ms - 100), Math.max(0, take.latency_ms + (d.countInMs ?? 0)));
           await tx`
             INSERT INTO ensemble_clips (project_id, part_id, take_id, start_ms, in_ms, out_ms, gain_db, fade_in_ms, fade_out_ms, muted, sort_order)
             VALUES (${projectId}, ${take.part_id}, ${d.takeId}, 0, ${skipInMs}, ${Math.max(skipInMs + 50, take.duration_ms)}, 0, 10, 10, false, 0)`;

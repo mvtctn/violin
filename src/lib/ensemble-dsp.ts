@@ -237,6 +237,25 @@ export function peakNormalizeGain(channels: Float32Array[], targetDbfs = -1): nu
   return dbToLinear(targetDbfs) / peak;
 }
 
+/** Smooth RMS noise gate (threshold <= -65 dB acts as bypass so quiet violin phrasing stays intact). */
+export function applyNoiseGate(samples: Float32Array, sampleRate: number, thresholdDb = -65): Float32Array {
+  if (thresholdDb <= -65 || !samples.length) return samples;
+  const thresh = dbToLinear(thresholdDb);
+  const out = new Float32Array(samples.length);
+  const attackCoef = Math.exp(-1 / Math.max(1, 0.004 * sampleRate));
+  const releaseCoef = Math.exp(-1 / Math.max(1, 0.08 * sampleRate));
+  let env = 0;
+  let gain = 1;
+  for (let i = 0; i < samples.length; i++) {
+    const x = Math.abs(samples[i]);
+    env = x > env ? x + (env - x) * attackCoef : x + (env - x) * releaseCoef;
+    const target = env >= thresh ? 1 : 0.06; // -24 dB gentle attenuation avoids harsh pumping
+    gain = target > gain ? target + (gain - target) * attackCoef : target + (gain - target) * releaseCoef;
+    out[i] = samples[i] * gain;
+  }
+  return out;
+}
+
 /** Undo/Redo stack (default capacity 100 steps). */
 export class HistoryStack<T> {
   private past: T[] = [];

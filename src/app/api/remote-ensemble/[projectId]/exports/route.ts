@@ -3,6 +3,7 @@ import { guard, json } from "@/lib/api";
 import { sql } from "@/lib/db";
 import { cleanText } from "@/lib/invite";
 import { canEditMix, getEnsembleAccess } from "@/lib/ensemble-auth";
+import { readBodyLimited } from "@/lib/read-body-limited";
 
 export const dynamic = "force-dynamic";
 
@@ -56,11 +57,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
   const durationMs = Math.max(0, Math.min(3_600_000, Number(url.searchParams.get("durationMs") ?? 0) | 0));
   const mime = (req.headers.get("content-type") ?? "audio/wav").split(";")[0].trim();
 
-  const contentLength = Number(req.headers.get("content-length") ?? "0");
-  if (contentLength > MAX_EXPORT_BYTES) return json({ error: "too_large" }, 413);
-
-  const buf = Buffer.from(await req.arrayBuffer());
-  if (!buf.length || buf.length > MAX_EXPORT_BYTES) return json({ error: "too_large" }, 413);
+  const buf = await readBodyLimited(req, MAX_EXPORT_BYTES);
+  if (!buf || !buf.length) return json({ error: buf === null ? "too_large" : "empty" }, buf === null ? 413 : 400);
 
   const [row] = await sql()<{ id: string }[]>`
     INSERT INTO ensemble_exports (project_id, format, label, mime, size_bytes, data, duration_ms, created_by)

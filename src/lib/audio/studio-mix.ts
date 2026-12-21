@@ -3,7 +3,7 @@
  * Multitrack OfflineAudioContext renderer (16/24-bit WAV 48 kHz, stems, HPF, 3-band EQ,
  * compressor, convolution reverb send, -1 dBFS limiter, and optional -16 LUFS normalize).
  */
-import { dbToLinear, encodePcmWav, estimateLufs, peakNormalizeGain } from "@/lib/ensemble-dsp";
+import { applyNoiseGate, dbToLinear, encodePcmWav, estimateLufs, peakNormalizeGain } from "@/lib/ensemble-dsp";
 import type { ClipItem, PartMixSettings, ProjectMix } from "@/components/remote-ensemble/types";
 
 export async function renderStudioMixToWav(opts: {
@@ -97,10 +97,21 @@ export async function renderStudioMixToWav(opts: {
       eqHighDb: 0,
       compPreset: "gentle" as const,
       reverbSend: 0.2,
+      gateThresholdDb: -70,
     };
 
+    let clipBuf = buf;
+    if (typeof pm.gateThresholdDb === "number" && pm.gateThresholdDb > -65) {
+      const gated = off.createBuffer(buf.numberOfChannels, buf.length, buf.sampleRate);
+      for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+        const res = applyNoiseGate(buf.getChannelData(ch), buf.sampleRate, pm.gateThresholdDb);
+        gated.copyToChannel(res as unknown as Float32Array<ArrayBuffer>, ch);
+      }
+      clipBuf = gated;
+    }
+
     const src = off.createBufferSource();
-    src.buffer = buf;
+    src.buffer = clipBuf;
 
     const hpf = off.createBiquadFilter();
     hpf.type = "highpass";

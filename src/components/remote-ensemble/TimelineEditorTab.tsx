@@ -390,8 +390,7 @@ export function TimelineEditorTab({
       )}
       <div className="flex flex-wrap items-center gap-2 px-1 text-[10px] text-muted">
         <span>{en ? "Drag clip body to move · edges to trim · top corners to fade" : "Kéo thân clip để dời · kéo mép để cắt · kéo góc trên để fade"}</span>
-        <span className="rounded-full border border-white/10 px-2 py-0.5">{en ? "Punch-in / Loop / Comping: Coming soon" : "Thu chèn / Lặp đoạn / Ghép take: Sắp có"}</span>
-        <span className="rounded-full border border-white/10 px-2 py-0.5">{en ? "Noise gate / WebCodecs: Coming soon" : "Noise gate / WebCodecs: Sắp có"}</span>
+        <span className="rounded-full border border-white/10 px-2 py-0.5">{en ? "Punch-in / Loop / WebCodecs: Coming soon" : "Thu chèn / Lặp đoạn / WebCodecs: Sắp có"}</span>
       </div>
 
       <div className="grid gap-3 lg:grid-cols-[1fr_260px]">
@@ -590,6 +589,56 @@ export function TimelineEditorTab({
                 {en ? "Reverb send" : "Độ vang"}: {Math.round(selPm.reverbSend * 100)}%
                 <input type="range" min={0} max={100} value={Math.round(selPm.reverbSend * 100)} onChange={(e) => patchPartMix(selectedPartId, { reverbSend: Number(e.target.value) / 100 })} className="w-full accent-[#5FB3A1]" />
               </label>
+              <label className="block text-muted">
+                {en ? "Noise gate" : "Cổng chặn nhiễu"}: {(selPm.gateThresholdDb ?? -70) <= -65 ? (en ? "Off" : "Tắt") : `${selPm.gateThresholdDb} dB`}
+                <input
+                  type="range"
+                  min={-70}
+                  max={-20}
+                  step={2}
+                  value={selPm.gateThresholdDb ?? -70}
+                  onChange={(e) => patchPartMix(selectedPartId, { gateThresholdDb: Number(e.target.value) })}
+                  className="w-full accent-[#EED9A4]"
+                />
+              </label>
+              {canEdit && takes.some((t) => t.part_id === selectedPartId) && (
+                <div className="space-y-1.5 border-t border-white/10 pt-2">
+                  <div className="text-[10px] font-semibold text-[#EED9A4] uppercase">
+                    {en ? "Comping — Add take at playhead" : "Ghép take tại playhead"}
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {takes
+                      .filter((t) => t.part_id === selectedPartId)
+                      .slice(0, 6)
+                      .map((tk, i, arr) => (
+                        <button
+                          key={tk.id}
+                          type="button"
+                          onClick={() => {
+                            const newClip: ClipItem = {
+                              id: crypto.randomUUID(),
+                              part_id: selectedPartId,
+                              take_id: tk.id,
+                              start_ms: Math.max(0, playheadMs),
+                              in_ms: Math.max(0, Math.min(tk.duration_ms - 50, tk.latency_ms)),
+                              out_ms: Math.max(100, tk.duration_ms),
+                              gain_db: 0,
+                              fade_in_ms: 15,
+                              fade_out_ms: 15,
+                              muted: false,
+                              sort_order: clips.length,
+                            };
+                            commit([...clips, newClip], mix);
+                            setSelectedClipId(newClip.id);
+                          }}
+                          className="rounded-full border border-[#5FB3A1]/40 bg-[#171020] px-2 py-0.5 text-[10px] text-[#5FB3A1] hover:bg-[#5FB3A1]/15"
+                        >
+                          + Take #{arr.length - i}
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              )}
               <label className="flex items-center justify-between text-muted">
                 <span>Compressor</span>
                 <select value={selPm.compPreset} onChange={(e) => patchPartMix(selectedPartId, { compPreset: e.target.value as PartMixSettings["compPreset"] })} className="rounded bg-[#171020] px-2 py-1 text-[11px] text-[#F6EDDF]">

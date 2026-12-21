@@ -92,7 +92,7 @@ export async function uploadTakeChunked(
         sizeBytes: item.blob.size,
         tempoBpm: item.tempoBpm,
         countInMs: item.countInMs ?? 0,
-        latencyMs: item.latencyMs + (item.countInMs ?? 0),
+        latencyMs: Math.max(-500, Math.min(1000, Math.round(item.latencyMs))),
         peaks: item.peaks,
         note: item.note,
       }),
@@ -118,7 +118,7 @@ export async function uploadTakeChunked(
     const finRes = await fetch(`/api/remote-ensemble/${item.projectId}/takes`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "finish", takeId }),
+      body: JSON.stringify({ action: "finish", takeId, countInMs: item.countInMs ?? 0 }),
     });
     const finJson = (await finRes.json().catch(() => ({}))) as { tempoMismatch?: boolean };
     if (!finRes.ok) return { ok: false, error: "finish_failed" };

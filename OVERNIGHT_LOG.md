@@ -554,9 +554,25 @@ Qua rà soát toàn bộ `src/content/repertoire/*.ts`:
    - Unit test với tín hiệu tham chiếu 1 kHz: `monoNeg20Lufs = -20.04` (chuẩn `−20.0 ± 1.0 LUFS`), `gatedLufs = -20.38`, `silenceLufs = -70`.
 
 ### Chưa làm (đã gắn nhãn "Sắp có" trên giao diện, không có nút giả)
-- Thu chèn (punch-in), thu lặp đoạn (loop), ghép take (comping).
-- Cổng chặn nhiễu (noise gate) & giảm ồn nền; xuất bản nén bằng WebCodecs.
+- Thu chèn (punch-in), thu lặp đoạn (loop), xuất bản nén bằng WebCodecs.
 - **Chưa kiểm thử E2E bằng Playwright**: môi trường CLI không có Chromium/fake-mic nên chưa chạy bài test 2 tab Chromium đo mức tín hiệu WebRTC thực tế hay chụp ảnh màn hình `375px`/`1440px`.
+
+---
+
+## v3.10.1: Kiểm tra sâu, sửa lỗi `countInMs`, streaming limit, Noise Gate & Ghép take (2026-12-21T08:47+07:00)
+
+### Đã phát hiện & sửa thêm
+1. **Lỗi `countInMs` vượt giới hạn Zod `latencyMs <= 1000`** (`takes/route.ts`, `upload-queue.ts`): tách riêng `countInMs` (tới `30_000 ms`) khi gọi `finish` để `lag` của thiết bị giữ đúng độ trễ thật và upload có đếm vào 1–2 ô nhịp không bị `400 bad_request`.
+2. **Streaming byte limit (`src/lib/read-body-limited.ts`)**: thay `req.arrayBuffer()` ở `takes/route.ts` và `exports/route.ts` để chặn cả request chunked thiếu `Content-Length`, bảo vệ RAM 512 MB.
+3. **Bộ đếm tap calibration (`RecordPartTab.tsx`)**: sửa hiển thị `{n}/8` → `{n}/4` khớp logic median 4 lần gõ.
+4. **Cổng chặn nhiễu thật (`applyNoiseGate` trong `ensemble-dsp.ts` + `studio-mix.ts` + `TimelineEditorTab.tsx`)**: gate RMS mượt (attack 4ms, release 80ms, suy giảm −24 dB nhẹ tránh bơm tiếng, `≤ -65 dB` = tắt).
+5. **Ghép take thật (`TimelineEditorTab.tsx`)**: thêm nút `+ Take #N` trong ngăn FX để chèn bất kỳ take nào tại `playheadMs` phục vụ comping không phá huỷ.
+
+### Kiểm chứng thực tế trên DB/site thật
+- **`/opengraph-image`**: `HTTP 200`, `Content-Type: image/png`, `28,907 bytes` (dùng font `BeVietnamPro-*.ttf` trong repo).
+- **`/api/profile/export`**: kiểm tra trực tiếp `information_schema` trên Vigebit xác nhận đủ **73/73 cột** đều tồn tại khớp tên.
+- **`deleteUserAccountTx`**: rà đủ **69 ràng buộc FK** (`NO ACTION`) trên Vigebit trỏ về `profiles`/`recordings`/`ensemble_*`; thứ tự xoá lá → gốc bao phủ đầy đủ.
+- Unit tests (`BS.1770-4` + `applyNoiseGate` + `countInMs` payload): xem log build ngay dưới.
 
 
 

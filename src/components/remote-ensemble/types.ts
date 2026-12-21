@@ -83,6 +83,7 @@ export type PartMixSettings = {
   eqHighDb: number;
   compPreset: "off" | "gentle" | "firm";
   reverbSend: number; // 0..1
+  gateThresholdDb?: number; // <= -65 means off, -60..-20 active
 };
 
 export type ProjectMix = {
@@ -105,6 +106,7 @@ export const DEFAULT_PART_MIX: PartMixSettings = {
   eqHighDb: 0,
   compPreset: "gentle",
   reverbSend: 0.2,
+  gateThresholdDb: -70,
 };
 
 export const DEFAULT_PROJECT_MIX: ProjectMix = {
