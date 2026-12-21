@@ -2,6 +2,7 @@ import { z } from "zod";
 import { json, readJson } from "@/lib/api";
 import { requireAdminApi, writeAdminAudit } from "@/lib/admin-auth";
 import { sql } from "@/lib/db";
+import { invalidateMailConfigCache } from "@/lib/mailer";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,9 @@ export async function PATCH(req: Request) {
   const [cur] = await db<{ id: string; kind: string; enabled: boolean; config: Record<string, unknown> }[]>`
     SELECT id, kind, enabled, config FROM service_providers WHERE id = ${parsed.data.id}`;
   if (!cur) return json({ error: "not_found" }, 404);
+  if (cur.kind === "email" && parsed.data.enabled === true) {
+    return json({ error: "use_email_wizard" }, 409);
+  }
 
   if (parsed.data.isDefault) {
     await db`UPDATE service_providers SET is_default = false WHERE kind = ${cur.kind}`;
@@ -41,6 +45,7 @@ export async function PATCH(req: Request) {
         updated_at = now()
     WHERE id = ${parsed.data.id}`;
 
+  if (cur.kind === "email") invalidateMailConfigCache();
   await writeAdminAudit(s.user.id, "service_updated", parsed.data.id, { kind: cur.kind, enabled: parsed.data.enabled ?? cur.enabled }, req);
   return json({ ok: true });
 }

@@ -362,6 +362,51 @@ Kết thúc đợt sửa: 2026-12-21T06:36+07:00
   - `npx next typegen && npx tsc --noEmit && npx next build` PASS (101 routes, exit code 0).
 - **Chưa kiểm tra được trong CLI**: chưa cài `@electric-sql/pglite` hay Playwright Chromium nên chưa chạy tự động test đa tài khoản trên PGlite (giáo viên bị thu hồi, học viên nâng quyền, file giả mạo qua form) và chưa chụp ảnh màn hình UI.
 
+---
+
+## v3.2.1: Nạp Resend API Key qua trang Admin (không dùng env — 2026-12-21T07:41 → 07:46+07:00)
+
+### Thay đổi quy tắc & bảo mật
+- Bỏ hoàn toàn việc đọc `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_REPLY_TO`, `RESEND_WEBHOOK_SECRET`, `MAIL_API_KEY`, `MAIL_PROVIDER` từ biến môi trường. `git grep` xác nhận **0** kết quả `process.env.(RESEND_|MAIL_)` trong `src/`.
+- Nguồn duy nhất: bảng `secrets` (mã hoá AES-256-GCM bằng biến môi trường duy nhất `APP_SECRETS_KEY`) và `service_providers.config`.
+- Không bao giờ trả key đầy đủ về trình duyệt; chỉ hiện `re_••••<last4>` và `whsec_••••<last4>`. Không ghi key vào log hay `admin_audit`.
+- Chỉ vai trò `owner` có phiên đăng nhập mới (< 15 phút) + kiểm tra CSRF mới được sửa; `admin` và `support` chỉ xem trạng thái; `finance` và người thường nhận `404`.
+
+### Đã triển khai
+- **CSDL (`database/migrations/0013_v32_email.sql`)**: idempotent, không `DROP`.
+  - Bảng `email_log` (chỉ lưu SHA-256 hash + hint che địa chỉ, không lưu email gốc), `email_suppressions`, `email_webhook_events` (dedupe theo `svix_id`).
+  - Cập nhật dòng email mặc định trong `service_providers` thành `Resend` / `secret_ref = 'resend_api_key'`.
+- **Helpers (`src/lib/secrets-db.ts`, `src/lib/mailer.ts`)**:
+  - `getSecret`, `setSecret`, `revokeSecret` xử lý êm khi thiếu/sai `APP_SECRETS_KEY` hoặc khi giải mã lỗi (`decrypt_failed`), không gây lỗi `500`.
+  - `getMailConfig()`: đọc từ `secrets` + `service_providers`, cache 60s, tự xóa cache qua `invalidateMailConfigCache()`. Trả `null` nếu thiếu key, domain chưa xác minh hoặc công tắc tắt.
+  - `sendMail()`: kiểm tra `email_suppressions`; thiếu cấu hình thì ghi `email_log.status = 'suppressed'`, `error_code = 'not_configured'` (dev dùng console log); lỗi **401/403** hoặc **422** từ Resend tự tắt gửi email, ghi `admin_audit` (`__system__`) và gửi cảnh báo push/in-app cho `owner`.
+  - `verifySvixSignature()`: HMAC-SHA256 + `timingSafeEqual` (chống sai lệch thời gian > 5 phút).
+- **API & Webhook**:
+  - `GET/POST /api/admin/services/email`: toàn bộ luồng 4 bước (lưu & probe chỉ đọc `GET /domains` để phân loại `full` vs `send_only`, xóa key cần gõ `"RESEND"`, lưu/kiểm tra/thêm/verify domain, người gửi, gửi thử CHỈ tới email của chính owner, bật công tắc chỉ khi cả 4 bước ✓, lưu/xóa webhook secret, gỡ danh sách chặn).
+  - `POST /api/webhooks/resend`: đọc `resend_webhook_secret` từ `secrets` (thiếu → `404`), xác thực Svix, dedupe, cập nhật `email_log` và tự thêm `bounce`/`complaint` vào `email_suppressions`.
+  - `PATCH /api/admin/services`: chặn bật email ngoài wizard 4 bước; `ALLOWED_SECRETS` bỏ `MAIL_API_KEY` cũ.
+- **Giao diện (`/admin/services/email`)**:
+  - `AdminEmailClient.tsx` + link trong `AdminNav.tsx` (`owner`, `admin`, `support`) và thẻ Email trên `/admin/services`.
+  - Thẻ cảnh báo khóa chủ kèm lệnh PowerShell tạo khóa & `vgit env set APP_SECRETS_KEY ...`.
+  - Trình hướng dẫn 4 bước có badge ✓/✗, bảng DNS có nút sao chép, URL webhook có nút sao chép, thống kê 7/30 ngày, tab Nhật ký gửi & Danh sách chặn.
+
+### Việc chủ dự án cần làm để bật gửi email thật
+1. Tạo và đặt biến môi trường `APP_SECRETS_KEY` (32 byte base64) trên Vigebit Dashboard rồi khởi động lại app.
+2. Đăng nhập quyền `owner`, mở **`/admin/services/email`**:
+   - Bước 1: dán API key Resend (`re_...`) → "Lưu và kiểm tra".
+   - Bước 2: nhập domain gửi thư (vd `mail.violit.app`), kiểm tra hoặc thêm vào Resend, cập nhật bản ghi DNS tại nhà cung cấp tên miền, rồi bấm xác minh (hoặc đánh dấu thủ công nếu dùng key chỉ gửi).
+   - Bước 3: lưu tên người gửi & địa chỉ `no-reply@...`.
+   - Bước 4: bấm "Gửi email thử" tới chính email owner, sau đó bật **"Bật gửi email"**.
+3. (Tuỳ chọn) Trên Resend Dashboard, thêm webhook URL `https://violin.vigebit.app/api/webhooks/resend` (4 sự kiện: `email.sent`, `email.delivered`, `email.bounced`, `email.complained`) và dán `whsec_...` vào trang admin.
+
+### Trung thực về kiểm tra
+- **Đã kiểm tra trong CLI**:
+  - `Select-String` xác nhận 0 chỗ đọc `process.env.(RESEND_|MAIL_)` trong `src/`.
+  - Unit test AES-256-GCM (round-trip, sai khóa chủ, sửa ciphertext), Svix HMAC-SHA256, masked key format đều PASS.
+  - Dry-run `0013_v32_email.sql` trong transaction `ROLLBACK` trên DB Vigebit thật PASS (`31 ms`).
+  - `npx next typegen && npx tsc --noEmit && npx next build` (xem kết quả ngay dưới).
+- **Chưa kiểm tra được trong CLI**: chưa cài `@electric-sql/pglite` hay Playwright Chromium nên chưa chạy test tích hợp với `fetch` Resend giả lập end-to-end trong DB và chưa chụp ảnh `qa/email-admin/` ở 1440/375px.
+
 
 
 

@@ -11,6 +11,7 @@ const ITEMS: { href: string; label: string; roles: AdminRole[] }[] = [
   { href: "/admin/reports", label: "Báo cáo & Lớp", roles: ["owner", "admin", "support"] },
   { href: "/admin/broadcasts", label: "Thông báo & Banner", roles: ["owner", "admin"] },
   { href: "/admin/services", label: "Dịch vụ", roles: ["owner", "admin"] },
+  { href: "/admin/services/email", label: "Email (Resend)", roles: ["owner", "admin", "support"] },
   { href: "/admin/flags", label: "Tính năng & Giới hạn", roles: ["owner", "admin"] },
   { href: "/admin/secrets", label: "API Key", roles: ["owner"] },
   { href: "/admin/plans", label: "Gói, Giá & Mã giảm", roles: ["owner", "admin", "finance"] },
@@ -36,7 +37,10 @@ export function AdminNav({ role, envLabel }: { role: AdminRole; envLabel: string
       </div>
       <nav className="thin-scroll flex gap-1 overflow-x-auto lg:flex-1 lg:flex-col lg:overflow-x-visible">
         {allowed.map((it) => {
-          const active = it.href === "/admin" ? path === "/admin" : path.startsWith(it.href);
+          const active =
+            it.href === "/admin" || it.href === "/admin/services"
+              ? path === it.href
+              : path.startsWith(it.href);
           return (
             <Link
               key={it.href}

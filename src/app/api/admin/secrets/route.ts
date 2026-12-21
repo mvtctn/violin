@@ -7,7 +7,7 @@ import { encryptSecret, getMasterKey } from "@/lib/secrets";
 
 export const dynamic = "force-dynamic";
 
-const ALLOWED_SECRETS = ["ANTHROPIC_API_KEY", "MAIL_API_KEY", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "PAYMENT_API_KEY"] as const;
+const ALLOWED_SECRETS = ["ANTHROPIC_API_KEY", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "PAYMENT_API_KEY"] as const;
 
 export async function GET(req: Request) {
   const s = await requireAdminApi(req, "secrets:manage", { write: false });

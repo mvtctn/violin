@@ -65,7 +65,7 @@ export async function POST(req: Request) {
 
   return json({
     ok: true,
-    mailerConfigured: isMailerConfigured(),
+    mailerConfigured: await isMailerConfigured(),
     sent: mailRes.sent,
     mode: mailRes.mode,
     hint: emailHint(gEmail),

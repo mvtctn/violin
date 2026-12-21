@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { adminFetch } from "@/lib/admin-client";
 
@@ -51,13 +52,22 @@ export default function AdminServicesPage() {
             <div className="text-xs text-muted">
               Secret ref: <span className="font-mono text-[#EED9A4]">{p.secret_ref ?? "—"}</span> · Sức khoẻ: {p.health_status}
             </div>
-            <button
-              type="button"
-              onClick={() => void toggle(p)}
-              className="rounded-full border border-white/20 px-4 py-1.5 text-xs font-semibold hover:bg-white/10"
-            >
-              {p.enabled ? "Tắt dịch vụ" : "Bật dịch vụ"}
-            </button>
+            {p.kind === "email" ? (
+              <Link
+                href="/admin/services/email"
+                className="inline-block rounded-full bg-[#CFA55B] px-4 py-1.5 text-xs font-bold text-[#171020]"
+              >
+                Thiết lập Email (Resend) →
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void toggle(p)}
+                className="rounded-full border border-white/20 px-4 py-1.5 text-xs font-semibold hover:bg-white/10"
+              >
+                {p.enabled ? "Tắt dịch vụ" : "Bật dịch vụ"}
+              </button>
+            )}
           </div>
         ))}
       </div>
