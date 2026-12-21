@@ -29,6 +29,8 @@ export type Profile = {
   handle: string | null;
   show_certificates: boolean;
   is_admin: boolean;
+  admin_role: "owner" | "admin" | "support" | "finance" | null;
+  suspended_at: string | null;
   guardian_status: "none" | "pending" | "granted" | "denied" | "revoked";
 };
 
@@ -52,7 +54,7 @@ export async function ensureProfile(userId: string, email: string | null, name: 
       daily_goal_min, total_minutes, show_on_leaderboard,
       role, onboarded, avatar_data, bio, city, skill_level, goals,
       instrument_size, practice_reminder, locale, timezone,
-      is_minor, public_profile, handle, show_certificates, is_admin, guardian_status`;
+      is_minor, public_profile, handle, show_certificates, is_admin, admin_role, suspended_at::text, guardian_status`;
   return rows[0];
 }
 

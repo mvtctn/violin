@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
  * Phiên đăng nhập VibeAuth: JWT HS256 riêng từng app (VIBEAUTH_JWT_SECRET / ISSUER / AUDIENCE do Vigebit cấp).
  * Token lưu trong cookie httpOnly; mỗi request đều xác thực lại. Danh tính duy nhất được tin là `sub`.
  */
-export type SessionUser = { id: string; email: string | null; name: string | null; expiresAt: number };
+export type SessionUser = { id: string; email: string | null; name: string | null; expiresAt: number; issuedAt: number };
 
 export const MAX_SESSION_SECONDS = 7 * 24 * 3600;
 
@@ -46,6 +46,7 @@ export async function verifyToken(token: string | undefined | null): Promise<Ses
       email: typeof payload.email === "string" ? payload.email : null,
       name: cleanName(payload.name),
       expiresAt: payload.exp!,
+      issuedAt: payload.iat!,
     };
   } catch (e) {
     if (e instanceof errors.JOSEError) return null;

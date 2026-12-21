@@ -1,20 +1,15 @@
 import { z } from "zod";
-import { guard, json, readJson } from "@/lib/api";
+import { json, readJson } from "@/lib/api";
+import { requireAdminApi, writeAdminAudit } from "@/lib/admin-auth";
 import { sql } from "@/lib/db";
 import { cleanText } from "@/lib/invite";
 import { sendPushToUsers } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
 
-async function requireAdmin(userId: string): Promise<boolean> {
-  const [row] = await sql()<{ is_admin: boolean }[]>`SELECT is_admin FROM profiles WHERE user_id = ${userId}`;
-  return !!row?.is_admin;
-}
-
 export async function GET(req: Request) {
-  const user = await guard(req, { write: false });
-  if (user instanceof Response) return user;
-  if (!(await requireAdmin(user.id))) return json({ error: "not_found" }, 404);
+  const s = await requireAdminApi(req, "teachers:review", { write: false });
+  if (s instanceof Response) return s;
 
   const items = await sql()`
     SELECT
@@ -32,7 +27,7 @@ export async function GET(req: Request) {
     SELECT a.id, a.action, a.target_id, a.meta, a.at::text,
       COALESCE(NULLIF(trim(p.display_name), ''), 'Admin') AS actor_name
     FROM admin_audit a
-    JOIN profiles p ON p.user_id = a.actor_id
+    LEFT JOIN profiles p ON p.user_id = a.actor_id
     ORDER BY a.at DESC LIMIT 50`;
 
   return json({ items, audit });
@@ -45,9 +40,8 @@ const decisionSchema = z.object({
 });
 
 export async function PATCH(req: Request) {
-  const user = await guard(req);
-  if (user instanceof Response) return user;
-  if (!(await requireAdmin(user.id))) return json({ error: "not_found" }, 404);
+  const s = await requireAdminApi(req, "teachers:review", { write: true });
+  if (s instanceof Response) return s;
 
   const parsed = decisionSchema.safeParse(await readJson(req));
   if (!parsed.success) return json({ error: "bad_request" }, 400);
@@ -66,17 +60,15 @@ export async function PATCH(req: Request) {
       UPDATE teacher_verifications
       SET status = ${decision},
           reviewed_at = now(),
-          reviewer_id = ${user.id},
+          reviewer_id = ${s.user.id},
           note_to_teacher = ${note ? cleanText(note, 400) : null}
       WHERE id = ${id}`;
     await tx`
       INSERT INTO teacher_profiles (user_id, verified, updated_at)
       VALUES (${reqRow.user_id}, ${verified}, now())
       ON CONFLICT (user_id) DO UPDATE SET verified = ${verified}, updated_at = now()`;
-    await tx`
-      INSERT INTO admin_audit (actor_id, action, target_id, meta)
-      VALUES (${user.id}, ${"teacher_verify_" + decision}, ${reqRow.user_id}, ${JSON.stringify({ requestId: id, note: note ?? null })}::jsonb)`;
   });
+  await writeAdminAudit(s.user.id, `teacher_verify_${decision}`, reqRow.user_id, { requestId: id, note: note ?? null }, req);
 
   void sendPushToUsers(
     [reqRow.user_id],

@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { api } from "@/lib/client";
+import { adminFetch } from "@/lib/admin-client";
 import { useLang } from "@/lib/i18n-client";
 
 type VerificationItem = {
@@ -27,11 +27,13 @@ export function AdminTeachersClient() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/admin/teachers", { cache: "no-store" });
-    if (!res.ok) return;
-    const d = await res.json();
-    setItems(d.items ?? []);
-    setAudit(d.audit ?? []);
+    try {
+      const d = await adminFetch<{ items: VerificationItem[]; audit: AuditRow[] }>("/api/admin/teachers");
+      setItems(d.items ?? []);
+      setAudit(d.audit ?? []);
+    } catch {
+      /* ignore */
+    }
   }, []);
 
   useEffect(() => {
@@ -41,7 +43,10 @@ export function AdminTeachersClient() {
   const decide = async (id: string, decision: "approved" | "rejected" | "revoked") => {
     setMsg(null);
     try {
-      await api("/api/admin/teachers", "PATCH", { id, decision, note: notes[id] ?? "" });
+      await adminFetch("/api/admin/teachers", {
+        method: "PATCH",
+        body: JSON.stringify({ id, decision, note: notes[id] ?? "" }),
+      });
       setMsg(en ? "Updated." : "Đã cập nhật.");
       await load();
     } catch {

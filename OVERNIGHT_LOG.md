@@ -267,6 +267,54 @@ Kết thúc đợt sửa: 2026-12-21T06:36+07:00
 - **Đã kiểm tra trong CLI**: `npx tsc --noEmit` & `npx next build` PASS sạch (exit code 0), Vigebit SQL preflight + deploy, kiểm tra HTTP live các endpoint `/`, `/admin/teachers`, `/api/admin/teachers`, `/consent/...`, `/guardian/...`, `/api/consent/...`, `/join/INVALID`.
 - **Chưa kiểm tra được trong CLI**: chưa cài `@electric-sql/pglite` hay Playwright Chromium trong môi trường CLI nên chưa chạy tự động test 6 tài khoản PGlite và chưa chụp ảnh `qa/v3/`.
 
+---
+
+## v3.1: Khu quản trị Admin đầy đủ (`/admin` — 2026-12-21T07:23 → 07:28+07:00)
+
+### Đã triển khai
+- **CSDL (`database/migrations/0011_v31_admin.sql`)**: idempotent, không `DROP`.
+  - Mở rộng `profiles` (`admin_role`: `owner | admin | support | finance`, `suspended_at`, `suspended_reason`, đồng bộ `is_admin = true` sang `owner` mà không tự cấp quyền cho ai mới).
+  - Bảng mới: `app_settings`, `service_providers`, `secrets` (AES-256-GCM), `plans`, `plan_price_history`, `coupons`, `content_reports`, `site_banners`, `broadcasts` (kèm dữ liệu seed `free`/`premium` và 4 provider mặc định).
+- **Bảo mật admin (`src/lib/admin-auth.ts`, `src/lib/auth.ts`, `src/lib/secrets.ts`, `src/lib/flags.ts`)**:
+  - `requireAdminPage` & `requireAdminApi`: trả **404** (giấu sự tồn tại) khi chưa đăng nhập hoặc không đủ quyền.
+  - Chống CSRF: mọi request ghi bắt buộc `Origin` cùng host + header `x-violit-admin: 1`.
+  - Phiên đăng nhập mới (`issuedAt` < 15 phút) bắt buộc cho thao tác nhạy cảm (`secrets`, đổi `admin_role`, `suspend`, `deleteUser`, đổi giá, `PREMIUM_ENFORCED`, gửi broadcast).
+  - `admin_audit`: chỉ thêm (append-only), tự che bí mật và hash IP.
+  - `src/lib/secrets.ts`: mã hoá AES-256-GCM với khóa chủ `APP_SECRETS_KEY` (32 byte base64). Đã pass 3 unit test: round-trip, sai khóa chủ bị từ chối, sửa ciphertext bị phát hiện qua tag.
+  - `src/lib/flags.ts`: cache 30s, rollout theo hash `user_id` & scope (`all | teachers | verified`), hỗ trợ chế độ bảo trì.
+- **API & Giao diện `/admin`**:
+  - Layout riêng `src/app/admin/layout.tsx` (`noindex`, `sw.js` `violit-v7` bỏ qua `/admin` và `/api/admin`, sidebar lọc theo quyền, nhãn `PRODUCTION`/`DEV`).
+  - 10 trang & API tương ứng: `/admin` (Tổng quan + phễu + biểu đồ 30 ngày + sức khoẻ bảng DB), `/admin/users` (che email, nút Hiện có ghi audit, khoá/mở, đổi role, chặn gỡ `owner` cuối cùng), `/admin/teachers`, `/admin/reports` (xử lý báo cáo + quản lý lớp), `/admin/broadcasts` (banner + push lô 200, loại trẻ em khỏi email), `/admin/services`, `/admin/flags` (`PREMIUM_ENFORCED` khóa khi chưa kết nối cổng thanh toán), `/admin/secrets` (chỉ `owner`, tạo cặp VAPID mới), `/admin/plans` (lịch sử đổi giá + mã giảm giá; `/pricing` đọc DB cache 60s), `/admin/audit` (CSV chỉ `owner`).
+  - API báo cáo người dùng: `POST /api/reports`.
+
+### Bảng phân quyền RBAC đã áp dụng trong `src/lib/admin-auth.ts`
+| Quyền | owner | admin | support | finance | user thường |
+|---|---|---|---|---|---|
+| `/admin` tổng quan & audit read | ✓ | ✓ | ✓ | ✓ | 404 |
+| Người dùng (đọc) | ✓ | ✓ | ✓ | 404 | 404 |
+| Người dùng (sửa/khoá/xoá) | ✓ | ✓ | 404 | 404 | 404 |
+| Duyệt giáo viên & xử lý báo cáo | ✓ | ✓ | ✓ | 404 | 404 |
+| Dịch vụ, cờ, banner, broadcast | ✓ | ✓ | 404 | 404 | 404 |
+| Gói, giá & mã giảm giá | ✓ | ✓ | 404 | ✓ | 404 |
+| API key (`secrets`), `admin_role`, CSV audit | ✓ | 404 | 404 | 404 | 404 |
+
+### Việc chủ dự án cần làm sau deploy v3.1
+1. **Tự gán quyền `owner` bằng SQL** trên công cụ CSDL Vigebit:
+   ```sql
+   UPDATE profiles SET admin_role = 'owner', is_admin = true WHERE user_id = '<user_id của chủ dự án>';
+   ```
+2. **Tạo & đặt khóa chủ `APP_SECRETS_KEY`** (32 byte base64) trên Vigebit:
+   ```bash
+   openssl rand -base64 32
+   ```
+3. **Nhập API key** (`ANTHROPIC_API_KEY`, `MAIL_API_KEY`, hoặc tạo cặp VAPID) qua `/admin/secrets`.
+4. **Cấu hình nhà cung cấp email** (`resend` hoặc `postmark`) và xác minh tên miền gửi thư.
+
+### Trung thực về kiểm tra
+- **Đã kiểm tra trong CLI**: 3 test AES-256-GCM PASS, `npx next typegen && npx tsc --noEmit && npx next build` PASS (97 routes, exit 0), kiểm tra HTTP live stealth `404` trên `/admin/*` và `/api/admin/*`.
+- **Chưa kiểm tra được trong CLI**: chưa cài `@electric-sql/pglite` hay Playwright Chromium nên chưa chạy tự động test đa vai trò trên PGlite và chưa chụp ảnh `qa/admin/`.
+
+
 
 
 
