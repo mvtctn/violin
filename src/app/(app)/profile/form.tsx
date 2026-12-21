@@ -74,8 +74,8 @@ export function ProfileForm({
   const [handle, setHandle] = useState(profile.handle || "");
   const [isMinor] = useState(!!profile.is_minor);
 
-  // Teacher
-  const [role, setRole] = useState<"student" | "teacher">(profile.role);
+  // Teacher (chỉ sửa được khi đã duyệt teacher_status === "approved")
+  const [teacherApproved, setTeacherApproved] = useState(profile.teacher_status === "approved");
   const [headline, setHeadline] = useState(teacherProfile?.headline || "");
   const [expYears, setExpYears] = useState<number>(teacherProfile?.experience_years ?? 0);
   const [teachingLevels, setTeachingLevels] = useState<string[]>(teacherProfile?.teaching_levels || []);
@@ -84,17 +84,13 @@ export function ProfileForm({
 
   // Delete confirm
   const [delText, setDelText] = useState("");
-  // Teacher verification request
-  const [vText, setVText] = useState("");
-  const [vUrl, setVUrl] = useState("");
-  const [vMsg, setVMsg] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const tabs: { id: TabId; label: string; show?: boolean }[] = [
     { id: "profile", label: t("pf.tabProfile") },
     { id: "classes", label: t("pf.tabClasses") },
-    { id: "teacher", label: t("pf.tabTeacher"), show: role === "teacher" },
+    { id: "teacher", label: t("pf.tabTeacher"), show: teacherApproved },
     { id: "settings", label: t("pf.tabSettings") },
     { id: "privacy", label: t("pf.tabPrivacy") },
     { id: "data", label: t("pf.tabData") },
@@ -119,7 +115,7 @@ export function ProfileForm({
         publicProfile: isMinor ? false : pubProf,
         showCertificates: showCerts,
         handle: handle.trim() || null,
-        ...(role === "teacher"
+        ...(teacherApproved
           ? {
               teacherProfile: {
                 headline: headline || null,
@@ -144,13 +140,13 @@ export function ProfileForm({
     }
   };
 
-  const switchRole = async (next: "student" | "teacher") => {
-    if (next === "student" && activeOwnedClasses > 0) {
+  const stopTeaching = async () => {
+    if (activeOwnedClasses > 0) {
       setMsg({ text: t("pf.switchBlocked"), ok: false });
       return;
     }
-    setRole(next);
-    await saveAll({ role: next });
+    setTeacherApproved(false);
+    await saveAll({ stopTeaching: true });
   };
 
   const leaveClass = async (classId: string) => {
@@ -207,7 +203,7 @@ export function ProfileForm({
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="font-display text-2xl font-bold text-[#F6EDDF]">{displayName || t("pr.title")}</h1>
               <span className="rounded-full bg-[#CFA55B]/20 px-2.5 py-0.5 text-[11px] font-semibold text-[#EED9A4]">
-                {role === "teacher" ? t("nav.roleTeacher") : t("nav.roleStudent")}
+                {teacherApproved ? t("nav.roleTeacher") : t("nav.roleStudent")}
               </span>
             </div>
             <p className="text-xs text-muted">{email}</p>
@@ -370,7 +366,7 @@ export function ProfileForm({
           </div>
         )}
 
-        {tab === "teacher" && role === "teacher" && (
+        {tab === "teacher" && teacherApproved && (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="rounded-full border border-white/15 bg-[#171020] px-3 py-1 text-xs text-muted">
@@ -424,35 +420,6 @@ export function ProfileForm({
             <button disabled={busy} onClick={() => void saveAll()} className="rounded-full bg-[#CFA55B] px-6 py-2 text-sm font-bold text-[#171020]">
               {t("pr.save")}
             </button>
-
-            {!teacherProfile?.verified && (
-              <div className="mt-6 space-y-3 rounded-2xl border border-[#CFA55B]/30 bg-[#171020] p-4">
-                <div className="text-sm font-semibold text-[#EED9A4]">Gửi hồ sơ xác minh giáo viên / Request verification</div>
-                <p className="text-xs text-muted">
-                  Giới thiệu kinh nghiệm, nơi dạy hoặc học và link minh chứng. Không tải lên CMND/CCCD hay giấy tờ tuỳ thân. (Mỗi lần gửi lại cách nhau 7 ngày.)
-                </p>
-                <textarea value={vText} onChange={(e) => setVText(e.target.value.slice(0, 1000))} rows={3} placeholder="Kinh nghiệm giảng dạy, trường nhạc, thành tích…" className="input bg-[#2A1B37] text-sm" />
-                <input value={vUrl} onChange={(e) => setVUrl(e.target.value.slice(0, 300))} placeholder="https://... (link trang trường, video biểu diễn, chứng chỉ)" className="input bg-[#2A1B37] text-sm" />
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setVMsg(null);
-                    try {
-                      await api("/api/teacher/verify", "POST", { evidenceText: vText, evidenceUrl: vUrl || undefined });
-                      setVMsg("Đã gửi hồ sơ xác minh! Chờ quản trị viên duyệt.");
-                      setVText("");
-                      setVUrl("");
-                    } catch {
-                      setVMsg("Cần tối thiểu 20 ký tự hoặc chưa đủ 7 ngày kể từ lần gửi trước.");
-                    }
-                  }}
-                  className="rounded-full border border-[#5FB3A1]/50 bg-[#5FB3A1]/15 px-4 py-1.5 text-xs font-semibold text-[#5FB3A1]"
-                >
-                  Gửi hồ sơ xác minh
-                </button>
-                {vMsg && <p className="text-xs text-[#EED9A4]">{vMsg}</p>}
-              </div>
-            )}
           </div>
         )}
 
@@ -481,17 +448,17 @@ export function ProfileForm({
             <div className="rounded-2xl border border-white/10 bg-[#171020] p-4">
               <div className="mb-2 text-sm font-semibold">{t("pf.roleSwitch")}</div>
               <div className="flex flex-wrap gap-2">
-                {role === "student" ? (
-                  <button type="button" onClick={() => void switchRole("teacher")} className="rounded-full bg-[#CFA55B] px-4 py-1.5 text-xs font-bold text-[#171020]">
+                {!teacherApproved ? (
+                  <Link href="/teach/apply" className="rounded-full bg-[#CFA55B] px-4 py-1.5 text-xs font-bold text-[#171020]">
                     {t("pf.switchTeacher")}
-                  </button>
+                  </Link>
                 ) : (
-                  <button type="button" onClick={() => void switchRole("student")} className="rounded-full border border-white/20 px-4 py-1.5 text-xs font-semibold text-cream">
+                  <button type="button" onClick={() => void stopTeaching()} className="rounded-full border border-white/20 px-4 py-1.5 text-xs font-semibold text-cream">
                     {t("pf.switchStudent")}
                   </button>
                 )}
               </div>
-              {role === "teacher" && activeOwnedClasses > 0 && (
+              {teacherApproved && activeOwnedClasses > 0 && (
                 <p className="mt-2 text-xs text-muted">{t("pf.switchBlocked")}</p>
               )}
             </div>

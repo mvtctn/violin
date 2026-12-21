@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
-import { checkRateLimit, logClassAudit, recordRateLimit } from "@/lib/class-auth";
+import { checkRateLimit, logClassAudit, recordRateLimit, requireApprovedTeacher } from "@/lib/class-auth";
 import { cleanText, COVER_COLORS, makeInviteCode } from "@/lib/invite";
 
 export const dynamic = "force-dynamic";
@@ -18,14 +18,11 @@ const createClassSchema = z.object({
 export async function POST(req: Request) {
   const user = await guard(req);
   if (user instanceof Response) return user;
+  const okTeacher = await requireApprovedTeacher(user.id);
+  if (okTeacher instanceof Response) return okTeacher;
   const db = sql();
 
-  const [prof] = await db<{ role: string }[]>`SELECT role FROM profiles WHERE user_id = ${user.id}`;
-  if (prof?.role !== "teacher") return json({ error: "forbidden" }, 403);
-
-  const [tp] = await db<{ verified: boolean }[]>`SELECT verified FROM teacher_profiles WHERE user_id = ${user.id}`;
-  const isVerified = !!tp?.verified;
-  const maxClasses = isVerified ? 20 : 3;
+  const maxClasses = 20;
 
   const [cntRow] = await db<{ cnt: number }[]>`
     SELECT count(*)::int AS cnt FROM classes WHERE teacher_id = ${user.id} AND archived_at IS NULL`;
@@ -42,7 +39,7 @@ export async function POST(req: Request) {
   const coCode = makeInviteCode(8);
   const color = COVER_COLORS.includes(d.coverColor as (typeof COVER_COLORS)[number]) ? d.coverColor! : COVER_COLORS[0];
 
-  const defaultMax = isVerified ? (d.maxStudents ?? 40) : Math.min(d.maxStudents ?? 15, 15);
+  const defaultMax = d.maxStudents ?? 40;
   const [cls] = await db<{ id: string; invite_code: string; co_teacher_code: string }[]>`
     INSERT INTO classes (name, description, level_id, cover_color, max_students, join_mode, invite_code, co_teacher_code, teacher_id)
     VALUES (

@@ -54,7 +54,8 @@ export function Nav({
   xp,
   streak,
   rank,
-  role = "student",
+  canTeach = false,
+  teacherStatus = "none",
   avatarData = null,
   pendingGrades = 0,
 }: {
@@ -62,7 +63,8 @@ export function Nav({
   xp: number;
   streak: number;
   rank: string;
-  role?: "student" | "teacher";
+  canTeach?: boolean;
+  teacherStatus?: string;
   avatarData?: string | null;
   pendingGrades?: number;
 }) {
@@ -82,7 +84,7 @@ export function Nav({
           <ViolitLockup variant="header" className="h-10 w-auto" />
         </Link>
         <nav className="flex flex-1 flex-col gap-4 overflow-y-auto pr-1">
-          {role === "teacher" && (
+          {canTeach && (
             <div className="space-y-0.5">
               <div className="px-3 pb-1 text-[10px] font-semibold tracking-widest text-[#CFA55B] uppercase">{t("nav.g.teach")}</div>
               <Link
@@ -118,6 +120,24 @@ export function Nav({
                   <span className="truncate">{t(it.key)}</span>
                 </Link>
               ))}
+              {g.labelKey === "nav.g.me" && !canTeach && (
+                <Link
+                  href="/teach/apply"
+                  className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium transition ${
+                    active("/teach") ? "bg-gold/15 text-gold ring-1 ring-gold/30" : "text-cream/75 hover:bg-white/5 hover:text-cream"
+                  }`}
+                >
+                  <span className="flex items-center gap-3 truncate">
+                    <Icon name="users" className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{lang === "en" ? "Apply to teach" : "Đăng ký giáo viên"}</span>
+                  </span>
+                  {teacherStatus === "pending" && (
+                    <span className="rounded-full bg-[#CFA55B]/25 px-1.5 py-0.5 text-[9px] font-bold text-[#EED9A4]">
+                      {lang === "en" ? "Pending" : "Chờ"}
+                    </span>
+                  )}
+                </Link>
+              )}
             </div>
           ))}
         </nav>
@@ -140,7 +160,7 @@ export function Nav({
             </div>
             <div className="flex items-center gap-1.5">
               <span className="rounded bg-[#CFA55B]/20 px-1.5 py-0.2 text-[9px] font-bold text-[#EED9A4]">
-                {role === "teacher" ? t("nav.roleTeacher") : t("nav.roleStudent")}
+                {canTeach ? t("nav.roleTeacher") : t("nav.roleStudent")}
               </span>
               <span className="truncate text-[11px] text-gold">{rank}</span>
             </div>

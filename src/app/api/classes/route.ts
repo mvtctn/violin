@@ -3,7 +3,7 @@ import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
 import { sendPushToUsers } from "@/lib/push";
 import { makeInviteCode } from "@/lib/invite";
-import { checkRateLimit, recordRateLimit } from "@/lib/class-auth";
+import { checkRateLimit, isApprovedTeacher, recordRateLimit, requireApprovedTeacher } from "@/lib/class-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -71,22 +71,18 @@ export async function POST(req: Request) {
         (SELECT count(*)::int FROM class_members m WHERE m.class_id = c.id AND m.role = 'student' AND m.status = 'active') AS active_count
       FROM classes c WHERE upper(c.invite_code) = ${d.inviteCode.toUpperCase()} AND c.archived_at IS NULL`;
     if (!cls) return json({ error: "not_found" }, 404);
+    if (!(await isApprovedTeacher(cls.teacher_id))) return json({ error: "class_unavailable" }, 403);
     const [existing] = await db<{ status: string }[]>`
       SELECT status FROM class_members WHERE class_id = ${cls.id} AND user_id = ${user.id}`;
     if (existing?.status === "removed") return json({ error: "removed_from_class" }, 403);
     if (cls.join_mode === "closed") return json({ error: "class_closed" }, 403);
-    // Check minor + teacher verification limits
+    // Học viên dưới 16 tuổi cần có đồng ý của phụ huynh
     const [studentProf] = await db<{ is_minor: boolean; guardian_status: string }[]>`
       SELECT is_minor, guardian_status FROM profiles WHERE user_id = ${user.id}`;
-    const [tp] = await db<{ verified: boolean }[]>`
-      SELECT verified FROM teacher_profiles WHERE user_id = ${cls.teacher_id}`;
-    const isVerified = !!tp?.verified;
-    if (studentProf?.is_minor) {
-      if (studentProf.guardian_status !== "granted") return json({ error: "guardian_consent_required" }, 403);
-      if (!isVerified) return json({ error: "teacher_unverified_for_minor" }, 403);
+    if (studentProf?.is_minor && studentProf.guardian_status !== "granted") {
+      return json({ error: "guardian_consent_required" }, 403);
     }
-    const maxAllowed = isVerified ? cls.max_students : Math.min(cls.max_students, 15);
-    if (cls.active_count >= maxAllowed) return json({ error: "class_full" }, 409);
+    if (cls.active_count >= cls.max_students) return json({ error: "class_full" }, 409);
     const status = cls.join_mode === "approval" ? "pending" : "active";
     await db`
       INSERT INTO class_members (class_id, user_id, role, member_role, status)
@@ -96,8 +92,10 @@ export async function POST(req: Request) {
   }
 
   if (d.action === "rotate") {
+    const okTeacher = await requireApprovedTeacher(user.id);
+    if (okTeacher instanceof Response) return okTeacher;
     if (!d.classId) return json({ error: "bad_request" }, 400);
-    const [cls] = await db<{ id: string }[]>`SELECT id FROM classes WHERE id = ${d.classId} AND teacher_id = ${user.id}`;
+    const [cls] = await db<{ id: string }[]>`SELECT id FROM classes WHERE id = ${d.classId} AND teacher_id = ${user.id} AND archived_at IS NULL`;
     if (!cls) return json({ error: "forbidden" }, 403);
     const code = makeCode();
     await db`UPDATE classes SET invite_code = ${code} WHERE id = ${cls.id}`;
@@ -105,8 +103,10 @@ export async function POST(req: Request) {
   }
 
   if (d.action === "assign") {
+    const okTeacher = await requireApprovedTeacher(user.id);
+    if (okTeacher instanceof Response) return okTeacher;
     if (!d.classId || !d.title) return json({ error: "bad_request" }, 400);
-    const [cls] = await db<{ id: string }[]>`SELECT id FROM classes WHERE id = ${d.classId} AND teacher_id = ${user.id}`;
+    const [cls] = await db<{ id: string }[]>`SELECT id FROM classes WHERE id = ${d.classId} AND teacher_id = ${user.id} AND archived_at IS NULL`;
     if (!cls) return json({ error: "forbidden" }, 403);
     const [row] = await db<{ id: string }[]>`
       INSERT INTO assignments (class_id, title, song_id, target_bpm, due_date)

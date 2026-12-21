@@ -1,5 +1,8 @@
 import "server-only";
 import { sql } from "./db";
+import { json } from "./api";
+
+export type TeacherStatus = "none" | "pending" | "approved" | "rejected" | "revoked" | "suspended";
 
 export type ClassAccess = {
   classId: string;
@@ -9,7 +12,32 @@ export type ClassAccess = {
   isOwner: boolean;
   isStaff: boolean;
   archivedAt: string | null;
+  readOnly: boolean;
 };
+
+/** Kiểm tra tài khoản có quyền dạy học hiện hành: teacher_status='approved' HOẶC đang trong hạn gia hạn 14 ngày của giáo viên cũ, VÀ không bị khoá. */
+export async function isApprovedTeacher(userId: string): Promise<boolean> {
+  const [p] = await sql()<{
+    teacher_status: TeacherStatus;
+    teacher_grace_until: string | null;
+    suspended_at: string | null;
+  }[]>`
+    SELECT teacher_status, teacher_grace_until::text, suspended_at::text
+    FROM profiles WHERE user_id = ${userId}`;
+  if (!p || p.suspended_at) return false;
+  if (p.teacher_status === "approved") return true;
+  if (p.teacher_status === "pending" && p.teacher_grace_until && Date.parse(p.teacher_grace_until) > Date.now()) {
+    return true;
+  }
+  return false;
+}
+
+/** Guard bắt buộc cho mọi API dạy học (/api/teach/*, tạo lớp, chấm bài, đồng giảng dạy…). */
+export async function requireApprovedTeacher(userId: string): Promise<true | Response> {
+  const ok = await isApprovedTeacher(userId);
+  if (!ok) return json({ error: "teacher_not_approved" }, 403);
+  return true;
+}
 
 /** Kiểm tra quyền truy cập lớp ở phía server. Không bao giờ tin client. */
 export async function getClassAccess(classId: string, userId: string): Promise<ClassAccess | null> {
@@ -21,35 +49,63 @@ export async function getClassAccess(classId: string, userId: string): Promise<C
     role: string | null;
     member_role: string | null;
     status: string | null;
+    owner_status: TeacherStatus;
+    owner_grace: string | null;
+    owner_suspended: string | null;
   }[]>`
     SELECT
       c.id, c.teacher_id, c.archived_at::text,
-      cm.role, cm.member_role, cm.status
+      cm.role, cm.member_role, cm.status,
+      op.teacher_status AS owner_status,
+      op.teacher_grace_until::text AS owner_grace,
+      op.suspended_at::text AS owner_suspended
     FROM classes c
+    JOIN profiles op ON op.user_id = c.teacher_id
     LEFT JOIN class_members cm ON cm.class_id = c.id AND cm.user_id = ${userId}
     WHERE c.id = ${classId}`;
 
   if (!row) return null;
   const isOwner = row.teacher_id === userId;
-  const effectiveRole: "teacher" | "co_teacher" | "student" = isOwner
+  const ownerActive =
+    !row.owner_suspended &&
+    (row.owner_status === "approved" ||
+      (row.owner_status === "pending" && !!row.owner_grace && Date.parse(row.owner_grace) > Date.now()));
+  const readOnly = !!row.archived_at || !ownerActive;
+
+  const callerCanTeach = await isApprovedTeacher(userId);
+  const rawRole: "teacher" | "co_teacher" | "student" = isOwner
     ? "teacher"
     : row.member_role === "co_teacher"
       ? "co_teacher"
       : row.role === "teacher"
         ? "teacher"
         : "student";
+
   const status = isOwner ? "active" : (row.status ?? "none");
   if (!isOwner && status !== "active") return null;
 
+  // Bị thu hồi hoặc tạm khoá → mất quyền giáo viên ngay ở request kế tiếp
+  const isStaff = callerCanTeach && (isOwner || rawRole === "teacher" || rawRole === "co_teacher");
   return {
     classId: row.id,
     teacherId: row.teacher_id,
-    memberRole: effectiveRole,
+    memberRole: isStaff ? rawRole : "student",
     status,
     isOwner,
-    isStaff: isOwner || effectiveRole === "teacher" || effectiveRole === "co_teacher",
+    isStaff,
     archivedAt: row.archived_at,
+    readOnly,
   };
+}
+
+/** Kiểm tra magic bytes thật ở server (từ chối file đổi đuôi .exe -> .pdf). */
+export function detectEvidenceMime(buf: Buffer): "application/pdf" | "image/jpeg" | "image/png" | "image/webp" | null {
+  if (buf.length < 12) return null;
+  if (buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46) return "application/pdf"; // %PDF
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "image/jpeg";
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47 && buf[4] === 0x0d && buf[5] === 0x0a && buf[6] === 0x1a && buf[7] === 0x0a) return "image/png";
+  if (buf.subarray(0, 4).toString("ascii") === "RIFF" && buf.subarray(8, 12).toString("ascii") === "WEBP") return "image/webp";
+  return null;
 }
 
 export async function logClassAudit(
@@ -64,7 +120,7 @@ export async function logClassAudit(
       INSERT INTO class_audit (class_id, actor_id, action, target_id, meta)
       VALUES (${classId}, ${actorId}, ${action}, ${targetId ?? null}, ${meta ? JSON.stringify(meta) : null}::jsonb)`;
   } catch {
-    /* audit failure should not break primary flow */
+    /* ignore */
   }
 }
 

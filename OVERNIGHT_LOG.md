@@ -314,6 +314,54 @@ Kết thúc đợt sửa: 2026-12-21T06:36+07:00
 - **Đã kiểm tra trong CLI**: 3 test AES-256-GCM PASS, `npx next typegen && npx tsc --noEmit && npx next build` PASS (97 routes, exit 0), kiểm tra HTTP live stealth `404` trên `/admin/*` và `/api/admin/*`.
 - **Chưa kiểm tra được trong CLI**: chưa cài `@electric-sql/pglite` hay Playwright Chromium nên chưa chạy tự động test đa vai trò trên PGlite và chưa chụp ảnh `qa/admin/`.
 
+---
+
+## v3.0.1: Quy trình nộp đơn & duyệt giáo viên (2026-12-21T07:29 → 07:34+07:00)
+
+### Thay đổi mô hình quyền giáo viên
+- Mọi tài khoản mới bắt đầu là **Học viên** (`teacher_status = 'none'`).
+- Bỏ hẳn việc tự chọn `role = 'teacher'` (v2.9) và bỏ hẳn bậc **"giáo viên chưa xác minh" (3 lớp / 15 học viên)** (v3.0 Phần B).
+- Chỉ khi Admin duyệt (`teacher_status = 'approved'`) mới mở khu `/teach`, tạo lớp, chấm bài, đồng giảng dạy, hoặc nghe audio/bình luận dưới tư cách giáo viên.
+
+### Đã triển khai
+- **CSDL (`database/migrations/0012_teacher_applications.sql`)**: idempotent, không `DROP`.
+  - Thêm `profiles.teacher_status` (`none | pending | approved | rejected | revoked | suspended`) và `profiles.teacher_grace_until`.
+  - Bảng `teacher_applications` (unique partial index tối đa 1 đơn mở `draft | submitted | needs_info` mỗi người).
+  - Bảng `teacher_application_files` (≤ 2 MB/file, tối đa 3 file/đơn, loại `certificate | degree | workplace | other`).
+  - Di trú dữ liệu an toàn: chép `teacher_verifications` cũ sang `teacher_applications`; giáo viên cũ có ≥ 1 học viên active được chuyển sang `pending` + **gia hạn 14 ngày** (`teacher_grace_until`); giáo viên cũ không có học viên hạ về `student`/`none`.
+- **Guards phía server (`src/lib/class-auth.ts`)**:
+  - Thêm `isApprovedTeacher(userId)` (chấp nhận `approved` hoặc `pending` trong hạn gia hạn 14 ngày, và không bị khoá) và `requireApprovedTeacher(userId)` (`403 { error: "teacher_not_approved" }`).
+  - Cập nhật `getClassAccess` thêm cờ `readOnly` (khi lớp lưu trữ hoặc chủ lớp bị thu hồi/tạm khoá) và tước quyền staff ngay khi bị thu hồi/khoá.
+  - Thêm `detectEvidenceMime(buf)` kiểm tra **magic bytes** thật ở server (`%PDF`, JPEG, PNG, WebP).
+- **Khoá toàn bộ endpoint cũ & mới**:
+  - `PATCH /api/profile`: bỏ tự nâng quyền `role: "teacher"`; chỉ còn `stopTeaching` (hạ về `student`/`none` khi không còn lớp hoạt động và đặt `co_teacher` về `left`); chỉ cho sửa `teacherProfile` khi `teacher_status === 'approved'`.
+  - `/api/teach/overview`, `/api/teach/classes`, `/api/teach/classes/[classId]`, `/api/teach/classes/[classId]/csv`: bắt buộc `requireApprovedTeacher`; bỏ giới hạn 3 lớp / 15 học viên; chặn thao tác ghi khi `readOnly` (trừ `archive`/`restore`).
+  - `/api/classes/join` & `/api/classes`: kiểm tra chủ lớp `isApprovedTeacher`; nhánh `asCoTeacher` bắt buộc `requireApprovedTeacher` (không tự nâng học viên thành giáo viên).
+  - `/api/classes/submissions` & `audio` & `comments`: chặn nộp mới vào lớp `readOnly`, chặn giáo viên bị thu hồi nghe/bình luận.
+  - `POST /api/teacher/verify`: trả `410 Gone` (`deprecated_use_teach_apply`).
+  - `src/lib/delete-account.ts`: xóa `teacher_application_files`, `teacher_applications` và ẩn danh `reviewer_id = '__deleted_user__'`.
+- **Đơn đăng ký giáo viên & trải nghiệm người nộp**:
+  - Quy tắc ứng xử bản nháp VI/EN: `src/content/legal/teacher-code.ts` (`TEACHER_CODE_VERSION = "2026-12-v1"`).
+  - API: `GET/POST /api/teach/apply` (`saveDraft`, `submit`, `withdraw`, Zod client+server, kiểm tra `onboarded`, `!is_minor`, không bị khoá, cooldown 7 ngày sau từ chối, tối đa 3 lần nộp/30 ngày, bắt buộc ≥ 1 link video hoặc ≥ 1 file minh chứng, báo push cho admin) & `POST/DELETE /api/teach/apply/files` (kiểm tra magic bytes).
+  - Giao diện 6 bước `TeacherApplyWizard.tsx` (`/teach/apply`, tự lưu nháp, cảnh báo **"KHÔNG tải lên CMND/CCCD"**).
+  - `/teach` (`TeachDashboardClient.tsx`): hiện màn hình trạng thái (`none`, `draft`, `submitted` kèm nút rút đơn, `needs_info`, `rejected`, `revoked`/`suspended`) khi chưa duyệt; hiện banner gia hạn 14 ngày nếu trong grace period.
+  - `WelcomeWizard.tsx`: đổi nhãn sang **"Tôi muốn dạy trên Violit"**, chuyển tới `/teach/apply` sau onboarding.
+  - `Nav.tsx` + `(app)/layout.tsx` + `profile/form.tsx`: chỉ hiện nhóm **"Dạy học"** khi `canTeach`; chưa duyệt thì hiện mục **"Đăng ký giáo viên"** kèm badge chờ duyệt dưới nhóm **"Tôi"**.
+- **Trang Admin duyệt (`/admin/teachers`)**:
+  - Route phục vụ file minh chứng riêng tư `GET /api/admin/teachers/files/[fileId]` (kiểm tra `requireAdminApi("teachers:review")` → stealth `404`, header `Content-Disposition: inline`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`).
+  - Nâng cấp `GET/PATCH /api/admin/teachers` và `AdminTeachersClient.tsx`: lọc theo trạng thái, thống kê chờ duyệt / quá hạn `> 3 ngày`, xem file minh chứng inline, checklist nội bộ `admin_notes`, quyết định `approved | needs_info | rejected | revoked | suspended`, ghi `admin_audit`, gửi push notification.
+
+### Việc chủ dự án cần làm sau deploy v3.0.1
+1. Sau khi tự gán `admin_role = 'owner'` trên DB Vigebit, mở `/admin/teachers` để tự duyệt đơn giáo viên (nếu chủ dự án muốn dạy học).
+2. Nhờ luật sư rà soát bản nháp `src/content/legal/teacher-code.ts` và `src/content/legal/parental-consent.ts`.
+
+### Trung thực về kiểm tra
+- **Đã kiểm tra trong CLI**:
+  - Unit test `detectEvidenceMime`: fake `.exe` đổi đuôi `.pdf` → `null`; `%PDF`/PNG/JPEG/WebP thật → nhận đúng MIME.
+  - `git grep` xác nhận không còn gọi `/api/teacher/verify`, `teacher_unverified_for_minor` hay `role: "teacher"` tự gán trong `src/`.
+  - `npx next typegen && npx tsc --noEmit && npx next build` PASS (101 routes, exit code 0).
+- **Chưa kiểm tra được trong CLI**: chưa cài `@electric-sql/pglite` hay Playwright Chromium nên chưa chạy tự động test đa tài khoản trên PGlite (giáo viên bị thu hồi, học viên nâng quyền, file giả mạo qua form) và chưa chụp ảnh màn hình UI.
+
 
 
 

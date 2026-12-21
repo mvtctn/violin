@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { guard, json } from "@/lib/api";
 import { sql } from "@/lib/db";
+import { requireApprovedTeacher } from "@/lib/class-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -70,6 +71,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ classId:
 export async function DELETE(req: Request, { params }: { params: Promise<{ classId: string }> }) {
   const user = await guard(req);
   if (user instanceof Response) return user;
+  const okTeacher = await requireApprovedTeacher(user.id);
+  if (okTeacher instanceof Response) return okTeacher;
   const { classId } = await params;
   if (!z.string().uuid().safeParse(classId).success) return json({ error: "bad_request" }, 400);
 

@@ -14,8 +14,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const p = await ensureProfile(user.id, user.email, user.name);
   const streakAlive = p.last_practice_date && (Date.parse(vnToday()) - Date.parse(p.last_practice_date)) / 86400000 <= 1;
 
+  const inGrace =
+    p.teacher_status === "pending" &&
+    !!p.teacher_grace_until &&
+    Date.parse(p.teacher_grace_until) > Date.now();
+  const canTeach = !p.suspended_at && (p.teacher_status === "approved" || inGrace);
+
   let pendingGrades = 0;
-  if (p.role === "teacher") {
+  if (canTeach) {
     const rows = await sql()<{ cnt: number }[]>`
       SELECT count(*)::int AS cnt
       FROM submissions s
@@ -37,7 +43,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         xp={p.xp}
         streak={streakAlive ? p.streak : 0}
         rank={rankForLang(p.xp, lang).title}
-        role={p.role}
+        canTeach={canTeach}
+        teacherStatus={p.teacher_status}
         avatarData={p.avatar_data}
         pendingGrades={pendingGrades}
       />

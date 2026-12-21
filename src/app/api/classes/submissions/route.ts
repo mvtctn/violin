@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
+import { isApprovedTeacher, requireApprovedTeacher } from "@/lib/class-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -30,8 +31,8 @@ export async function POST(req: Request) {
   }
 
   // Kiểm tra học viên đang active trong lớp, lớp chưa lưu trữ, đúng đối tượng được giao
-  const [assign] = await db<{ id: string; class_id: string; max_attempts: number }[]>`
-    SELECT a.id, a.class_id, a.max_attempts
+  const [assign] = await db<{ id: string; class_id: string; teacher_id: string; max_attempts: number }[]>`
+    SELECT a.id, a.class_id, c.teacher_id, a.max_attempts
     FROM assignments a
     JOIN classes c ON c.id = a.class_id
     JOIN class_members cm ON cm.class_id = a.class_id AND cm.user_id = ${user.id} AND cm.status = 'active'
@@ -39,6 +40,7 @@ export async function POST(req: Request) {
       AND c.archived_at IS NULL
       AND (a.target_user_ids IS NULL OR ${user.id} = ANY(a.target_user_ids))`;
   if (!assign) return json({ error: "forbidden" }, 403);
+  if (!(await isApprovedTeacher(assign.teacher_id))) return json({ error: "class_readonly" }, 403);
 
   // Kiểm tra bản ghi âm thuộc về người nộp
   const [rec] = await db<{ id: string }[]>`SELECT id FROM recordings WHERE id = ${recordingId} AND user_id = ${user.id}`;
@@ -74,6 +76,8 @@ export async function POST(req: Request) {
 export async function PATCH(req: Request) {
   const user = await guard(req);
   if (user instanceof Response) return user;
+  const okTeacher = await requireApprovedTeacher(user.id);
+  if (okTeacher instanceof Response) return okTeacher;
   const parsed = gradeSchema.safeParse(await readJson(req));
   if (!parsed.success) return json({ error: "bad_request" }, 400);
   const { submissionId, grade } = parsed.data;
@@ -84,7 +88,7 @@ export async function PATCH(req: Request) {
     FROM submissions s
     JOIN assignments a ON a.id = s.assignment_id
     JOIN classes c ON c.id = a.class_id
-    WHERE s.id = ${submissionId} AND c.teacher_id = ${user.id}`;
+    WHERE s.id = ${submissionId} AND c.teacher_id = ${user.id} AND c.archived_at IS NULL`;
   if (!sub) return json({ error: "forbidden" }, 403);
 
   await db`UPDATE submissions SET grade = ${grade} WHERE id = ${submissionId}`;

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
 import { sendPushToUsers } from "@/lib/push";
+import { isApprovedTeacher } from "@/lib/class-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,10 @@ async function checkAccess(submissionId: string, userId: string) {
     JOIN classes c ON c.id = a.class_id
     WHERE s.id = ${submissionId}`;
   if (!sub) return null;
-  if (sub.student_id !== userId && sub.teacher_id !== userId) return "forbidden" as const;
+  if (sub.student_id !== userId) {
+    if (sub.teacher_id !== userId) return "forbidden" as const;
+    if (!(await isApprovedTeacher(userId))) return "forbidden" as const;
+  }
   return sub;
 }
 

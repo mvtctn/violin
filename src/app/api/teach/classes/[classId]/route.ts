@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
-import { getClassAccess, logClassAudit } from "@/lib/class-auth";
+import { getClassAccess, isApprovedTeacher, logClassAudit, requireApprovedTeacher } from "@/lib/class-auth";
 import { cleanText, COVER_COLORS, makeInviteCode } from "@/lib/invite";
 import { sendPushToUsers } from "@/lib/push";
 
@@ -13,9 +13,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ classId:
   const { classId } = await params;
   if (!z.string().uuid().safeParse(classId).success) return json({ error: "bad_request" }, 400);
 
+  const okTeacher = await requireApprovedTeacher(user.id);
+  if (okTeacher instanceof Response) return okTeacher;
   const db = sql();
-  const [profRole] = await db<{ role: string }[]>`SELECT role FROM profiles WHERE user_id = ${user.id}`;
-  if (profRole?.role !== "teacher") return json({ error: "forbidden" }, 403);
 
   const access = await getClassAccess(classId, user.id);
   if (!access || !access.isStaff) return json({ error: "forbidden" }, 403);
@@ -97,6 +97,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ classId:
       ...cls,
       co_teacher_code: access.isOwner ? cls.co_teacher_code : null,
       isOwner: access.isOwner,
+      readOnly: access.readOnly,
     },
     members,
     assignments,
@@ -176,9 +177,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ classI
   const { classId } = await params;
   if (!z.string().uuid().safeParse(classId).success) return json({ error: "bad_request" }, 400);
 
+  const okTeacher = await requireApprovedTeacher(user.id);
+  if (okTeacher instanceof Response) return okTeacher;
   const db = sql();
-  const [profRole] = await db<{ role: string }[]>`SELECT role FROM profiles WHERE user_id = ${user.id}`;
-  if (profRole?.role !== "teacher") return json({ error: "forbidden" }, 403);
 
   const access = await getClassAccess(classId, user.id);
   if (!access || !access.isStaff) return json({ error: "forbidden" }, 403);
@@ -186,6 +187,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ classI
   const parsed = patchSchema.safeParse(await readJson(req));
   if (!parsed.success) return json({ error: "bad_request" }, 400);
   const d = parsed.data;
+  if (access.readOnly && d.action !== "archive" && d.action !== "restore") {
+    return json({ error: "class_readonly" }, 403);
+  }
 
   if (d.action === "settings") {
     const upd: Record<string, unknown> = {};
@@ -240,8 +244,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ classI
 
   if (d.action === "transfer") {
     if (!access.isOwner) return json({ error: "forbidden" }, 403);
-    const [target] = await db<{ role: string }[]>`SELECT role FROM profiles WHERE user_id = ${d.newOwnerId}`;
-    if (!target || target.role !== "teacher") return json({ error: "invalid_target" }, 400);
+    if (!(await isApprovedTeacher(d.newOwnerId))) return json({ error: "invalid_target" }, 400);
     await db.begin(async (tx) => {
       await tx`UPDATE classes SET teacher_id = ${d.newOwnerId} WHERE id = ${classId}`;
       await tx`
@@ -258,15 +261,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ classI
     const [mem] = await db<{ status: string }[]>`
       SELECT status FROM class_members WHERE class_id = ${classId} AND user_id = ${d.userId}`;
     if (!mem || mem.status !== "pending") return json({ error: "not_found" }, 404);
-    const [cls] = await db<{ max_students: number; teacher_id: string }[]>`SELECT max_students, teacher_id FROM classes WHERE id = ${classId}`;
-    const [tp] = await db<{ verified: boolean }[]>`SELECT verified FROM teacher_profiles WHERE user_id = ${cls.teacher_id}`;
-    const isVerified = !!tp?.verified;
-    const [stProf] = await db<{ is_minor: boolean }[]>`SELECT is_minor FROM profiles WHERE user_id = ${d.userId}`;
-    if (stProf?.is_minor && !isVerified) return json({ error: "teacher_unverified_for_minor" }, 403);
+    const [cls] = await db<{ max_students: number }[]>`SELECT max_students FROM classes WHERE id = ${classId}`;
     const [cnt] = await db<{ cnt: number }[]>`
       SELECT count(*)::int AS cnt FROM class_members WHERE class_id = ${classId} AND role = 'student' AND status = 'active'`;
-    const maxAllowed = isVerified ? cls.max_students : Math.min(cls.max_students, 15);
-    if ((cnt?.cnt ?? 0) >= maxAllowed) return json({ error: "class_full" }, 409);
+    if ((cnt?.cnt ?? 0) >= cls.max_students) return json({ error: "class_full" }, 409);
     await db`UPDATE class_members SET status = 'active' WHERE class_id = ${classId} AND user_id = ${d.userId} AND status = 'pending'`;
     await logClassAudit(classId, user.id, "member_approved", d.userId);
     return json({ ok: true });

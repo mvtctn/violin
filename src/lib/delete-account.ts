@@ -59,6 +59,9 @@ export async function deleteUserAccountTx(userId: string) {
     await tx`DELETE FROM entitlements WHERE user_id = ${userId}`;
     await tx`DELETE FROM action_rate_limits WHERE user_id = ${userId}`;
     await tx`DELETE FROM teacher_profiles WHERE user_id = ${userId}`;
+    await tx`DELETE FROM teacher_application_files WHERE application_id IN (SELECT id FROM teacher_applications WHERE user_id = ${userId})`;
+    await tx`UPDATE teacher_applications SET reviewer_id = '__deleted_user__' WHERE reviewer_id = ${userId}`;
+    await tx`DELETE FROM teacher_applications WHERE user_id = ${userId}`;
     await tx`DELETE FROM teacher_verifications WHERE user_id = ${userId}`;
     await tx`UPDATE teacher_verifications SET reviewer_id = '__deleted_user__' WHERE reviewer_id = ${userId}`;
     await tx`DELETE FROM admin_audit WHERE actor_id = ${userId}`;

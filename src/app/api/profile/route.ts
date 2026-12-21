@@ -20,7 +20,7 @@ const patchSchema = z.object({
   publicProfile: z.boolean().optional(),
   showCertificates: z.boolean().optional(),
   isMinor: z.boolean().optional(),
-  role: z.enum(["student", "teacher"]).optional(),
+  stopTeaching: z.boolean().optional(),
   onboarded: z.boolean().optional(),
   avatarData: z.string().nullable().optional(),
   bio: z.string().max(280).nullable().optional(),
@@ -44,7 +44,7 @@ export async function GET(req: Request) {
       user_id, display_name, xp, streak, best_streak,
       to_char(last_practice_date, 'YYYY-MM-DD') AS last_practice_date,
       daily_goal_min, total_minutes, show_on_leaderboard,
-      role, onboarded, avatar_data, bio, city, skill_level, goals,
+      role, teacher_status, teacher_grace_until::text, onboarded, avatar_data, bio, city, skill_level, goals,
       instrument_size, practice_reminder, locale, timezone,
       is_minor, public_profile, handle, show_certificates
     FROM profiles WHERE user_id = ${user.id}`;
@@ -74,24 +74,30 @@ export async function PATCH(req: Request) {
 
   const [cur] = await db<{
     role: string;
+    teacher_status: string;
     is_minor: boolean;
     show_on_leaderboard: boolean;
     public_profile: boolean;
-  }[]>`SELECT role, is_minor, show_on_leaderboard, public_profile FROM profiles WHERE user_id = ${user.id}`;
+  }[]>`SELECT role, teacher_status, is_minor, show_on_leaderboard, public_profile FROM profiles WHERE user_id = ${user.id}`;
   if (!cur) return json({ error: "not_found" }, 404);
 
-  // Giáo viên đang có lớp hoạt động không thể tự hạ xuống học viên trước khi lưu trữ / chuyển giao
-  if (d.role === "student" && cur.role === "teacher") {
+  // Không cho phép tự nâng quyền lên giáo viên. Chỉ cho phép ngừng dạy (stopTeaching) khi không còn lớp hoạt động.
+  let nextRole: string | undefined = undefined;
+  let nextTeacherStatus: string | undefined = undefined;
+  let clearGrace = false;
+  if (d.stopTeaching && (cur.role === "teacher" || cur.teacher_status === "approved")) {
     const [active] = await db<{ cnt: number }[]>`
       SELECT count(*)::int AS cnt FROM classes WHERE teacher_id = ${user.id} AND archived_at IS NULL`;
     if ((active?.cnt ?? 0) > 0) {
       return json({ error: "teacher_has_active_classes" }, 409);
     }
-    // Chuyển mọi vai trò đồng giảng dạy về left khi hạ xuống học viên
     await db`
       UPDATE class_members
       SET status = 'left'
       WHERE user_id = ${user.id} AND member_role = 'co_teacher' AND status = 'active'`;
+    nextRole = "student";
+    nextTeacherStatus = "none";
+    clearGrace = true;
   }
 
   let nextHandle: string | null | undefined = undefined;
@@ -121,7 +127,9 @@ export async function PATCH(req: Request) {
   if (d.displayName !== undefined) updates.display_name = cleanText(d.displayName, 60);
   if (d.dailyGoal !== undefined) updates.daily_goal_min = d.dailyGoal;
   if (d.showCertificates !== undefined) updates.show_certificates = d.showCertificates;
-  if (d.role !== undefined) updates.role = d.role;
+  if (nextRole !== undefined) updates.role = nextRole;
+  if (nextTeacherStatus !== undefined) updates.teacher_status = nextTeacherStatus;
+  if (clearGrace) updates.teacher_grace_until = null;
   if (d.onboarded !== undefined) updates.onboarded = d.onboarded;
   if (d.avatarData !== undefined) updates.avatar_data = d.avatarData;
   if (d.bio !== undefined) updates.bio = d.bio ? cleanText(d.bio, 280) : null;
@@ -136,7 +144,7 @@ export async function PATCH(req: Request) {
 
   await db`UPDATE profiles SET ${db(updates)} WHERE user_id = ${user.id}`;
 
-  if (d.teacherProfile) {
+  if (d.teacherProfile && cur.teacher_status === "approved") {
     const tp = d.teacherProfile;
     const headline = tp.headline ? cleanText(tp.headline, 120) : null;
     const exp = tp.experienceYears ?? null;

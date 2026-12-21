@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/client";
-import { useT } from "@/lib/i18n-client";
+import { useLang, useT } from "@/lib/i18n-client";
 import { COVER_COLORS } from "@/lib/invite";
 
 type ClassSummary = {
@@ -35,8 +35,19 @@ type OverviewResp = {
   classes: ClassSummary[];
 };
 
-export function TeachDashboardClient({ role }: { role: "student" | "teacher" }) {
+export function TeachDashboardClient({
+  canTeach,
+  teacherStatus,
+  teacherGraceUntil,
+  latestApp,
+}: {
+  canTeach: boolean;
+  teacherStatus: string;
+  teacherGraceUntil: string | null;
+  latestApp: { status: string; submitted_at: string | null; decision_reason: string | null } | null;
+}) {
   const t = useT();
+  const en = useLang() === "en";
   const router = useRouter();
   const [data, setData] = useState<OverviewResp | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -48,7 +59,7 @@ export function TeachDashboardClient({ role }: { role: "student" | "teacher" }) 
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    if (role !== "teacher") return;
+    if (!canTeach) return;
     try {
       const res = await fetch("/api/teach/overview", { cache: "no-store" });
       if (!res.ok) throw new Error(String(res.status));
@@ -56,27 +67,54 @@ export function TeachDashboardClient({ role }: { role: "student" | "teacher" }) 
     } catch {
       setErr(t("c.errGeneric"));
     }
-  }, [role, t]);
+  }, [canTeach, t]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  if (role !== "teacher") {
+  if (!canTeach) {
+    const appSt = latestApp?.status;
+    let heading = en ? "Apply to teach on Violit" : "Đăng ký làm giáo viên Violit";
+    let body = en
+      ? "Every account starts as a learner. Submit an application with evidence and once approved, the Teach workspace opens."
+      : "Mọi tài khoản bắt đầu là Học viên. Nộp đơn kèm minh chứng và sau khi admin duyệt, khu Dạy học sẽ mở.";
+    let ctaLabel = en ? "Apply as a teacher" : "Đăng ký làm giáo viên";
+    if (appSt === "draft") {
+      heading = en ? "You have a draft application" : "Bạn có đơn nháp đang viết dở";
+      body = en ? "Continue completing your form and submit for admin review." : "Tiếp tục hoàn thiện bản khai thông tin và gửi để admin duyệt.";
+      ctaLabel = en ? "Continue application" : "Tiếp tục điền đơn";
+    } else if (appSt === "submitted" || teacherStatus === "pending") {
+      heading = en ? "Application under review" : "Đơn đăng ký đang chờ duyệt";
+      body = en
+        ? "Reviews usually take 1–3 business days. You can continue learning as a student meanwhile."
+        : "Đơn thường được xử lý trong 1–3 ngày làm việc. Bạn vẫn có thể học như học viên trong lúc chờ duyệt.";
+      ctaLabel = en ? "View application status" : "Xem trạng thái đơn";
+    } else if (appSt === "needs_info") {
+      heading = en ? "Additional information requested" : "Đơn cần bổ sung thông tin";
+      body = latestApp?.decision_reason || (en ? "An admin requested more details or evidence." : "Admin đã yêu cầu bổ sung thêm minh chứng hoặc thông tin.");
+      ctaLabel = en ? "Update and resubmit" : "Bổ sung và gửi lại";
+    } else if (teacherStatus === "rejected" || appSt === "rejected") {
+      heading = en ? "Application was not approved" : "Đơn đăng ký chưa được duyệt";
+      body = latestApp?.decision_reason || (en ? "You may revise and reapply after 7 days." : "Bạn có thể chỉnh sửa và nộp lại sau 7 ngày.");
+      ctaLabel = en ? "View details" : "Xem chi tiết đơn";
+    } else if (teacherStatus === "revoked" || teacherStatus === "suspended") {
+      heading = en ? "Teaching access revoked / suspended" : "Quyền giáo viên đã bị tạm dừng / thu hồi";
+      body = latestApp?.decision_reason || (en ? "Your classes are currently read-only. Contact support for help." : "Các lớp học hiện chuyển sang chế độ chỉ đọc. Liên hệ hỗ trợ để biết thêm chi tiết.");
+      ctaLabel = en ? "View status" : "Xem trạng thái";
+    }
     return (
-      <div className="mx-auto max-w-xl rounded-3xl border border-white/10 bg-[#2A1B37] p-8 text-center">
-        <h1 className="font-display text-2xl font-bold text-[#F6EDDF]">{t("tc.title")}</h1>
-        <p className="mt-2 text-sm text-muted">{t("tc.forbidden")}</p>
-        <button
-          type="button"
-          onClick={async () => {
-            await api("/api/profile", "PATCH", { role: "teacher" });
-            router.refresh();
-          }}
-          className="mt-5 rounded-full bg-[#CFA55B] px-6 py-2.5 text-sm font-bold text-[#171020]"
-        >
-          {t("tc.switchNow")}
-        </button>
+      <div className="mx-auto max-w-xl rounded-3xl border border-white/10 bg-[#2A1B37] p-8 text-center space-y-4">
+        <h1 className="font-display text-2xl font-bold text-[#F6EDDF]">{heading}</h1>
+        <p className="text-sm text-muted">{body}</p>
+        {latestApp?.submitted_at && appSt === "submitted" && (
+          <p className="text-xs text-[#EED9A4] tabular-nums">
+            {new Date(latestApp.submitted_at).toLocaleString()}
+          </p>
+        )}
+        <Link href="/teach/apply" className="inline-block rounded-full bg-[#CFA55B] px-6 py-2.5 text-sm font-bold text-[#171020]">
+          {ctaLabel}
+        </Link>
       </div>
     );
   }
@@ -106,6 +144,18 @@ export function TeachDashboardClient({ role }: { role: "student" | "teacher" }) 
 
   return (
     <div className="space-y-6">
+      {teacherStatus === "pending" && teacherGraceUntil && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#CFA55B]/50 bg-[#2A1B37] px-4 py-3 text-xs text-[#EED9A4]">
+          <span>
+            {en
+              ? `14-day grace period until ${new Date(teacherGraceUntil).toLocaleDateString()}: please submit your teacher verification application to avoid class lock.`
+              : `Gia hạn 14 ngày đến ${new Date(teacherGraceUntil).toLocaleDateString()}: vui lòng hoàn thiện đơn xác minh giáo viên để không bị khoá lớp.`}
+          </span>
+          <Link href="/teach/apply" className="rounded-full bg-[#CFA55B] px-3 py-1 font-bold text-[#171020]">
+            {en ? "Complete application" : "Hoàn thiện đơn"}
+          </Link>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-bold text-[#F6EDDF]">{t("tc.title")}</h1>

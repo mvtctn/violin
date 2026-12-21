@@ -1,15 +1,18 @@
 import { guard, json } from "@/lib/api";
 import { sql } from "@/lib/db";
+import { requireApprovedTeacher } from "@/lib/class-auth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   const user = await guard(req, { write: false });
   if (user instanceof Response) return user;
+  const okTeacher = await requireApprovedTeacher(user.id);
+  if (okTeacher instanceof Response) return okTeacher;
   const db = sql();
 
-  const [prof] = await db<{ role: string }[]>`SELECT role FROM profiles WHERE user_id = ${user.id}`;
-  if (prof?.role !== "teacher") return json({ error: "forbidden" }, 403);
+  const [prof] = await db<{ teacher_status: string; teacher_grace_until: string | null }[]>`
+    SELECT teacher_status, teacher_grace_until::text FROM profiles WHERE user_id = ${user.id}`;
 
   const classes = await db<{
     id: string;
@@ -74,6 +77,8 @@ export async function GET(req: Request) {
       upcomingDue: upcomingDue?.cnt ?? 0,
       inactive7d: inactive?.cnt ?? 0,
     },
+    teacherStatus: prof?.teacher_status ?? "none",
+    teacherGraceUntil: prof?.teacher_grace_until ?? null,
     classes,
   });
 }

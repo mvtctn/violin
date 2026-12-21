@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "./db";
 import { ALL_LESSONS, LEVELS } from "@/content/curriculum";
+import type { TeacherStatus } from "./class-auth";
 
 export type Profile = {
   user_id: string;
@@ -32,6 +33,8 @@ export type Profile = {
   admin_role: "owner" | "admin" | "support" | "finance" | null;
   suspended_at: string | null;
   guardian_status: "none" | "pending" | "granted" | "denied" | "revoked";
+  teacher_status: TeacherStatus;
+  teacher_grace_until: string | null;
 };
 
 /** Ngày hiện tại theo giờ Việt Nam, dạng YYYY-MM-DD. */
@@ -54,7 +57,8 @@ export async function ensureProfile(userId: string, email: string | null, name: 
       daily_goal_min, total_minutes, show_on_leaderboard,
       role, onboarded, avatar_data, bio, city, skill_level, goals,
       instrument_size, practice_reminder, locale, timezone,
-      is_minor, public_profile, handle, show_certificates, is_admin, admin_role, suspended_at::text, guardian_status`;
+      is_minor, public_profile, handle, show_certificates, is_admin, admin_role, suspended_at::text, guardian_status,
+      teacher_status, teacher_grace_until::text`;
   return rows[0];
 }
 

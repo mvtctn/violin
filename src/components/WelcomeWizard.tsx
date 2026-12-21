@@ -39,7 +39,7 @@ export function WelcomeWizard({
   const nextUrl = params.get("next");
 
   const [step, setStep] = useState(1);
-  const [role, setRole] = useState<"student" | "teacher">(initialRole);
+  const [role, setRole] = useState<"student" | "teacher">(initialRole === "teacher" ? "teacher" : "student");
   const [displayName, setDisplayName] = useState(initialName);
   const [avatarData, setAvatarData] = useState<string | null>(initialAvatar);
   const [locale, setLocale] = useState<"vi" | "en">(lang);
@@ -54,13 +54,6 @@ export function WelcomeWizard({
   const [instrumentSize, setInstrumentSize] = useState<"4/4" | "3/4" | "1/2" | "1/4" | "unknown">("4/4");
   const [dailyGoal, setDailyGoal] = useState(15);
 
-  // Teacher fields
-  const [headline, setHeadline] = useState("");
-  const [expYears, setExpYears] = useState(3);
-  const [teachingLevels, setTeachingLevels] = useState<string[]>(["Cơ bản", "Sơ cấp"]);
-  const [firstClassName, setFirstClassName] = useState("");
-  const [createdClass, setCreatedClass] = useState<{ id: string; code: string } | null>(null);
-
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -72,26 +65,16 @@ export function WelcomeWizard({
     setErr(null);
     try {
       await api("/api/profile", "PATCH", {
-        role,
         onboarded: true,
         displayName: displayName || initialName || "Violinist",
         avatarData,
         locale,
         timezone,
         isMinor,
-        skillLevel: role === "student" ? skillLevel : undefined,
-        goals: role === "student" ? goals : undefined,
-        instrumentSize: role === "student" ? instrumentSize : undefined,
+        skillLevel,
+        goals,
+        instrumentSize,
         dailyGoal,
-        teacherProfile:
-          role === "teacher"
-            ? {
-                headline: headline || null,
-                experienceYears: expYears,
-                teachingLevels,
-                languages: [locale],
-              }
-            : undefined,
       });
 
       if (!skip && isMinor && guardianEmail.trim() && guardianName.trim().length >= 2) {
@@ -101,16 +84,13 @@ export function WelcomeWizard({
         }).catch(() => undefined);
       }
 
-      if (!skip && role === "teacher" && firstClassName.trim().length >= 2) {
-        const res = await api<{ id: string; inviteCode: string }>("/api/classes", "POST", {
-          action: "create",
-          name: firstClassName.trim(),
-        });
-        setCreatedClass({ id: res.id, code: res.inviteCode });
-      }
-
       if (skip) {
         router.replace(nextUrl && nextUrl.startsWith("/") ? nextUrl : "/dashboard");
+        router.refresh();
+        return;
+      }
+      if (role === "teacher" && !isMinor && !nextUrl) {
+        router.replace("/teach/apply");
         router.refresh();
         return;
       }
@@ -165,10 +145,16 @@ export function WelcomeWizard({
                       <Icon name={r === "teacher" ? "users" : "violin"} className="h-5 w-5" />
                     </div>
                     <div className="font-display text-xl font-bold text-[#F6EDDF]">
-                      {r === "teacher" ? t("ob.teacherTitle") : t("ob.studentTitle")}
+                      {r === "teacher"
+                        ? lang === "en" ? "I want to teach on Violit" : "Tôi muốn dạy trên Violit"
+                        : t("ob.studentTitle")}
                     </div>
                     <p className="mt-1.5 text-xs leading-relaxed text-[#F6EDDF]/75">
-                      {r === "teacher" ? t("ob.teacherDesc") : t("ob.studentDesc")}
+                      {r === "teacher"
+                        ? lang === "en"
+                          ? "You use Violit as a student while waiting for review. Once approved by an admin, the /teach workspace unlocks."
+                          : "Bạn dùng Violit như học viên trong lúc chờ duyệt. Sau khi được admin duyệt, khu giáo viên sẽ mở."
+                        : t("ob.studentDesc")}
                     </p>
                   </button>
                 );
@@ -291,43 +277,21 @@ export function WelcomeWizard({
 
         {step === 3 && role === "teacher" && (
           <div className="space-y-4">
-            <h2 className="font-display text-2xl font-bold text-[#F6EDDF]">{t("ob.title3Teacher")}</h2>
-            <label className="block">
-              <span className="text-xs text-muted">{t("pf.headline")}</span>
-              <input value={headline} onChange={(e) => setHeadline(e.target.value.slice(0, 120))} className="input mt-1 bg-[#171020]" />
-            </label>
-            <label className="block">
-              <span className="text-xs text-muted">{t("pf.expYears")}</span>
-              <input type="number" min={0} max={60} value={expYears} onChange={(e) => setExpYears(Number(e.target.value))} className="input mt-1 bg-[#171020]" />
-            </label>
-            <div>
-              <span className="text-xs text-muted">{t("pf.teachingLevels")}</span>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {["Cơ bản", "Sơ cấp", "Trung cấp", "Nâng cao"].map((lv) => (
-                  <button
-                    key={lv}
-                    type="button"
-                    onClick={() => setTeachingLevels((cur) => toggleArr(cur, lv))}
-                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${
-                      teachingLevels.includes(lv)
-                        ? "border-[#CFA55B] bg-[#CFA55B] text-[#171020]"
-                        : "border-white/15 bg-[#171020] text-cream"
-                    }`}
-                  >
-                    {t(`tier.${lv}`)}
-                  </button>
-                ))}
+            <h2 className="font-display text-2xl font-bold text-[#F6EDDF]">
+              {lang === "en" ? "Teacher verification required" : "Cần nộp đơn & chờ duyệt giáo viên"}
+            </h2>
+            <p className="text-sm leading-relaxed text-[#F6EDDF]/80">
+              {lang === "en"
+                ? "After finishing setup, you will be redirected to the Teacher Application form (/teach/apply). You can use Violit as a learner until an admin approves your application."
+                : "Sau khi hoàn tất bước này, bạn sẽ được chuyển tới đơn đăng ký giáo viên (/teach/apply). Trong lúc chờ admin duyệt, bạn vẫn học bình thường như học viên."}
+            </p>
+            {isMinor && (
+              <div className="rounded-2xl border border-[#C55D8A]/50 bg-[#C55D8A]/10 p-3 text-xs text-[#F6EDDF]">
+                {lang === "en"
+                  ? "Note: accounts under 16 cannot apply as teachers."
+                  : "Lưu ý: tài khoản dưới 16 tuổi chưa thể nộp đơn làm giáo viên."}
               </div>
-            </div>
-            <label className="block">
-              <span className="text-xs text-muted">{t("ob.createFirstClass")}</span>
-              <input
-                value={firstClassName}
-                onChange={(e) => setFirstClassName(e.target.value.slice(0, 80))}
-                placeholder={t("ob.firstClassPh")}
-                className="input mt-1 bg-[#171020]"
-              />
-            </label>
+            )}
           </div>
         )}
 
@@ -340,20 +304,14 @@ export function WelcomeWizard({
             <p className="text-sm text-[#F6EDDF]/80">
               {role === "teacher" ? t("ob.doneTeacher") : t("ob.doneStudent")}
             </p>
-            {createdClass && (
-              <div className="mx-auto max-w-xs rounded-2xl border border-[#CFA55B]/40 bg-[#171020] p-4">
-                <div className="text-xs text-muted">{t("cl.code")}</div>
-                <div className="mt-1 font-mono text-2xl font-bold tracking-widest text-[#CFA55B]">{createdClass.code}</div>
-              </div>
-            )}
             <div className="flex flex-wrap justify-center gap-3 pt-2">
               {nextUrl && nextUrl.startsWith("/") ? (
                 <button type="button" onClick={() => router.replace(nextUrl)} className="rounded-full bg-[#CFA55B] px-6 py-2.5 text-sm font-bold text-[#171020]">
                   {t("ob.next")} →
                 </button>
-              ) : role === "teacher" ? (
-                <button type="button" onClick={() => router.replace(createdClass ? `/teach/${createdClass.id}` : "/teach")} className="rounded-full bg-[#CFA55B] px-6 py-2.5 text-sm font-bold text-[#171020]">
-                  {t("ob.openTeach")}
+              ) : role === "teacher" && !isMinor ? (
+                <button type="button" onClick={() => router.replace("/teach/apply")} className="rounded-full bg-[#CFA55B] px-6 py-2.5 text-sm font-bold text-[#171020]">
+                  {lang === "en" ? "Go to Teacher Application" : "Nộp đơn giáo viên"}
                 </button>
               ) : (
                 <>
