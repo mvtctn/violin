@@ -42,29 +42,34 @@ export const stringLabel = (i: number, lang: "vi" | "en" = "vi") => (lang === "v
 
 /** Bốn dây buông violin. */
 export const STRINGS = [
-  { id: "G", note: "G3", label: "Sol", color: "#e0a040" },
-  { id: "D", note: "D4", label: "Rê", color: "#d9734e" },
-  { id: "A", note: "A4", label: "La", color: "#5fb3a1" },
-  { id: "E", note: "E5", label: "Mi", color: "#6c8fe0" },
+  { id: "G", note: "G3", label: "Sol", color: "#CFA55B" },
+  { id: "D", note: "D4", label: "Rê", color: "#C55D8A" },
+  { id: "A", note: "A4", label: "La", color: "#5FB3A1" },
+  { id: "E", note: "E5", label: "Mi", color: "#F6EDDF" },
 ] as const;
 
-export type Fingering = { string: 0 | 1 | 2 | 3; finger: 0 | 1 | 2 | 3 | 4; offset: number; low?: boolean };
+export type Fingering = { string: 0 | 1 | 2 | 3; finger: 0 | 1 | 2 | 3 | 4; offset: number; low?: boolean; position: 1 | 3 };
 
-/** Thế bấm thứ nhất: chọn dây cao nhất mà nốt nằm trong khoảng 0..6 bán cung (ngón 4 = 7 khi cần). */
+/** Thế bấm thứ 1 và mở rộng thế 3 cho các nốt cao trên dây Mi (không bao giờ để trống chấm ngón). */
 export function fingeringFor(note: string): Fingering | null {
   const midi = noteToMidi(note);
+  if (!Number.isFinite(midi)) return null;
   const opens = STRINGS.map((s) => noteToMidi(s.note));
+  if (midi < opens[0]) return { string: 0, finger: 0, offset: 0, position: 1 };
   for (let i = 3; i >= 0; i--) {
     const off = midi - opens[i];
     if (off >= 0 && off <= 6) {
       const finger = off === 0 ? 0 : off <= 2 ? 1 : off <= 4 ? 2 : 3;
       const low = off === 1 || off === 3;
-      return { string: i as Fingering["string"], finger: finger as Fingering["finger"], offset: off, low };
+      return { string: i as Fingering["string"], finger: finger as Fingering["finger"], offset: off, low, position: 1 };
     }
   }
-  const off = midi - opens[3];
-  if (off === 7) return { string: 3, finger: 4, offset: 7 };
-  return null;
+  const offE = midi - opens[3];
+  if (offE === 7) return { string: 3, finger: 4, offset: 7, position: 1 };
+  // Mở rộng thế 3 trên dây Mi cho C6..E6+ (ngón 1 tại A5=off5, 2 tại B5=off7, 3 tại C6/C#6=off8-9, 4 tại D6+=off10+)
+  const clamped = Math.min(12, Math.max(8, offE));
+  const finger: Fingering["finger"] = clamped <= 9 ? 3 : 4;
+  return { string: 3, finger, offset: clamped, low: clamped === 8 || clamped === 11, position: 3 };
 }
 
 /** "D", "Bm", "F#m", "A7", "G" → các nốt MIDI của hợp âm (gốc ở quãng 4). */

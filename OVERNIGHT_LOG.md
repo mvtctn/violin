@@ -437,6 +437,43 @@ Kết thúc đợt sửa: 2026-12-21T06:36+07:00
 - **Đã kiểm tra trong CLI**: dry-run `0014_v33_practice.sql` PASS (`20 ms`), `next typegen && tsc --noEmit && next build` (xem kết quả ngay dưới), kiểm tra HTTP live sau deploy (`/practice`, `/practice/techniques`).
 - **Chưa kiểm tra được trong CLI**: chưa cài Playwright Chromium trong môi trường CLI nên chưa chụp ảnh `qa/practice/` ở 7 cỡ màn hình và chưa thử E2E micro/âm thanh/tap tempo trực tiếp trong trình duyệt.
 
+---
+
+## v3.4: Trang Hòa tấu — thu nhỏ khung bản nhạc, phóng to cần đàn (`/ensemble` — 2026-12-21T07:53 → 07:56+07:00)
+
+### Đã triển khai
+- **Tỉ lệ mới trong `EnsemblePlayer.tsx`**:
+  - Bỏ hành vi tự ẩn cần đàn trên màn hình `< 1024px` / `< 740px` và bỏ `hidden sm:flex` — **cần đàn luôn hiện trên desktop, laptop, tablet và điện thoại**.
+  - **Khuông nhạc**: bỏ `flex-1`, dùng chiều cao cố định `clamp(112px, 17vh, 150px)` ở chế độ mặc định `"Ưu tiên cần đàn"`, tăng nhẹ kích thước đầu nốt trong `Staff` (`rx="7.6" ry="5.6"`).
+  - **Thanh kéo đổi tỉ lệ** (`role="separator"`, `aria-orientation="horizontal"`): hỗ trợ kéo bằng chuột/cảm ứng (Pointer Events), phím `↑`/`↓`, nhấp đúp để reset, lưu chiều cao vào `localStorage` (`violit-staff-h`).
+  - **3 chế độ bố cục trong `⚙`**: `"Ưu tiên cần đàn"` (mặc định), `"Cân bằng"`, `"Ưu tiên bản nhạc"` (lưu vào `localStorage` `violit-fb-layout`).
+  - **Cần đàn**: `flex-1` (`min-h-[200px]` desktop/tablet, `h-[28vh] max-h-[46vh] min-h-[150px]` full-width trên điện thoại).
+  - **Ô nốt hiện tại**: desktop/tablet cột phải `196px` chữ to (`text-5xl` tên nốt, chấm màu dây, số ngón `28px`, nhãn thế bấm `Thế 1`/`Thế 3`, nốt kế tiếp, kim micro nếu bật); điện thoại là dải ngang gọn ngay dưới cần đàn + gợi ý xoay ngang đóng được (`violit-hide-rotate-hint`).
+- **Vẽ lại `Fingerboard` (`src/components/MusicArt.tsx`)**:
+  - `viewBox="0 0 900 260"`, `preserveAspectRatio="xMidYMid meet"`.
+  - Màu phẳng chuẩn `BRAND.md`, **bỏ hoàn toàn `linearGradient id="fb"`**: gỗ mun phẳng `#1E1824`, viền `#2A1B37`, nut `#F6EDDF`, băng ngón `#CFA55B` 50%, 4 dây thân thiện mù màu (`G: #CFA55B`, `D: #C55D8A`, `A: #5FB3A1`, `E: #F6EDDF`).
+  - Prop mới giữ tương thích ngược: `nextNote`, `size` (`sm | lg`), `showNames`, `highlightString`.
+  - Chấm nốt đang chơi (`r=20`, số ngón `22px`, hiệu ứng `animate-pop`), dây buông rỗng ở nut ghi `0`, **nốt kế tiếp** (`nextNote`) là vòng rỗng nét đứt mờ 60%, làm nổi dây đang chơi và mờ các dây khác xuống 45%, nhãn `Thế 3` / `Pos 3` cho nốt cao.
+- **Mở rộng `fingeringFor` (`src/lib/music.ts`)**: hỗ trợ thế 3 trên dây Mi (`C6–E6+`), không bao giờ để trống chấm ngón.
+- **Truyền nốt kế tiếp (`src/components/audio/usePlayAlong.ts`)**: thêm `nextIndex` và `nextNote` (bỏ qua dấu lặng).
+
+### Danh sách bài có nốt ngoài thế 1 (cần thế 3, MIDI > 83 / trên B5)
+Qua rà soát toàn bộ `src/content/repertoire/*.ts`:
+1. `turkish-march` (`advanced.ts`): `C6`
+2. `wohlfahrt-45-1` (`etudes.ts`): `C6`
+3. `hrimaly-d-major` (`etudes.ts`): `C#6`, `D6`
+4. `kayser-20-1` (`etudes.ts`): `C6`
+5. `kreutzer-2` (`etudes.ts`): `C6`
+6. `traumerei` (`intermediate.ts`): `D6`
+7. `clair-de-lune` (`modern.ts`): `C6`
+
+### Trung thực về kiểm tra
+- **Đã kiểm tra trong CLI**:
+  - `Select-String` xác nhận không còn `linearGradient` / `id="fb"` trong `Fingerboard`.
+  - Unit test `fingeringFor`: `G3`, `A4`, `E5`, `B5` (`pos: 1`) và `C6`, `C#6`, `D6`, `E6` (`pos: 3`) đều trả đúng dây/ngón.
+  - `npx tsc --noEmit && npx next build` (xem kết quả ngay dưới).
+- **Chưa kiểm tra được trong CLI**: chưa cài Playwright Chromium trong môi trường CLI nên chưa chụp ảnh `qa/ensemble-fb/` (8 cỡ màn hình, 3 chế độ bố cục, VI/EN) và chưa đo `getBoundingClientRect()` trực tiếp trên trình duyệt.
+
 
 
 

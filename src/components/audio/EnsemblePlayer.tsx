@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { Mix, RoomId } from "@/lib/audio/engine";
-import { noteName } from "@/lib/music";
+import { fingeringFor, noteName, STRINGS, stringLabel } from "@/lib/music";
 import type { Song } from "@/content/songs";
 import { useLang, useT } from "@/lib/i18n-client";
-import { beatToStaffX, computeStaffLayout, Fingerboard, NoteBadge, Staff } from "../MusicArt";
+import { beatToStaffX, computeStaffLayout, Fingerboard, Staff } from "../MusicArt";
 import { Icon } from "../art/Icons";
 import { EnsembleSeekBar } from "./EnsembleSeekBar";
 import { formatTime, INSTR, usePlayAlong } from "./usePlayAlong";
@@ -55,22 +55,61 @@ export function EnsemblePlayer({
   const [volOpen, setVolOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [showFb, setShowFb] = useState<boolean>(true);
+  const [layoutMode, setLayoutMode] = useState<"fingerboard" | "balanced" | "score">("fingerboard");
+  const [staffH, setStaffH] = useState<number | null>(null);
+  const [hideRotateHint, setHideRotateHint] = useState(false);
+  const dragRef = useRef<{ startY: number; startH: number } | null>(null);
+  const staffBoxRef = useRef<HTMLDivElement>(null);
   const lastMutedVolRef = useRef(80);
   const prevSongIdRef = useRef(song.id);
 
-  // Tự ẩn cần đàn trên màn hình thấp (< 800px) hoặc tablet/mobile (< 1024px)
+  // Đọc chế độ bố cục & chiều cao khuông nhạc đã lưu từ localStorage (luôn hiện cần đàn mặc định!)
   useEffect(() => {
-    const syncFbDefault = () => {
-      if (window.innerWidth < 1024 || window.innerHeight < 740) {
-        setShowFb(false);
-      } else {
-        setShowFb(true);
-      }
-    };
-    syncFbDefault();
-    window.addEventListener("resize", syncFbDefault);
-    return () => window.removeEventListener("resize", syncFbDefault);
+    try {
+      const m = localStorage.getItem("violit-fb-layout");
+      if (m === "fingerboard" || m === "balanced" || m === "score") setLayoutMode(m);
+      const h = Number(localStorage.getItem("violit-staff-h"));
+      if (Number.isFinite(h) && h >= 96 && h <= 280) setStaffH(h);
+      if (localStorage.getItem("violit-hide-rotate-hint") === "1") setHideRotateHint(true);
+    } catch {
+      /* ignore */
+    }
   }, []);
+
+  const changeLayoutMode = (m: "fingerboard" | "balanced" | "score") => {
+    setLayoutMode(m);
+    setStaffH(null);
+    setShowFb(true);
+    try {
+      localStorage.setItem("violit-fb-layout", m);
+      localStorage.removeItem("violit-staff-h");
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const applyStaffH = (next: number) => {
+    const clamped = Math.max(96, Math.min(280, Math.round(next)));
+    setStaffH(clamped);
+    try {
+      localStorage.setItem("violit-staff-h", String(clamped));
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const startSplitDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const curH = staffBoxRef.current?.getBoundingClientRect().height ?? 132;
+    dragRef.current = { startY: e.clientY, startH: curH };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const moveSplitDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current) return;
+    applyStaffH(dragRef.current.startH + (e.clientY - dragRef.current.startY));
+  };
+  const endSplitDrag = () => {
+    dragRef.current = null;
+  };
 
   const clearNextTimer = () => {
     if (nextTimerRef.current !== null) {
@@ -444,6 +483,28 @@ export function EnsemblePlayer({
               />
             </label>
 
+            <div className="space-y-1.5 border-t border-white/10 pt-2.5">
+              <div className="text-muted">{lang === "en" ? "Layout priority" : "Chế độ bố cục"}</div>
+              <div className="grid grid-cols-3 gap-1">
+                {([
+                  ["fingerboard", lang === "en" ? "Fingerboard" : "Cần đàn"],
+                  ["balanced", lang === "en" ? "Balanced" : "Cân bằng"],
+                  ["score", lang === "en" ? "Score" : "Bản nhạc"],
+                ] as const).map(([m, lbl]) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => changeLayoutMode(m)}
+                    className={`rounded-lg px-2 py-1.5 text-[11px] font-semibold ${
+                      layoutMode === m ? "bg-[#CFA55B] text-[#171020]" : "bg-[#171020] text-muted"
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="border-t border-white/10 pt-2.5 sm:hidden">
               <div className="mb-1.5 font-semibold text-gold">{t("pa.tips")}</div>
               <p className="mb-1.5 text-cream/80">{pa.bowTip}</p>
@@ -453,28 +514,41 @@ export function EnsemblePlayer({
         )}
       </div>
 
-      {/* Row 2: Khuông nhạc (co giãn lớn nhất, click để tua, tự cuộn mượt) */}
-      <div className="relative flex min-h-0 flex-1 flex-col bg-black/20">
+      {/* Row 2: Khuông nhạc (chiều cao gọn cố định để ưu tiên cần đàn lớn bên dưới) */}
+      <div
+        ref={staffBoxRef}
+        style={{
+          height:
+            staffH !== null
+              ? `${staffH}px`
+              : layoutMode === "score"
+                ? "clamp(180px, 34vh, 250px)"
+                : layoutMode === "balanced"
+                  ? "clamp(145px, 24vh, 195px)"
+                  : "clamp(112px, 17vh, 150px)",
+        }}
+        className="relative flex shrink-0 flex-col bg-[#171020]"
+      >
         {pa.micErr && (
-          <div className="mx-3 mt-2 rounded-lg bg-red-500/15 px-3 py-1.5 text-xs text-red-200">{pa.micErr}</div>
+          <div className="mx-3 mt-1 rounded-lg bg-red-500/15 px-3 py-1 text-xs text-red-200">{pa.micErr}</div>
         )}
         {pa.finished && (
-          <div className="absolute inset-x-3 top-2 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gold/30 bg-[#1a1322]/95 px-3.5 py-2 text-xs shadow-xl backdrop-blur">
+          <div className="absolute inset-x-3 top-1.5 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#CFA55B]/40 bg-[#2A1B37] px-3.5 py-2 text-xs">
             <div className="flex items-center gap-3">
               {pa.result != null ? (
                 <>
-                  <span className="font-display text-2xl font-bold text-gold tabular-nums">{pa.result}%</span>
-                  <span className="text-cream/85">
+                  <span className="font-display text-2xl font-bold text-[#CFA55B] tabular-nums">{pa.result}%</span>
+                  <span className="text-[#F6EDDF]">
                     {pa.result >= 80 ? t("pa.excellent") : pa.result >= 60 ? t("pa.good") : t("pa.slower")}
                   </span>
                 </>
               ) : (
-                <span className="text-cream/85">{t("pa.done")}</span>
+                <span className="text-[#F6EDDF]">{t("pa.done")}</span>
               )}
             </div>
             {nextCountdown !== null && (
               <div className="flex items-center gap-2">
-                <span className="text-gold tabular-nums">{t("pa.nextIn", { n: nextCountdown })}</span>
+                <span className="text-[#CFA55B] tabular-nums">{t("pa.nextIn", { n: nextCountdown })}</span>
                 <button type="button" onClick={clearNextTimer} className="btn btn-ghost !px-2.5 !py-1 text-[11px]">
                   {t("pa.stayHere")}
                 </button>
@@ -483,68 +557,146 @@ export function EnsemblePlayer({
           </div>
         )}
 
-        <div ref={staffWrap} className="thin-scroll flex flex-1 items-center overflow-x-auto overflow-y-hidden px-3 py-2">
+        <div ref={staffWrap} className="thin-scroll flex h-full items-center overflow-x-auto overflow-y-hidden px-3 py-1">
           <Staff
             events={pa.events}
             active={pa.active}
             beatsPerBar={song.beatsPerBar}
             playheadBeat={pa.currentBeat}
             onSeekBeat={pa.seekToBeat}
-            className="h-full max-h-[260px] min-h-[120px] w-auto shrink-0"
+            className="h-full w-auto shrink-0"
           />
         </div>
       </div>
 
-      {/* Row 3: Cần đàn + Nốt hiện tại */}
-      <div className="shrink-0 border-t border-white/8 bg-white/[0.015] px-3 py-2 sm:px-4">
-        <div className={`grid items-center gap-3 ${showFb ? "md:grid-cols-[1fr_200px]" : "grid-cols-1"}`}>
-          {showFb && (
-            <div className="hidden h-[126px] items-center justify-center sm:flex">
-              <Fingerboard note={cur ?? pa.notes[0]?.note} className="max-h-full w-auto max-w-full" />
-            </div>
-          )}
+      {/* Thanh kéo đổi tỉ lệ giữa khuông nhạc và cần đàn */}
+      <div
+        role="separator"
+        aria-orientation="horizontal"
+        aria-label={lang === "en" ? "Resize staff and fingerboard" : "Kéo đổi tỉ lệ bản nhạc và cần đàn"}
+        tabIndex={0}
+        onPointerDown={startSplitDrag}
+        onPointerMove={moveSplitDrag}
+        onPointerUp={endSplitDrag}
+        onPointerCancel={endSplitDrag}
+        onDoubleClick={() => {
+          setStaffH(null);
+          try {
+            localStorage.removeItem("violit-staff-h");
+          } catch {
+            /* ignore */
+          }
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowUp") {
+            e.preventDefault();
+            applyStaffH((staffBoxRef.current?.getBoundingClientRect().height ?? 132) - 16);
+          } else if (e.key === "ArrowDown") {
+            e.preventDefault();
+            applyStaffH((staffBoxRef.current?.getBoundingClientRect().height ?? 132) + 16);
+          }
+        }}
+        className="group flex h-3 shrink-0 cursor-row-resize items-center justify-center border-y border-white/10 bg-[#2A1B37]/60 select-none touch-none hover:bg-[#2A1B37]"
+      >
+        <span className="h-1 w-12 rounded-full bg-[#CFA55B]/45 group-hover:bg-[#CFA55B]" />
+      </div>
 
-          <div
-            className={`flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-black/25 px-3 py-1.5 ${
-              showFb ? "md:flex-col md:justify-center md:py-2 md:text-center" : ""
-            }`}
-          >
-            <div className="flex items-center gap-3 md:flex-col md:gap-1">
-              <span className="font-display text-3xl leading-none font-bold text-gold tabular-nums md:text-4xl">
-                {cur ? noteName(cur, lang) : "–"}
-              </span>
-              {cur ? (
-                <NoteBadge note={cur} />
-              ) : (
-                <span className="text-xs text-muted">{t("pa.current")}</span>
-              )}
-            </div>
-
-            {pa.useMic ? (
-              <div className="flex flex-col items-end gap-1 md:items-center">
-                <div className="text-[11px] text-muted">
-                  {t("pa.heard")}: <b className="text-cream">{pa.heard ? noteName(pa.heard, lang) : "…"}</b>
+      {/* Row 3: CẦN ĐÀN LỚN (phần co giãn chính, luôn hiện cả trên điện thoại!) + Ô nốt hiện tại */}
+      {(() => {
+        const displayNote = cur ?? pa.notes[0]?.note ?? null;
+        const dispFing = displayNote ? fingeringFor(displayNote) : null;
+        const dispStr = dispFing ? STRINGS[dispFing.string] : null;
+        const nextNoteStr = pa.nextNote ? noteName(pa.nextNote, lang) : null;
+        return (
+          <div className="flex min-h-[180px] flex-1 flex-col justify-center overflow-hidden bg-[#171020] px-2.5 py-2 sm:px-4 md:min-h-[200px]">
+            <div className={`grid h-full min-h-0 items-center gap-3 ${showFb ? "md:grid-cols-[1fr_196px]" : "grid-cols-1"}`}>
+              {showFb && (
+                <div className="flex h-[28vh] max-h-[46vh] min-h-[150px] w-full items-center justify-center md:h-full">
+                  <Fingerboard
+                    note={displayNote}
+                    nextNote={pa.nextNote}
+                    showNames
+                    showMap={layoutMode !== "score"}
+                    size="lg"
+                    highlightString
+                    className="h-full max-h-full w-full max-w-full"
+                  />
                 </div>
-                <div className="relative h-1.5 w-24 overflow-hidden rounded-full bg-white/10">
-                  <span className="absolute inset-y-0 left-1/2 w-px bg-teal/70" />
-                  {pa.heard && (
-                    <span
-                      className={`absolute top-0 h-full w-2 -translate-x-1/2 rounded-full transition-all duration-75 ${
-                        Math.abs(centsClamped) <= 15 ? "bg-teal" : "bg-amber"
-                      }`}
-                      style={{ left: `${50 + centsClamped * 0.9}%` }}
-                    />
+              )}
+
+              {/* Ô nốt hiện tại: dải ngang gọn trên mobile, cột phải chữ to trên desktop/tablet */}
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#2A1B37] px-3.5 py-2 md:h-full md:max-h-[260px] md:flex-col md:justify-center md:py-4 md:text-center">
+                <div className="flex items-center gap-3 md:flex-col md:gap-1.5">
+                  <span className="font-display text-3xl leading-none font-bold text-[#CFA55B] tabular-nums md:text-5xl">
+                    {displayNote ? noteName(displayNote, lang) : "–"}
+                  </span>
+                  {dispStr && dispFing && (
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs md:flex-col md:gap-1">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#171020] px-2.5 py-0.5 font-semibold text-[#F6EDDF]">
+                        <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: dispStr.color }} />
+                        {stringLabel(dispFing.string, lang)}
+                      </span>
+                      <span className="font-display text-xl font-bold text-[#EED9A4] tabular-nums md:text-[28px] md:leading-none">
+                        {dispFing.finger === 0 ? t("m.open") : t("m.finger", { n: dispFing.finger })}
+                      </span>
+                      <span className="rounded-full bg-[#171020] px-2 py-0.5 text-[10px] font-bold text-[#CFA55B]">
+                        {dispFing.position === 3 ? (lang === "en" ? "Pos 3" : "Thế 3") : lang === "en" ? "Pos 1" : "Thế 1"}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-col items-end gap-1 md:items-center">
+                  {nextNoteStr && (
+                    <span className="text-[11px] text-muted">
+                      {lang === "en" ? "Next:" : "Tiếp:"} <b className="text-[#F6EDDF]">{nextNoteStr}</b>
+                    </span>
+                  )}
+                  {pa.useMic && (
+                    <>
+                      <div className="text-[11px] text-muted">
+                        {t("pa.heard")}: <b className="text-[#F6EDDF]">{pa.heard ? noteName(pa.heard, lang) : "…"}</b>
+                      </div>
+                      <div className="relative h-1.5 w-24 overflow-hidden rounded-full bg-white/10">
+                        <span className="absolute inset-y-0 left-1/2 w-px bg-[#5FB3A1]" />
+                        {pa.heard && (
+                          <span
+                            className={`absolute top-0 h-full w-2 -translate-x-1/2 rounded-full ${
+                              Math.abs(centsClamped) <= 15 ? "bg-[#5FB3A1]" : "bg-[#CFA55B]"
+                            }`}
+                            style={{ left: `${50 + centsClamped * 0.9}%` }}
+                          />
+                        )}
+                      </div>
+                    </>
                   )}
                 </div>
               </div>
-            ) : (
-              <div className="text-right text-[11px] text-muted tabular-nums md:hidden">
-                {t("pa.barTime", { bar: pa.currentBar, time: formatTime(pa.elapsed) })}
+            </div>
+
+            {/* Gợi ý xoay ngang cho điện thoại dọc */}
+            {!hideRotateHint && (
+              <div className="mt-1 flex items-center justify-between px-1 text-[10px] text-muted md:hidden">
+                <span>{lang === "en" ? "Rotate to landscape for an even larger fingerboard." : "Xoay ngang để xem cần đàn lớn hơn."}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHideRotateHint(true);
+                    try {
+                      localStorage.setItem("violit-hide-rotate-hint", "1");
+                    } catch {
+                      /* ignore */
+                    }
+                  }}
+                  className="text-[#EED9A4] underline"
+                >
+                  {t("e.close")}
+                </button>
               </div>
             )}
           </div>
-        </div>
-      </div>
+        );
+      })()}
 
       {/* Row 4: Thanh điều khiển (Transport Bar dính đáy) */}
       <div className="shrink-0 border-t border-white/10 bg-[#140e19]/90 px-3 pt-2 pb-2.5 backdrop-blur-xl sm:px-4">

@@ -143,7 +143,7 @@ export function Staff({
               ♭
             </text>
           )}
-          <ellipse cx={cx} cy={y} rx="6.6" ry="4.8" transform={`rotate(-20 ${cx} ${y})`} fill={hollow ? "none" : color} stroke={color} strokeWidth={hollow ? 2 : 1} />
+          <ellipse cx={cx} cy={y} rx="7.6" ry="5.6" transform={`rotate(-20 ${cx} ${y})`} fill={hollow ? "none" : color} stroke={color} strokeWidth={hollow ? 2.2 : 1} />
           {ev.beats < 4 &&
             (up ? (
               <line x1={cx + 6} x2={cx + 6} y1={y - 1} y2={y - 34} stroke={color} strokeWidth="1.5" />
@@ -207,69 +207,201 @@ export function Staff({
 }
 
 /* ---------------- Bàn phím (fingerboard) ---------------- */
-const posX = (off: number) => 70 + 1150 * (1 - Math.pow(2, -off / 12));
+// viewBox 900×260, tỉ lệ bán cung thật theo chiều dài dây cho thế 1–3
+const FB_NUT_X = 96;
+const FB_SCALE_LEN = 1480;
+const posX = (off: number) => FB_NUT_X + FB_SCALE_LEN * (1 - Math.pow(2, -Math.min(12, Math.max(0, off)) / 12));
 
-export function Fingerboard({ note, showMap, className }: { note?: string | null; showMap?: boolean; className?: string }) {
+export function Fingerboard({
+  note,
+  nextNote,
+  showMap,
+  showNames,
+  size = "lg",
+  highlightString = true,
+  className,
+}: {
+  note?: string | null;
+  nextNote?: string | null;
+  showMap?: boolean;
+  showNames?: boolean;
+  size?: "sm" | "lg";
+  highlightString?: boolean;
+  className?: string;
+}) {
   const f = note ? fingeringFor(note) : null;
+  const nf = nextNote ? fingeringFor(nextNote) : null;
   const t = useT();
   const lang = useLang();
+  const en = lang === "en";
   const rows = [3, 2, 1, 0]; // Mi trên cùng
-  const rowY = (s: number) => 34 + rows.indexOf(s) * 30;
+  const rowY = (s: number) => 56 + rows.indexOf(s) * 52;
+  const isLg = size === "lg";
+  const rDot = isLg ? 20 : 17;
+  const isPos3 = f?.position === 3 || nf?.position === 3;
+  const tapes = isPos3
+    ? [
+        { off: 2, label: "1" },
+        { off: 4, label: "2" },
+        { off: 5, label: "3" },
+        { off: 7, label: "4" },
+        { off: 8, label: en ? "P3·3" : "T3·3", faint: true },
+        { off: 10, label: en ? "P3·4" : "T3·4", faint: true },
+      ]
+    : [
+        { off: 2, label: "1" },
+        { off: 4, label: "2" },
+        { off: 5, label: "3" },
+        { off: 7, label: "4" },
+      ];
+
+  const dotX = (fi: NonNullable<typeof f>) => (fi.offset === 0 ? 74 : posX(fi.offset));
+  const noteLabelShort = (n: string) => noteName(n, lang).replace(/\d+$/, "");
+
   return (
-    <svg viewBox="0 0 520 150" className={className}>
-      <defs>
-        <linearGradient id="fb" x1="0" x2="1">
-          <stop offset="0" stopColor="#1a1512" />
-          <stop offset="1" stopColor="#0b0806" />
-        </linearGradient>
-      </defs>
-      <path d="M60,14 L515,6 L515,144 L60,136 Z" fill="url(#fb)" stroke="#3b2e24" />
-      <rect x="54" y="12" width="8" height="126" rx="2" fill="#efe6d2" />
-      {/* Băng dán vị trí ngón */}
-      {[2, 4, 5].map((o, i) => (
-        <g key={o}>
-          <line x1={posX(o)} x2={posX(o)} y1="14" y2="136" stroke="#e2b45b" strokeOpacity=".35" strokeWidth="3" strokeDasharray="1 0" />
-          <text x={posX(o)} y="148" fontSize="9" fill="#b8ab9b" textAnchor="middle">
-            {t("m.finger", { n: i + 1 })}
+    <svg
+      viewBox="0 0 900 260"
+      preserveAspectRatio="xMidYMid meet"
+      className={className}
+      role="img"
+      aria-label={note ? `${note} fingerboard` : "Violin fingerboard"}
+    >
+      {/* Mặt cần đàn gỗ mun phẳng theo thương hiệu (không gradient) */}
+      <path d="M98,28 L890,14 L890,246 L98,232 Z" fill="#1E1824" stroke="#2A1B37" strokeWidth="3" />
+      {/* Khúc chặn dây (nut) màu kem */}
+      <rect x="88" y="25" width="12" height="210" rx="3" fill="#F6EDDF" />
+
+      {/* Nhãn thế bấm 3 nếu cần */}
+      {isPos3 && (
+        <g>
+          <rect x={posX(5) - 34} y="2" width="68" height="20" rx="10" fill="#CFA55B" />
+          <text x={posX(5)} y="16" fontSize="12" fontWeight="800" fill="#171020" textAnchor="middle">
+            {en ? "Pos 3" : "Thế 3"}
           </text>
         </g>
-      ))}
-      {STRINGS.map((s, i) => (
-        <g key={s.id}>
-          <line x1="58" x2="515" y1={rowY(i)} y2={rowY(i)} stroke={s.color} strokeWidth={3 - i * 0.5} strokeOpacity=".9" />
-          <text x="17" y={rowY(i) + 4} fontSize="11" fill={s.color} fontWeight="700" textAnchor="middle">
-            {stringLabel(i, lang)}
-          </text>
-        </g>
-      ))}
+      )}
+
+      {/* Băng đánh dấu vị trí ngón (màu đồng phẳng #CFA55B) */}
+      {tapes.map((tp) => {
+        const tx = posX(tp.off);
+        if (tx > 875) return null;
+        return (
+          <g key={tp.off}>
+            <line
+              x1={tx}
+              x2={tx}
+              y1="28"
+              y2="232"
+              stroke="#CFA55B"
+              strokeOpacity={tp.faint ? 0.28 : 0.5}
+              strokeWidth={tp.faint ? 2 : 3}
+              strokeDasharray={tp.faint ? "6 4" : undefined}
+            />
+            <text x={tx} y="254" fontSize="14" fontWeight="700" fill="#EED9A4" fillOpacity={tp.faint ? 0.65 : 0.9} textAnchor="middle">
+              {tp.label}
+            </text>
+          </g>
+        );
+      })}
+
+      {/* 4 dây đàn màu phẳng thân thiện người mù màu */}
+      {STRINGS.map((s, i) => {
+        const isActive = f?.string === i;
+        const dimmed = highlightString && f && !isActive;
+        const baseW = 5.5 - i * 1.05;
+        return (
+          <g key={s.id} opacity={dimmed ? 0.45 : 1}>
+            <line
+              x1="92"
+              x2="890"
+              y1={rowY(i)}
+              y2={rowY(i)}
+              stroke={s.color}
+              strokeWidth={isActive ? baseW + 1.8 : baseW}
+              strokeLinecap="round"
+            />
+            <text x="34" y={rowY(i) + 6} fontSize="18" fill={s.color} fontWeight="800" textAnchor="middle">
+              {stringLabel(i, lang)}
+            </text>
+          </g>
+        );
+      })}
+
+      {/* Bản đồ nốt (tuỳ chọn) */}
       {showMap &&
         STRINGS.map((s, i) =>
-          [0, 2, 4, 5].map((o) => {
-            const midi = ["G3", "D4", "A4", "E5"][i];
+          [2, 4, 5, 7].map((o) => {
+            const open = ["G3", "D4", "A4", "E5"][i];
             const names =
               lang === "en"
-                ? { G3: ["G", "", "A", "", "B", "C"], D4: ["D", "", "E", "", "F♯", "G"], A4: ["A", "", "B", "", "C♯", "D"], E5: ["E", "", "F♯", "", "G♯", "A"] }[midi]!
-                : { G3: ["Sol", "", "La", "", "Si", "Đô"], D4: ["Rê", "", "Mi", "", "Fa#", "Sol"], A4: ["La", "", "Si", "", "Đô#", "Rê"], E5: ["Mi", "", "Fa#", "", "Sol#", "La"] }[midi]!;
-            const x = o === 0 ? 44 : posX(o);
+                ? {
+                    G3: { 2: "A", 4: "B", 5: "C", 7: "D" },
+                    D4: { 2: "E", 4: "F♯", 5: "G", 7: "A" },
+                    A4: { 2: "B", 4: "C♯", 5: "D", 7: "E" },
+                    E5: { 2: "F♯", 4: "G♯", 5: "A", 7: "B" },
+                  }[open]!
+                : {
+                    G3: { 2: "La", 4: "Si", 5: "Đô", 7: "Rê" },
+                    D4: { 2: "Mi", 4: "Fa#", 5: "Sol", 7: "La" },
+                    A4: { 2: "Si", 4: "Đô#", 5: "Rê", 7: "Mi" },
+                    E5: { 2: "Fa#", 4: "Sol#", 5: "La", 7: "Si" },
+                  }[open]!;
             return (
-              <text key={`${i}-${o}`} x={x} y={rowY(i) - 6} fontSize="9" fill="#cbbfae" textAnchor="middle">
-                {o === 0 ? "" : names[o]}
+              <text key={`${i}-${o}`} x={posX(o)} y={rowY(i) - 10} fontSize="13" fontWeight="600" fill="#F6EDDF" fillOpacity="0.7" textAnchor="middle">
+                {names[o as 2 | 4 | 5 | 7]}
               </text>
             );
           }),
         )}
+
+      {/* Nốt kế tiếp (vòng rỗng nét đứt để chuẩn bị ngón trước) */}
+      {nf && (!f || nf.string !== f.string || nf.offset !== f.offset) && (
+        <g opacity="0.6" pointerEvents="none">
+          <circle
+            cx={dotX(nf)}
+            cy={rowY(nf.string)}
+            r={rDot - 2}
+            fill="#171020"
+            stroke={STRINGS[nf.string].color}
+            strokeWidth="3"
+            strokeDasharray="6 4"
+          />
+          <text x={dotX(nf)} y={rowY(nf.string) + 6} fontSize="16" fontWeight="800" fill={STRINGS[nf.string].color} textAnchor="middle">
+            {nf.finger}
+          </text>
+        </g>
+      )}
+
+      {/* Nốt đang chơi */}
       {f && (
-        <g key={note} className="animate-pop" style={{ transformOrigin: `${f.offset === 0 ? 44 : posX(f.offset)}px ${rowY(f.string)}px` }}>
+        <g key={note ?? "cur"} className="animate-pop" style={{ transformOrigin: `${dotX(f)}px ${rowY(f.string)}px` }}>
           {f.offset === 0 ? (
-            <circle cx="44" cy={rowY(f.string)} r="8" fill="none" stroke={STRINGS[f.string].color} strokeWidth="3" />
+            <>
+              <circle cx={dotX(f)} cy={rowY(f.string)} r={rDot - 2} fill="#171020" stroke={STRINGS[f.string].color} strokeWidth="4.5" />
+              <text x={dotX(f)} y={rowY(f.string) + 7} fontSize="20" fontWeight="800" fill={STRINGS[f.string].color} textAnchor="middle">
+                0
+              </text>
+            </>
           ) : (
             <>
-              <circle cx={posX(f.offset)} cy={rowY(f.string)} r="13" fill={STRINGS[f.string].color} opacity=".3" />
-              <circle cx={posX(f.offset)} cy={rowY(f.string)} r="10" fill={STRINGS[f.string].color} />
-              <text x={posX(f.offset)} y={rowY(f.string) + 4} fontSize="12" fontWeight="800" fill="#0f0b12" textAnchor="middle">
+              <circle cx={dotX(f)} cy={rowY(f.string)} r={rDot + 6} fill={STRINGS[f.string].color} fillOpacity="0.24" />
+              <circle cx={dotX(f)} cy={rowY(f.string)} r={rDot} fill={STRINGS[f.string].color} />
+              <text x={dotX(f)} y={rowY(f.string) + 8} fontSize="22" fontWeight="900" fill="#171020" textAnchor="middle">
                 {f.finger}
               </text>
             </>
+          )}
+          {showNames && note && (
+            <text
+              x={dotX(f)}
+              y={rowY(f.string) - rDot - 8}
+              fontSize="15"
+              fontWeight="800"
+              fill="#F6EDDF"
+              textAnchor="middle"
+            >
+              {noteLabelShort(note)}
+            </text>
           )}
         </g>
       )}

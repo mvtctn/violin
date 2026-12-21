@@ -500,6 +500,14 @@ export function usePlayAlong({
           : "pa.tipLeftAdv";
 
   const curNote = active >= 0 ? notes[active]?.note ?? null : null;
+  const nextIndex = useMemo(() => {
+    const startIdx = active >= 0 ? active + 1 : 0;
+    for (let i = startIdx; i < notes.length; i++) {
+      if (notes[i]?.note) return i;
+    }
+    return -1;
+  }, [active, notes]);
+  const nextNote = nextIndex >= 0 ? notes[nextIndex]?.note ?? null : null;
 
   return {
     events,
@@ -514,12 +522,14 @@ export function usePlayAlong({
     paused,
     countingIn,
     active,
+    nextIndex,
     elapsed,
     progress,
     currentBeat,
     currentBar,
     beatPulse,
     curNote,
+    nextNote,
     useMic,
     setUseMic,
     micErr,
