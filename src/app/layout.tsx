@@ -24,12 +24,19 @@ export async function generateMetadata(): Promise<Metadata> {
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
     appleWebApp: { capable: true, title: "Violit", statusBarStyle: "black-translucent" },
     formatDetection: { telephone: false },
-    icons: { icon: "/icon.svg", apple: "/icons/180" },
+    icons: {
+      icon: [
+        { url: "/icon.svg", type: "image/svg+xml" },
+        { url: "/icons/32", sizes: "32x32", type: "image/png" },
+        { url: "/icons/192", sizes: "192x192", type: "image/png" },
+      ],
+      apple: [{ url: "/icons/180", sizes: "180x180", type: "image/png" }],
+    },
   };
 }
 
 export const viewport: Viewport = {
-  themeColor: "#0f0b12",
+  themeColor: "#171020",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

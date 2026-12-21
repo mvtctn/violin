@@ -1,5 +1,5 @@
 /* Service worker Violit: cache tài nguyên tĩnh, mẫu thu âm thanh, trang ngoại tuyến khi mất mạng. */
-const VERSION = "violit-v5";
+const VERSION = "violit-v6";
 const STATIC = `${VERSION}-static`;
 const SAMPLES = `${VERSION}-samples`;
 const PAGES = `${VERSION}-pages`;

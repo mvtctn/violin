@@ -3,6 +3,7 @@ import path from "node:path";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb } from "pdf-lib";
 import QRCode from "qrcode";
+import { MARK_PATHS, wordmarkPaths } from "@/lib/brand";
 
 let cachedRegular: Uint8Array | null = null;
 let cachedBold: Uint8Array | null = null;
@@ -35,15 +36,15 @@ export async function buildCertificatePdf(opts: {
   const H = 595; // A4 landscape
   const page = pdf.addPage([W, H]);
 
-  const gold = rgb(0.89, 0.71, 0.36);
-  const goldSoft = rgb(0.65, 0.50, 0.24);
-  const cream = rgb(0.98, 0.96, 0.92);
+  const night = rgb(0.090, 0.063, 0.125); // #171020
+  const gold = rgb(0.812, 0.647, 0.357); // #CFA55B
+  const goldSoft = rgb(0.612, 0.455, 0.196); // #9C7432
+  const cream = rgb(0.965, 0.929, 0.875); // #F6EDDF
   const muted = rgb(0.76, 0.72, 0.68);
-  const teal = rgb(0.37, 0.70, 0.63);
-  const rose = rgb(0.77, 0.36, 0.54);
+  const teal = rgb(0.373, 0.702, 0.631); // #5FB3A1
 
-  // Background + double decorative border
-  page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: rgb(0.055, 0.039, 0.082) });
+  // Background + double decorative border (flat colors per BRAND.md)
+  page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: night });
   page.drawRectangle({ x: 22, y: 22, width: W - 44, height: H - 44, borderColor: gold, borderWidth: 2.5 });
   page.drawRectangle({ x: 32, y: 32, width: W - 64, height: H - 64, borderColor: goldSoft, borderWidth: 0.9 });
 
@@ -56,21 +57,39 @@ export async function buildCertificatePdf(opts: {
     page.drawCircle({ x: cx, y: cy, size: 4, color: gold });
   }
 
-  // Violit emblem (V bow mark + flame spark)
-  const logoX = W / 2;
-  const logoY = H - 72;
-  page.drawCircle({ x: logoX, y: logoY, size: 22, color: rgb(0.14, 0.09, 0.2), borderColor: gold, borderWidth: 1.5 });
-  page.drawLine({ start: { x: logoX - 9, y: logoY + 10 }, end: { x: logoX, y: logoY - 11 }, thickness: 3, color: gold });
-  page.drawLine({ start: { x: logoX + 9, y: logoY + 10 }, end: { x: logoX, y: logoY - 11 }, thickness: 3, color: rose });
-  page.drawCircle({ x: logoX, y: logoY + 5, size: 2.6, color: cream });
+  // Official Violit flat mark + wordmark via pdf-lib drawSvgPath (no font dependency)
+  const markScale = 0.115;
+  page.drawSvgPath(MARK_PATHS.body, {
+    x: W / 2,
+    y: H - 30,
+    scale: markScale,
+    color: gold,
+  });
+  page.drawSvgPath(MARK_PATHS.fingerboard, {
+    x: W / 2,
+    y: H - 30,
+    scale: markScale,
+    color: night,
+  });
+  const wm = wordmarkPaths();
+  const wmScale = 0.16;
+  const wmW = wm.width * wmScale;
+  const wmX = (W - wmW) / 2;
+  const wmY = H - 96;
+  page.drawSvgPath(wm.d, { x: wmX, y: wmY, scale: wmScale, color: cream });
+  // Draw letter O cleanly (outer cream ellipse + inner night counter hole)
+  const oCx = wmX + (4 + 84 + 20 + 33 + 30 + 46) * wmScale;
+  const oCy = wmY - 50 * wmScale;
+  page.drawEllipse({ x: oCx, y: oCy, xScale: 45 * wmScale, yScale: 51.5 * wmScale, color: cream });
+  page.drawEllipse({ x: oCx, y: oCy, xScale: 29.5 * wmScale, yScale: 47.6 * wmScale, color: night });
 
   const drawCentered = (text: string, y: number, size: number, font: typeof fontBold, color: typeof gold) => {
     const w = font.widthOfTextAtSize(text, size);
     page.drawText(text, { x: (W - w) / 2, y, size, font, color });
   };
 
-  drawCentered("CHỨNG NHẬN HOÀN THÀNH", H - 122, 22, fontBold, gold);
-  drawCentered("CERTIFICATE OF COMPLETION", H - 144, 11, fontReg, muted);
+  drawCentered("CHỨNG NHẬN HOÀN THÀNH", H - 142, 22, fontBold, gold);
+  drawCentered("CERTIFICATE OF COMPLETION", H - 164, 11, fontReg, muted);
 
   drawCentered("Trân trọng trao cho  /  Awarded to", H - 188, 12, fontReg, muted);
 

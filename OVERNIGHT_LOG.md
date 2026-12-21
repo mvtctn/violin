@@ -187,6 +187,42 @@ Kết thúc đợt sửa: 2026-12-21T06:36+07:00
   - Gói `@electric-sql/pglite` không cài sẵn trong `node_modules`, nên chưa chạy tự động test 4 tài khoản giả trên PGlite (cần chạy thủ công hoặc cài PGlite để kiểm thử E2E 4 tài khoản). Đã rà soát kỹ từng điều kiện RBAC server-side (`getClassAccess`, `role === 'teacher'`, `c.teacher_id`, `s.user_id`).
   - Chưa chụp ảnh màn hình `qa/roles/` (375/1440px, VI/EN) do môi trường CLI không có Chromium/Playwright headless.
 
+---
+
+## Thương hiệu & logo Violit mới (brand — 2026-12-21T07:08 → 07:11+07:00)
+
+### Đã triển khai
+- **Một nguồn hình duy nhất (`src/lib/brand.ts`)**: chép nguyên bản hình học và bảng màu từ `design/brand/build.mjs` (`COLORS`, `TAGLINES`, `MARK_PATHS`, `markSvg`, `appIconSvg`, `faviconSvg`, `wordmarkSvg`, `lockupHorizontalSvg`, `lockupHeaderSvg`, `lockupStackedSvg`).
+- **Component logo (`src/components/art/ViolitLogo.tsx`)**:
+  - `ViolitMark` (`tone: dark | light | mono-night | mono-cream`), `ViolitWordmark` (dựng bằng SVG path Didone, không dùng font, không tô gradient `"lit"`), `ViolitLockup` (`variant: header | horizontal | stacked`, `onLight`), đều có `role="img"` và `aria-label="Violit"`.
+- **Thay logo toàn site**:
+  - `PublicHeaderClient.tsx` & `Nav.tsx` desktop: `ViolitLockup variant="header"` (36–40px).
+  - `Nav.tsx` mobile: `ViolitMark` gọn.
+  - `PublicShell.tsx` footer: `ViolitLockup variant="horizontal"` có `VIOLIN ACADEMY`.
+  - `login/page.tsx`: `ViolitLockup variant="stacked"`.
+  - `PwaRegister.tsx`: `ViolitMark` mới.
+- **Icon, PWA & OG**:
+  - `src/app/icon.svg`: khớp byte-for-byte với `design/brand/violit-favicon.svg`.
+  - `src/app/icons/[size]/route.tsx`: hỗ trợ `16, 32, 48, 64, 180, 192, 512` (`≥ 64` dùng `appIconSvg`, `< 64` dùng `faviconSvg`, hỗ trợ `?maskable=1`).
+  - `src/app/manifest.ts`: đủ `purpose: "any"` và `"maskable"`, `theme_color` / `background_color` = `#171020`.
+  - `src/app/layout.tsx`: `themeColor: "#171020"`, `icons` (SVG + PNG 32/192 + Apple 180).
+  - `public/sw.js`: tăng `VERSION = "violit-v6"`.
+  - `src/app/opengraph-image.tsx`: nền `#171020` phẳng, lockup dọc ở giữa, tagline VI/EN động theo ngôn ngữ, không gradient.
+- **Chứng chỉ PDF (`src/lib/certificate-pdf.ts`)**: nền `#171020` & màu phẳng theo `BRAND.md`; nhúng trực tiếp path SVG biểu tượng & wordmark `VIOLIT` bằng `pdf-lib` `drawSvgPath` (+ chữ `O` khoét lỗ sắc nét).
+- **Bảng màu phẳng (`src/app/globals.css`)**: cập nhật `@theme` (`--color-gold: #CFA55B`, `--color-gold-deep: #9C7432`, `--color-gold-light: #EED9A4`, `--color-night: #171020`, `--color-ink: #0D0912`, `--color-plum: #2A1B37`, `--color-cream: #F6EDDF`, `--color-rose: #C55D8A`, `--color-teal: #5FB3A1`); chuyển `.btn-gold` và `.text-gradient` sang màu phẳng.
+- **Trang `/brand`** (`noindex`, không đưa vào sitemap): hiển thị `BRAND.md`, các biến thể logo trên nền tối & sáng, bảng màu và nút tải 14 file SVG từ `public/brand/`.
+- **Dọn dẹp**: `git grep "M126 138" src/ public/` trả về 0 kết quả.
+
+### Trung thực về kiểm tra
+- **Đã kiểm tra trong CLI**:
+  - `node design/brand/build.mjs` sinh đủ 14 SVG, `src/app/icon.svg` khớp byte-for-byte với `design/brand/violit-favicon.svg`.
+  - `git grep "M126 138"` → 0 kết quả.
+  - `npx tsc --noEmit` & `npx next build` PASS sạch (exit code 0).
+  - Kiểm tra HTTP live sau deploy: `/icon.svg`, `/icons/512`, `/icons/192?maskable=1`, `/icons/180`, `/opengraph-image`, `/brand` đều trả `200`.
+- **Chưa kiểm tra được trong CLI**:
+  - Chụp ảnh `qa/brand/` (header 375/768/1440px, tab favicon, icon PWA Android/iOS, OG VI/EN, PDF chứng chỉ) do môi trường CLI không có Chromium/Playwright headless.
+
+
 
 
 

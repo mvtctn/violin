@@ -1,39 +1,230 @@
-/** Thương hiệu & biểu tượng ứng dụng Violit (đồng bộ với src/app/icon.svg) – dùng cho Favicon, PWA icon và OpenGraph. */
+/**
+ * Single source of truth for the official Violit brand geometry & palette.
+ * Ported 1:1 from `design/brand/build.mjs` (do not hand-edit shapes elsewhere).
+ */
 export const BRAND_NAME = "Violit";
 
-export const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="vbg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2b1b38"/>
-      <stop offset=".55" stop-color="#171020"/>
-      <stop offset="1" stop-color="#0b0810"/>
-    </linearGradient>
-    <linearGradient id="vgold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffe6a3"/>
-      <stop offset=".48" stop-color="#e2b45b"/>
-      <stop offset="1" stop-color="#c55d8a"/>
-    </linearGradient>
-    <radialGradient id="vglow" cx="50%" cy="44%" r="48%">
-      <stop offset="0" stop-color="#e2b45b" stop-opacity=".35"/>
-      <stop offset=".6" stop-color="#c55d8a" stop-opacity=".12"/>
-      <stop offset="1" stop-color="#0f0b12" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <rect width="512" height="512" rx="116" fill="url(#vbg)"/>
-  <rect x="8" y="8" width="496" height="496" rx="110" fill="none" stroke="url(#vgold)" stroke-opacity=".24" stroke-width="3"/>
-  <circle cx="256" cy="236" r="196" fill="url(#vglow)"/>
-  <!-- 4 dây đàn thanh mảnh ở nền -->
-  <g stroke="#f6eddf" stroke-opacity=".18" stroke-width="2.2">
-    <line x1="232" y1="88" x2="244" y2="410"/>
-    <line x1="248" y1="84" x2="252" y2="414"/>
-    <line x1="264" y1="84" x2="260" y2="414"/>
-    <line x1="280" y1="88" x2="268" y2="410"/>
-  </g>
-  <!-- Chữ V cách điệu từ hai nét vĩ & thân đàn -->
-  <path d="M126 138 L242 384 C248 396 264 396 270 384 L386 138" fill="none" stroke="url(#vgold)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Ngọn lửa / tia sáng âm nhạc (Lit) & lỗ chữ F cách điệu ở tâm -->
-  <path d="M256 122 C270 158 294 176 294 206 C294 228 277 244 256 244 C235 244 218 228 218 206 C218 176 242 158 256 122 Z" fill="url(#vgold)"/>
-  <circle cx="256" cy="204" r="11" fill="#171020"/>
-  <!-- Cánh vĩ lướt chéo tạo điểm nhấn động -->
-  <line x1="112" y1="312" x2="404" y2="152" stroke="#ffe6a3" stroke-width="8" stroke-linecap="round" stroke-opacity=".85"/>
+export const COLORS = {
+  gold: "#CFA55B", // Đồng vàng – màu chính
+  goldLight: "#EED9A4", // Vàng sáng – điểm sáng
+  goldDeep: "#9C7432", // Đồng đậm – dùng trên nền sáng
+  night: "#171020", // Tím đêm – nền chính
+  nightDeep: "#0D0912",
+  plum: "#2A1B37", // Tím mận – lớp nền phụ
+  cream: "#F6EDDF", // Kem – chữ / nền sáng
+  rose: "#C55D8A", // Hồng nhung – nhấn phụ
+  teal: "#5FB3A1", // Xanh ngọc – trạng thái / thành công
+} as const;
+
+export const TAGLINES = {
+  vi: "Thắp sáng tiếng đàn của bạn.",
+  en: "Light up your violin.",
+} as const;
+
+const HALF: readonly [number, number, number, number, number, number][] = [
+  [44, 150, 78, 164, 79, 204], // upper bout
+  [80, 230, 72, 242, 64, 248], // into upper corner
+  [50, 256, 46, 272, 48, 290], // C-bout (waist)
+  [50, 304, 58, 312, 70, 318], // lower corner
+  [88, 330, 96, 350, 95, 376], // lower bout
+  [94, 418, 54, 446, 0, 446], // to the end button
+];
+
+function buildBodyPath(): string {
+  let d = "M0 150 ";
+  for (const s of HALF) d += `C${s.join(" ")} `;
+  const pts: [number, number][] = [[0, 150], ...HALF.map((s) => [s[4], s[5]] as [number, number])];
+  for (let i = HALF.length - 1; i >= 0; i--) {
+    const s = HALF[i];
+    const [px, py] = pts[i];
+    d += `C${-s[2]} ${s[3]} ${-s[0]} ${s[1]} ${-px} ${py} `;
+  }
+  return d + "Z";
+}
+
+export const MARK_PATHS = {
+  body: buildBodyPath(),
+  neck: "M-10 40 L10 40 L11 152 L-11 152 Z",
+  fingerboard: "M-9 52 L9 52 L15 318 L-15 318 Z",
+  pegbox: "M-9 18 L9 18 L10 56 L-10 56 Z",
+  pegs: "M-24 26h15v7h-15Z M9 26h15v7h-15Z M-24 42h15v7h-15Z M9 42h15v7h-15Z",
+  tailpiece: "M-13 360 L13 360 L8 424 C6 430 -6 430 -8 424 Z",
+  bridge: "M-24 336 h48 v7 h-48 Z",
+  fLeft: "M-26 298 C-31 314 -36 330 -40 352",
+  fRight: "M26 298 C31 314 36 330 40 352",
+  strings: [-6, -2, 2, 6] as readonly number[],
+  tilt: 32,
+  bowAngle: -52,
+  bowStick: "M-4 -250 L4 -250 L3 150 L-3 150 Z",
+  bowTip: "M-4 -250 L11 -258 L11 -240 L3 -232 Z",
+};
+
+export type MarkTone = "dark" | "light" | "mono-night" | "mono-cream";
+export type MarkPalette = { body: string; dark: string; line: string };
+
+export const MARK_PALETTES: Record<MarkTone, MarkPalette> = {
+  dark: { body: COLORS.gold, dark: COLORS.night, line: COLORS.cream },
+  light: { body: COLORS.goldDeep, dark: COLORS.cream, line: COLORS.night },
+  "mono-night": { body: COLORS.night, dark: COLORS.cream, line: COLORS.night },
+  "mono-cream": { body: COLORS.cream, dark: COLORS.night, line: COLORS.cream },
+};
+
+export function markShapesMarkup(p: MarkPalette, { simple = false } = {}): string {
+  const violin = `
+    <g transform="translate(256 256) rotate(${MARK_PATHS.tilt}) scale(.9) translate(0 -223)">
+      <path d="${MARK_PATHS.body}" fill="${p.body}" transform="scale(.86 1)"/>
+      <path d="${MARK_PATHS.neck}" fill="${p.body}"/>
+      <path d="${MARK_PATHS.pegbox}" fill="${p.body}"/>
+      <circle cx="0" cy="14" r="17" fill="${p.body}"/>
+      ${simple ? "" : `<circle cx="3" cy="13" r="8" fill="${p.dark}"/><circle cx="5" cy="12" r="3.5" fill="${p.body}"/><path d="${MARK_PATHS.pegs}" fill="${p.body}"/>`}
+      <path d="${MARK_PATHS.fingerboard}" fill="${p.dark}"/>
+      ${
+        simple
+          ? ""
+          : `<path d="${MARK_PATHS.tailpiece}" fill="${p.dark}"/>
+      <g fill="none" stroke="${p.dark}" stroke-width="7" stroke-linecap="round"><path d="${MARK_PATHS.fLeft}"/><path d="${MARK_PATHS.fRight}"/></g>
+      <g fill="${p.dark}"><circle cx="-26" cy="297" r="5.5"/><circle cx="26" cy="297" r="5.5"/><circle cx="-40" cy="354" r="6.5"/><circle cx="40" cy="354" r="6.5"/></g>
+      <path d="${MARK_PATHS.bridge}" fill="${p.line}"/>
+      <g stroke="${p.line}" stroke-width="1.6">${MARK_PATHS.strings.map((x) => `<line x1="${x * 0.7}" y1="44" x2="${x * 1.6}" y2="392"/>`).join("")}</g>`
+      }
+    </g>`;
+  const bow = simple
+    ? ""
+    : `
+    <g transform="translate(214 322) rotate(${MARK_PATHS.bowAngle})">
+      <path d="${MARK_PATHS.bowStick}" fill="${p.line}"/>
+      <path d="${MARK_PATHS.bowTip}" fill="${p.line}"/>
+      <rect x="-9" y="112" width="18" height="34" rx="4" fill="${p.body}"/>
+      <rect x="-5" y="150" width="10" height="16" rx="3" fill="${p.line}"/>
+    </g>`;
+  return violin + bow;
+}
+
+/** Bare mark, transparent background. */
+export function markSvg(tone: MarkTone = "dark"): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${markShapesMarkup(MARK_PALETTES[tone])}</svg>`;
+}
+
+/** App icon: flat night tile. maskable → full-bleed square, artwork inside the 80% safe zone. */
+export function appIconSvg({ maskable = false } = {}): string {
+  const rx = maskable ? 0 : 112;
+  const scale = maskable ? 0.76 : 0.9;
+  const off = (512 - 512 * scale) / 2;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="${rx}" fill="${COLORS.night}"/>
+  <g transform="translate(${off} ${off}) scale(${scale})">${markShapesMarkup(MARK_PALETTES.dark)}</g>
 </svg>`;
+}
+
+/** Favicon (16–32 px): silhouette only – body, neck, scroll, fingerboard. */
+export function faviconSvg(): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="${COLORS.night}"/>
+  <g transform="translate(20 20) scale(.92)">${markShapesMarkup(MARK_PALETTES.dark, { simple: true })}</g>
+</svg>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* WORDMARK: VIOLIT – hand-built high-contrast serif (Didone-like)    */
+/* ------------------------------------------------------------------ */
+const S = 3.6;
+const W = 15;
+const r = (x: number, y: number, w: number, h: number) => `M${x} ${y}h${w}v${h}h${-w}Z`;
+
+const GLYPHS: Record<string, { adv: number; d: (x: number) => string; evenodd?: boolean }> = {
+  V: {
+    adv: 84,
+    d: (x) =>
+      `M${x + 4} 0 L${x + 23} 0 L${x + 44} 82 L${x + 71} 0 L${x + 76} 0 L${x + 45} 101 L${x + 39} 101 Z` +
+      r(x - 4, 0, 38, S) +
+      r(x + 63, 0, 22, S),
+  },
+  I: { adv: 33, d: (x) => r(x + 9, 0, W, 100) + r(x, 0, 33, S) + r(x, 100 - S, 33, S) },
+  O: {
+    adv: 92,
+    d: (x) => {
+      const cx = x + 46;
+      const e = (rx: number, ry: number) => `M${cx - rx} 50 A${rx} ${ry} 0 1 0 ${cx + rx} 50 A${rx} ${ry} 0 1 0 ${cx - rx} 50 Z`;
+      return e(45, 51.5) + e(29.5, 47.6);
+    },
+    evenodd: true,
+  },
+  L: {
+    adv: 70,
+    d: (x) =>
+      r(x + 9, 0, W, 100) +
+      r(x, 0, 33, S) +
+      r(x, 100 - S, 70, S) +
+      `M${x + 70} ${100 - S} L${x + 70} 72 L${x + 66.4} 72 C${x + 64} 86 ${x + 58} ${96} ${x + 48} ${100 - S} Z`,
+  },
+  T: {
+    adv: 80,
+    d: (x) =>
+      r(x, 0, 80, S) +
+      `M${x} 0 L${x + S} 0 L${x + S} 26 C${x + 5} 14 ${x + 12} ${S + 2} ${x + 22} ${S} Z` +
+      `M${x + 80} 0 L${x + 80 - S} 0 L${x + 80 - S} 26 C${x + 75} 14 ${x + 68} ${S + 2} ${x + 58} ${S} Z` +
+      r(x + 32.5, 0, W, 100) +
+      r(x + 22, 100 - S, 36, S),
+  },
+};
+const TRACK = 30;
+const KERN: Record<string, number> = { VI: -10, IO: 0, OL: 0, LI: -8, IT: 0 };
+
+export function wordmarkPaths() {
+  const word = "VIOLIT";
+  let x = 4;
+  let d = "";
+  let oddD = "";
+  for (let i = 0; i < word.length; i++) {
+    const g = GLYPHS[word[i]];
+    if (g.evenodd) oddD += g.d(x);
+    else d += g.d(x);
+    const pair = word[i] + (word[i + 1] ?? "");
+    x += g.adv + (i < word.length - 1 ? TRACK + (KERN[pair] ?? 0) : 0);
+  }
+  return { d, oddD, width: x + 4 };
+}
+
+export function wordmarkSvg(fill: string = COLORS.cream): string {
+  const { d, oddD, width } = wordmarkPaths();
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -4 ${width} 110"><g fill="${fill}"><path d="${d}"/><path fill-rule="evenodd" d="${oddD}"/></g></svg>`;
+}
+
+export function lockupHorizontalSvg({ onLight = false, tagline = true } = {}): string {
+  const { d, oddD, width } = wordmarkPaths();
+  const text = onLight ? COLORS.night : COLORS.cream;
+  const pal = onLight ? MARK_PALETTES.light : MARK_PALETTES.dark;
+  const mk = 220;
+  const gap = 30;
+  const wx = mk + gap;
+  const total = wx + width;
+  const tag = tagline
+    ? `<text x="${wx + 4}" y="146" font-family="Georgia, 'Times New Roman', serif" font-size="19" letter-spacing="9.5" fill="${onLight ? COLORS.goldDeep : COLORS.gold}">VIOLIN ACADEMY</text>`
+    : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -50 ${total} ${tagline ? 215 : 180}">
+  
+  <g transform="translate(6 -60) scale(${mk / 512})">${markShapesMarkup(pal)}</g>
+  <g transform="translate(${wx} 12)" fill="${text}"><path d="${d}"/><path fill-rule="evenodd" d="${oddD}"/></g>
+  ${tag}
+</svg>`;
+}
+
+export function lockupStackedSvg({ onLight = false } = {}): string {
+  const { d, oddD, width } = wordmarkPaths();
+  const text = onLight ? COLORS.night : COLORS.cream;
+  const pal = onLight ? MARK_PALETTES.light : MARK_PALETTES.dark;
+  const W2 = Math.max(width, 300) + 40;
+  const mk = 220;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W2} 400">
+  
+  <g transform="translate(${(W2 - mk) / 2} 0) scale(${mk / 512})">${markShapesMarkup(pal)}</g>
+  <g transform="translate(${(W2 - width) / 2} 250)" fill="${text}"><path d="${d}"/><path fill-rule="evenodd" d="${oddD}"/></g>
+  <text x="${W2 / 2}" y="388" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="19" letter-spacing="9.5" fill="${onLight ? COLORS.goldDeep : COLORS.gold}">VIOLIN ACADEMY</text>
+</svg>`;
+}
+
+export const lockupHeaderSvg = (opts: { onLight?: boolean } = {}) =>
+  lockupHorizontalSvg({ onLight: opts.onLight, tagline: false });
+
+/** Backwards-compatible alias pointing to the new flat app icon. */
+export const ICON_SVG = appIconSvg();

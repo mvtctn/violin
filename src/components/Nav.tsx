@@ -5,7 +5,7 @@ import { useState } from "react";
 import { signOutEverywhere } from "@/lib/vibeauth-client";
 import { LangToggle, useLang, useT } from "@/lib/i18n-client";
 import { Icon } from "@/components/art/Icons";
-import { ViolitMark, ViolitWordmark } from "@/components/art/ViolitLogo";
+import { ViolitLockup, ViolitMark } from "@/components/art/ViolitLogo";
 
 type NavItem = { href: string; key: string; icon: string };
 const GROUPS: { labelKey: string; items: NavItem[] }[] = [
@@ -78,9 +78,8 @@ export function Nav({
   return (
     <>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/5 bg-ink/70 p-4 backdrop-blur-xl lg:flex">
-        <Link href="/dashboard" className="mb-5 flex items-center gap-3 px-1">
-          <ViolitMark className="h-9 w-9 shadow-lg shadow-gold/20" />
-          <ViolitWordmark className="text-2xl" />
+        <Link href="/dashboard" className="mb-5 flex items-center px-1">
+          <ViolitLockup variant="header" className="h-10 w-auto" />
         </Link>
         <nav className="flex flex-1 flex-col gap-4 overflow-y-auto pr-1">
           {role === "teacher" && (
@@ -168,9 +167,8 @@ export function Nav({
 
       {/* Mobile & Tablet Top Header */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/5 bg-ink/85 px-4 py-3 backdrop-blur-xl lg:hidden">
-        <Link href="/dashboard" className="flex items-center gap-2 font-display text-lg font-bold">
-          <ViolitMark className="h-8 w-8" />
-          <ViolitWordmark className="text-xl" />
+        <Link href="/dashboard" className="flex items-center">
+          <ViolitMark className="h-9 w-9" />
         </Link>
         <div className="flex items-center gap-2.5 text-sm">
           <LangToggle compact />

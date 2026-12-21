@@ -11,16 +11,18 @@
 @theme {
   --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Playfair Display", Georgia, serif;
-  --color-ink: #0f0b12;
-  --color-night: #17111d;
-  --color-plum: #231a2c;
-  --color-cream: #f6eddf;
+  --color-ink: #0D0912;
+  --color-night: #171020;
+  --color-plum: #2A1B37;
+  --color-cream: #F6EDDF;
   --color-muted: #b8ab9b;
-  --color-gold: #e2b45b;
-  --color-amber: #c98a2e;
+  --color-gold: #CFA55B;
+  --color-gold-deep: #9C7432;
+  --color-gold-light: #EED9A4;
+  --color-amber: #C98A2E;
   --color-wood: #9c4f26;
-  --color-rose: #c55d8a;
-  --color-teal: #5fb3a1;
+  --color-rose: #C55D8A;
+  --color-teal: #5FB3A1;
 }
 
 html {
@@ -65,13 +67,12 @@ body {
   cursor: not-allowed;
 }
 .btn-gold {
-  background: linear-gradient(135deg, #f0c97a, #c98a2e);
-  color: #1b1206;
-  box-shadow: 0 8px 24px -8px rgba(226, 180, 91, 0.6);
+  background: var(--color-gold);
+  color: var(--color-night);
 }
 .btn-gold:hover:not(:disabled) {
+  background: var(--color-gold-light);
   transform: translateY(-1px);
-  box-shadow: 0 12px 30px -8px rgba(226, 180, 91, 0.75);
 }
 .btn-ghost {
   border: 1px solid rgba(255, 255, 255, 0.15);
@@ -81,10 +82,7 @@ body {
   background: rgba(255, 255, 255, 0.07);
 }
 .text-gradient {
-  background: linear-gradient(120deg, #f8dca0 0%, #e2b45b 45%, #c55d8a 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--color-gold);
 }
 .chip {
   display: inline-flex;

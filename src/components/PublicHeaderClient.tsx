@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LangToggle, useLang } from "@/lib/i18n-client";
-import { ViolitMark, ViolitWordmark } from "@/components/art/ViolitLogo";
+import { ViolitLockup } from "@/components/art/ViolitLogo";
 
 const TXT = {
   vi: {
@@ -70,9 +70,8 @@ export function PublicHeaderClient() {
         }`}
       >
         <nav className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 sm:px-8" aria-label={x.nav}>
-          <Link href="/" className="flex items-center gap-2.5 font-display text-xl font-bold">
-            <ViolitMark className={scrolled ? "h-8 w-8 transition-all" : "h-9 w-9 transition-all"} />
-            <ViolitWordmark className="hidden text-xl min-[380px]:inline" />
+          <Link href="/" className="flex items-center">
+            <ViolitLockup variant="header" className={scrolled ? "h-9 w-auto transition-all" : "h-10 w-auto transition-all"} />
           </Link>
 
           <div className="hidden items-center gap-5 text-sm lg:flex">

@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getT } from "@/i18n/server";
 import { LangToggle } from "@/lib/i18n-client";
 import { ViolinSvg } from "@/components/ViolinArt";
-import { ViolitWordmark } from "@/components/art/ViolitLogo";
+import { ViolitLockup } from "@/components/art/ViolitLogo";
 import { LoginForm } from "./login-form";
 
 export async function generateMetadata() {
@@ -33,10 +33,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             </Link>
             <LangToggle compact />
           </div>
-          <h1 className="font-display text-4xl font-bold">
-            {t("lg.welcome")} <ViolitWordmark />
-          </h1>
-          <p className="mt-3 mb-8 text-muted">{t("lg.desc")}</p>
+          <div className="mb-6 flex justify-center lg:justify-start">
+            <ViolitLockup variant="stacked" className="h-36 w-auto" />
+          </div>
+          <h1 className="sr-only">{t("lg.welcome")} Violit</h1>
+          <p className="mb-6 text-sm text-muted">{t("lg.desc")}</p>
           <LoginForm />
         </div>
       </section>

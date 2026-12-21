@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getLang } from "@/i18n/server";
 import { LangToggle } from "@/lib/i18n-client";
-import { ViolitMark, ViolitWordmark } from "@/components/art/ViolitLogo";
+import { ViolitLockup } from "@/components/art/ViolitLogo";
 import { PublicHeaderClient } from "./PublicHeaderClient";
 
 const TXT = {
@@ -35,10 +35,7 @@ export async function PublicFooter() {
     <footer className="mt-20 border-t border-white/5 bg-black/20">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 text-sm sm:grid-cols-3 sm:px-8">
         <div>
-          <div className="flex items-center gap-2.5">
-            <ViolitMark className="h-8 w-8" />
-            <ViolitWordmark className="text-xl" />
-          </div>
+          <ViolitLockup variant="horizontal" className="h-12 w-auto" />
           <p className="mt-3 text-muted">{x.about}</p>
           <LangToggle className="mt-4" />
         </div>
