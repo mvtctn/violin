@@ -13,6 +13,21 @@ export type Profile = {
   daily_goal_min: number;
   total_minutes: number;
   show_on_leaderboard: boolean;
+  role: "student" | "teacher";
+  onboarded: boolean;
+  avatar_data: string | null;
+  bio: string | null;
+  city: string | null;
+  skill_level: string | null;
+  goals: string[];
+  instrument_size: string | null;
+  practice_reminder: boolean;
+  locale: string | null;
+  timezone: string;
+  is_minor: boolean;
+  public_profile: boolean;
+  handle: string | null;
+  show_certificates: boolean;
 };
 
 /** Ngày hiện tại theo giờ Việt Nam, dạng YYYY-MM-DD. */
@@ -29,7 +44,13 @@ export async function ensureProfile(userId: string, email: string | null, name: 
     INSERT INTO profiles (user_id, email, display_name)
     VALUES (${userId}, ${email}, ${(name ?? "").slice(0, 60)})
     ON CONFLICT (user_id) DO UPDATE SET email = COALESCE(EXCLUDED.email, profiles.email)
-    RETURNING user_id, email, display_name, xp, streak, best_streak, to_char(last_practice_date, 'YYYY-MM-DD') AS last_practice_date, daily_goal_min, total_minutes, show_on_leaderboard`;
+    RETURNING
+      user_id, email, display_name, xp, streak, best_streak,
+      to_char(last_practice_date, 'YYYY-MM-DD') AS last_practice_date,
+      daily_goal_min, total_minutes, show_on_leaderboard,
+      role, onboarded, avatar_data, bio, city, skill_level, goals,
+      instrument_size, practice_reminder, locale, timezone,
+      is_minor, public_profile, handle, show_certificates`;
   return rows[0];
 }
 

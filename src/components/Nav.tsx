@@ -49,7 +49,23 @@ const GROUPS: { labelKey: string; items: NavItem[] }[] = [
 
 const ALL_ITEMS: NavItem[] = GROUPS.flatMap((g) => g.items);
 
-export function Nav({ name, xp, streak, rank }: { name: string; xp: number; streak: number; rank: string }) {
+export function Nav({
+  name,
+  xp,
+  streak,
+  rank,
+  role = "student",
+  avatarData = null,
+  pendingGrades = 0,
+}: {
+  name: string;
+  xp: number;
+  streak: number;
+  rank: string;
+  role?: "student" | "teacher";
+  avatarData?: string | null;
+  pendingGrades?: number;
+}) {
   const path = usePathname();
   const router = useRouter();
   const t = useT();
@@ -67,6 +83,27 @@ export function Nav({ name, xp, streak, rank }: { name: string; xp: number; stre
           <ViolitWordmark className="text-2xl" />
         </Link>
         <nav className="flex flex-1 flex-col gap-4 overflow-y-auto pr-1">
+          {role === "teacher" && (
+            <div className="space-y-0.5">
+              <div className="px-3 pb-1 text-[10px] font-semibold tracking-widest text-[#CFA55B] uppercase">{t("nav.g.teach")}</div>
+              <Link
+                href="/teach"
+                className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium transition ${
+                  active("/teach") ? "bg-[#CFA55B]/20 text-[#CFA55B] ring-1 ring-[#CFA55B]/40" : "text-cream/85 hover:bg-white/5"
+                }`}
+              >
+                <span className="flex items-center gap-3 truncate">
+                  <Icon name="users" className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{t("nav.teach")}</span>
+                </span>
+                {pendingGrades > 0 && (
+                  <span className="rounded-full bg-[#C55D8A] px-2 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                    {pendingGrades}
+                  </span>
+                )}
+              </Link>
+            </div>
+          )}
           {GROUPS.map((g) => (
             <div key={g.labelKey} className="space-y-0.5">
               <div className="px-3 pb-1 text-[10px] font-semibold tracking-widest text-muted/80 uppercase">{t(g.labelKey)}</div>
@@ -89,16 +126,33 @@ export function Nav({ name, xp, streak, rank }: { name: string; xp: number; stre
           <span className="text-xs text-muted">{t("c.lang")}</span>
           <LangToggle compact />
         </div>
-        <Link href="/profile" className="card mt-2.5 block p-3.5 transition hover:border-gold/30">
-          <div className="truncate text-sm font-semibold">{name}</div>
-          <div className="text-xs text-gold">{rank}</div>
-          <div className="mt-1.5 flex gap-3 text-xs text-muted">
-            <span className="inline-flex items-center gap-1">
-              <Icon name="star" className="h-3.5 w-3.5 text-gold" /> {xp} XP
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Icon name="flame" className="h-3.5 w-3.5 text-amber" /> {streak}
-            </span>
+        <Link href="/profile" className="card mt-2.5 flex items-center gap-3 p-3 transition hover:border-gold/30">
+          <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border border-[#CFA55B]/50 bg-[#171020]">
+            {avatarData ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={avatarData} alt={name} className="h-full w-full object-cover" />
+            ) : (
+              <span className="text-xs font-bold text-[#CFA55B]">{name.slice(0, 1).toUpperCase()}</span>
+            )}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <span className="truncate text-sm font-semibold">{name}</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="rounded bg-[#CFA55B]/20 px-1.5 py-0.2 text-[9px] font-bold text-[#EED9A4]">
+                {role === "teacher" ? t("nav.roleTeacher") : t("nav.roleStudent")}
+              </span>
+              <span className="truncate text-[11px] text-gold">{rank}</span>
+            </div>
+            <div className="mt-1 flex gap-3 text-[11px] text-muted tabular-nums">
+              <span className="inline-flex items-center gap-1">
+                <Icon name="star" className="h-3 w-3 text-gold" /> {xp} XP
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Icon name="flame" className="h-3 w-3 text-amber" /> {streak}
+              </span>
+            </div>
           </div>
         </Link>
         <button

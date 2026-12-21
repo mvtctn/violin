@@ -33,7 +33,7 @@ export default async function LeaderboardPage() {
     SELECT
       p.user_id,
       CASE
-        WHEN p.show_on_leaderboard THEN COALESCE(NULLIF(trim(p.display_name), ''), 'Violinist #' || substr(p.user_id, 1, 4))
+        WHEN p.show_on_leaderboard AND NOT p.is_minor THEN COALESCE(NULLIF(trim(p.display_name), ''), 'Violinist #' || substr(p.user_id, 1, 4))
         ELSE 'Violinist #' || substr(p.user_id, 1, 4)
       END AS name,
       p.xp,
@@ -49,11 +49,12 @@ export default async function LeaderboardPage() {
         WHERE ta.user_id = p.user_id AND ta.passed = true
       ), 0) AS max_passed_order
     FROM profiles p
+    WHERE p.user_id <> '__deleted_user__'
     ORDER BY p.xp DESC, p.streak DESC, p.total_minutes DESC, p.created_at ASC
     LIMIT 50
   `;
 
-  const [{ total_users }] = await sql()<{ total_users: number }[]>`SELECT count(*)::int AS total_users FROM profiles`;
+  const [{ total_users }] = await sql()<{ total_users: number }[]>`SELECT count(*)::int AS total_users FROM profiles WHERE user_id <> '__deleted_user__'`;
 
   const myIndex = rows.findIndex((r) => r.user_id === user.id);
   let me = myIndex >= 0 ? rows[myIndex] : null;
@@ -64,7 +65,7 @@ export default async function LeaderboardPage() {
         SELECT
           p.user_id,
           CASE
-            WHEN p.show_on_leaderboard THEN COALESCE(NULLIF(trim(p.display_name), ''), 'Violinist #' || substr(p.user_id, 1, 4))
+            WHEN p.show_on_leaderboard AND NOT p.is_minor THEN COALESCE(NULLIF(trim(p.display_name), ''), 'Violinist #' || substr(p.user_id, 1, 4))
             ELSE 'Violinist #' || substr(p.user_id, 1, 4)
           END AS name,
           p.xp,

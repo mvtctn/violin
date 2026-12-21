@@ -153,5 +153,40 @@ Kết thúc đợt sửa: 2026-12-21T06:36+07:00
   - Chụp ảnh 7 cỡ màn hình (`1920×1080`, `1440×900`, `1366×768`, `1024×768`, `768×1024`, `390×844`, `375×667`) vào `qa/ensemble/` và kiểm tra `scrollHeight <= innerHeight` thực tế (do không có Chromium/Playwright headless).
   - Thử 9 kịch bản âm thanh/micro/Media Session/bottom sheet cảm ứng trên thiết bị thật và nghe thử chất lượng chuyển đoạn khi tua liên tục.
 
+---
+
+## Hồ sơ, vai trò & khu quản trị giáo viên (v2.9 — 2026-12-21T06:59 → 07:05+07:00)
+
+### Đã triển khai
+- **CSDL (`database/migrations/0009_profiles_roles.sql`)**: idempotent, không `DROP`, không sửa migration cũ (`0001`–`0008`).
+  - Mở rộng `profiles` (`role`, `onboarded`, `avatar_data` ≤ 60 KB, `bio`, `city`, `skill_level`, `goals`, `instrument_size`, `practice_reminder`, `locale`, `timezone`, `is_minor`, `public_profile`, `handle`, `show_certificates` kèm CHECK an toàn).
+  - Bảng mới `teacher_profiles`, `class_announcements`, `class_events`, `class_attendance`, `class_audit`, `action_rate_limits`.
+  - Mở rộng `classes` (`description`, `level_id`, `cover_color`, `max_students`, `join_mode`, `archived_at`, `schedule_note`, `co_teacher_code`), `class_members` (`status`, `nickname`, `member_role` cho `co_teacher`), `assignments` (`instructions`, `max_attempts`, `target_user_ids`), `submissions` (rubric 4×0–25, `feedback_note`, `graded_at`, `attempt_count`, `anonymous_label`).
+- **Helpers (`src/lib/invite.ts`, `src/lib/class-auth.ts`, `src/lib/progress.ts`)**:
+  - Mã mời 6 ký tự dễ đọc (loại bỏ `0/O`, `1/I`), avatar phẳng theo `BRAND.md`, `getClassAccess`, `logClassAudit`, `checkRateLimit` (tối đa 10 lần join/giờ, 5 lần tạo lớp/ngày, 20 lớp hoạt động/giáo viên), `buildCsv` có UTF-8 BOM & chống formula injection.
+- **Đăng nhập / nhập môn & hồ sơ công khai**:
+  - `/welcome` (`WelcomeWizard.tsx`): 4 bước (chọn vai trò, thông tin cơ bản + nén avatar WebP 256px ≤ 60 KB + cờ `is_minor` dưới 16 tuổi, mục tiêu/cỡ đàn hoặc hồ sơ giáo viên + tạo lớp đầu tiên, hoàn tất).
+  - `/u/[handle]`: chỉ mở khi `public_profile = true` và `is_minor = false` (`noindex`), không lộ email.
+  - `leaderboard/page.tsx`: thêm điều kiện `AND NOT p.is_minor` và loại sentinel `__deleted_user__`.
+- **Trang `/profile` làm lại 6 tab**:
+  - Hồ sơ (avatar, thống kê thật, heatmap 12 tuần phẳng), Lớp của tôi (nút rời lớp), Hồ sơ giáo viên, Cài đặt (bao gồm chuyển đổi vai trò có chặn nếu còn lớp hoạt động), Quyền riêng tư (tài khoản dưới 16 tuổi khóa chặt), Dữ liệu (tải JSON của riêng mình + xoá tài khoản trong 1 transaction yêu cầu gõ `XOÁ`/`DELETE`, ẩn danh bài nộp thành `"Học viên đã rời"` qua sentinel `__deleted_user__`).
+- **API & Giao diện quản trị giáo viên (`/teach`, `/teach/[classId]`)**:
+  - API: `/api/teach/overview`, `/api/teach/classes`, `/api/teach/classes/[classId]` (GET/PATCH đủ 9 nhóm thao tác), `/api/teach/classes/[classId]/csv`, `/api/classes/join`, `/api/classes/[classId]/leave`.
+  - Cập nhật `/api/classes/submissions/[submissionId]/audio` cho phép `co_teacher` trong lớp nghe bài nộp (người ngoài vẫn `403`).
+  - Giao diện `/teach` & `/teach/[classId]` đầy đủ 9 tab: Tổng quan, Học viên (duyệt/từ chối/gỡ/đặt biệt danh), Bài tập (tạo/xoá/nhân bản), Chấm bài (rubric 4×0–25 + nút Bài tiếp theo), Sổ điểm (+ CSV UTF-8 BOM không email), Lịch & Điểm danh, Thông báo, Cài đặt (đổi/thu hồi mã mời, lưu trữ/khôi phục, mã đồng giảng dạy), Nhật ký.
+  - `/join/[code]`: xem trước lớp, hiện rõ thông báo quyền riêng tư (không lộ email).
+  - `Nav.tsx` + `(app)/layout.tsx`: thêm nhóm `"Dạy học"` (kèm số bài chờ chấm) cho giáo viên, avatar & huy hiệu vai trò `Học viên`/`Giáo viên`.
+- **Song ngữ VI/EN**: bổ sung đầy đủ khóa `nav.*`, `ob.*`, `pf.*`, `jn.*`, `tc.*` trong `src/i18n/dict.ts`.
+
+### Trung thực về kiểm tra
+- **Đã kiểm tra trong CLI**:
+  - `npx tsc --noEmit` & `npx next build` PASS sạch (exit code 0).
+  - Vigebit deploy chạy SQL preflight + thực thi idempotent `0009_profiles_roles.sql` trên DB thật.
+  - Kiểm tra HTTP live sau deploy cho `/`, `/pricing`, `/join/XXXXXX`, `/teach` (chưa đăng nhập redirect `307 /login`), `/api/teach/overview` (unauth `401`).
+- **Chưa kiểm tra được trong CLI**:
+  - Gói `@electric-sql/pglite` không cài sẵn trong `node_modules`, nên chưa chạy tự động test 4 tài khoản giả trên PGlite (cần chạy thủ công hoặc cài PGlite để kiểm thử E2E 4 tài khoản). Đã rà soát kỹ từng điều kiện RBAC server-side (`getClassAccess`, `role === 'teacher'`, `c.teacher_id`, `s.user_id`).
+  - Chưa chụp ảnh màn hình `qa/roles/` (375/1440px, VI/EN) do môi trường CLI không có Chromium/Playwright headless.
+
+
 
 

@@ -17,7 +17,17 @@ export async function GET(req: Request, { params }: { params: Promise<{ submissi
     JOIN assignments a ON a.id = s.assignment_id
     JOIN classes c ON c.id = a.class_id
     JOIN recordings r ON r.id = s.recording_id
-    WHERE s.id = ${submissionId} AND (s.user_id = ${user.id} OR c.teacher_id = ${user.id})`;
+    WHERE s.id = ${submissionId}
+      AND (
+        s.user_id = ${user.id}
+        OR c.teacher_id = ${user.id}
+        OR EXISTS (
+          SELECT 1 FROM class_members cm
+          WHERE cm.class_id = c.id AND cm.user_id = ${user.id}
+            AND cm.status = 'active'
+            AND (cm.role = 'teacher' OR cm.member_role = 'co_teacher')
+        )
+      )`;
   if (!row) return json({ error: "forbidden" }, 403);
 
   return new Response(new Uint8Array(row.data), {

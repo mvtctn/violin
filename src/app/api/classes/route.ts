@@ -1,13 +1,14 @@
-import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
 import { sendPushToUsers } from "@/lib/push";
+import { makeInviteCode } from "@/lib/invite";
+import { checkRateLimit, recordRateLimit } from "@/lib/class-auth";
 
 export const dynamic = "force-dynamic";
 
 function makeCode() {
-  return randomBytes(3).toString("hex").toUpperCase();
+  return makeInviteCode(6);
 }
 
 const createSchema = z.object({
@@ -65,10 +66,23 @@ export async function POST(req: Request) {
 
   if (d.action === "join") {
     if (!d.inviteCode) return json({ error: "bad_request" }, 400);
-    const [cls] = await db<{ id: string }[]>`SELECT id FROM classes WHERE upper(invite_code) = ${d.inviteCode.toUpperCase()}`;
+    const ok = await checkRateLimit(user.id, "join_class", 10, 60);
+    if (!ok) return json({ error: "rate_limited" }, 429);
+    await recordRateLimit(user.id, "join_class");
+    const [cls] = await db<{ id: string; join_mode: string; max_students: number; active_count: number }[]>`
+      SELECT
+        c.id, c.join_mode, c.max_students,
+        (SELECT count(*)::int FROM class_members m WHERE m.class_id = c.id AND m.role = 'student' AND m.status = 'active') AS active_count
+      FROM classes c WHERE upper(c.invite_code) = ${d.inviteCode.toUpperCase()} AND c.archived_at IS NULL`;
     if (!cls) return json({ error: "not_found" }, 404);
-    await db`INSERT INTO class_members (class_id, user_id, role) VALUES (${cls.id}, ${user.id}, 'student') ON CONFLICT DO NOTHING`;
-    return json({ ok: true, id: cls.id });
+    if (cls.join_mode === "closed") return json({ error: "class_closed" }, 403);
+    if (cls.active_count >= cls.max_students) return json({ error: "class_full" }, 409);
+    const status = cls.join_mode === "approval" ? "pending" : "active";
+    await db`
+      INSERT INTO class_members (class_id, user_id, role, member_role, status)
+      VALUES (${cls.id}, ${user.id}, 'student', 'student', ${status})
+      ON CONFLICT (class_id, user_id) DO UPDATE SET status = CASE WHEN class_members.role = 'teacher' THEN class_members.status ELSE ${status} END`;
+    return json({ ok: true, id: cls.id, status });
   }
 
   if (d.action === "rotate") {
