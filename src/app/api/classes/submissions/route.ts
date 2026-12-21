@@ -2,6 +2,8 @@ import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
 import { isApprovedTeacher, requireApprovedTeacher } from "@/lib/class-auth";
+import { sendMail } from "@/lib/mailer";
+import { buildSubmissionEmail } from "@/lib/email-templates";
 
 export const dynamic = "force-dynamic";
 
@@ -31,8 +33,8 @@ export async function POST(req: Request) {
   }
 
   // Kiểm tra học viên đang active trong lớp, lớp chưa lưu trữ, đúng đối tượng được giao
-  const [assign] = await db<{ id: string; class_id: string; teacher_id: string; max_attempts: number }[]>`
-    SELECT a.id, a.class_id, c.teacher_id, a.max_attempts
+  const [assign] = await db<{ id: string; class_id: string; teacher_id: string; max_attempts: number; title: string }[]>`
+    SELECT a.id, a.class_id, c.teacher_id, a.max_attempts, a.title
     FROM assignments a
     JOIN classes c ON c.id = a.class_id
     JOIN class_members cm ON cm.class_id = a.class_id AND cm.user_id = ${user.id} AND cm.status = 'active'
@@ -69,6 +71,27 @@ export async function POST(req: Request) {
       attempt_count = submissions.attempt_count + 1,
       created_at = now()
     RETURNING id, attempt_count`;
+
+  void (async () => {
+    const [teacher] = await db<{ email: string | null; display_name: string | null; locale: string | null }[]>`
+      SELECT email, display_name, locale FROM profiles WHERE user_id = ${assign.teacher_id} LIMIT 1`;
+    if (!teacher?.email) return;
+    const [student] = await db<{ display_name: string | null }[]>`
+      SELECT display_name FROM profiles WHERE user_id = ${user.id} LIMIT 1`;
+    const studentName = student?.display_name?.trim() || user.name || (teacher.locale === "en" ? "Student" : "Học viên");
+    await sendMail(
+      buildSubmissionEmail({
+        to: teacher.email,
+        teacherName: teacher.display_name,
+        studentName,
+        assignmentTitle: assign.title,
+        classId: assign.class_id,
+        attemptCount: sub.attempt_count,
+        en: teacher.locale === "en",
+      }),
+      { template: "submission_new" },
+    );
+  })().catch(() => undefined);
 
   return json({ ok: true, id: sub.id, attemptCount: sub.attempt_count });
 }

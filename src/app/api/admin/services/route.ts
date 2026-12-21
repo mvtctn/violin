@@ -73,7 +73,7 @@ export async function PATCH(req: Request) {
     UPDATE service_providers
     SET enabled = ${parsed.data.enabled ?? cur.enabled},
         is_default = COALESCE(${parsed.data.isDefault ?? null}, is_default),
-        config = ${JSON.stringify(nextConfig)}::jsonb,
+        config = ${JSON.stringify(nextConfig)}::text::jsonb,
         updated_at = now()
     WHERE id = ${parsed.data.id}`;
 

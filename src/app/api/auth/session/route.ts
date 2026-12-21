@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isSameOrigin, sessionCookieName, sessionCookieOptions, verifyToken } from "@/lib/auth";
 import { ensureProfile } from "@/lib/progress";
+import { sql } from "@/lib/db";
+import { sendMail } from "@/lib/mailer";
+import { buildWelcomeEmail } from "@/lib/email-templates";
 
 export const dynamic = "force-dynamic";
 const body = z.object({ token: z.string().min(1).max(4096) });
@@ -14,7 +17,15 @@ export async function POST(req: Request) {
   const user = await verifyToken(parsed.data.token);
   if (!user) return NextResponse.json({ error: "invalid_token" }, { status: 401 });
   try {
-    await ensureProfile(user.id, user.email, user.name);
+    const existing = await sql()<{ user_id: string }[]>`SELECT user_id FROM profiles WHERE user_id = ${user.id} LIMIT 1`;
+    const isNew = existing.length === 0;
+    const profile = await ensureProfile(user.id, user.email, user.name);
+    if (isNew && user.email) {
+      void sendMail(
+        buildWelcomeEmail({ to: user.email, name: profile?.display_name || user.name, en: profile?.locale === "en" }),
+        { template: "welcome" },
+      );
+    }
   } catch (e) {
     console.error("[auth] tạo profile lỗi:", e instanceof Error ? e.message : e);
   }

@@ -134,7 +134,7 @@ export async function writeAdminAudit(
     const safeMeta = meta ? redactSecrets({ ...meta, ipHash: hashIp(req) }) : { ipHash: hashIp(req) };
     await sql()`
       INSERT INTO admin_audit (actor_id, action, target_id, meta)
-      VALUES (${actorId}, ${action}, ${targetId}, ${JSON.stringify(safeMeta)}::jsonb)`;
+      VALUES (${actorId}, ${action}, ${targetId}, ${JSON.stringify(safeMeta)}::text::jsonb)`;
   } catch {
     /* keep append-only safe */
   }

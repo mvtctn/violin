@@ -213,8 +213,18 @@ export function AdminEmailClient() {
         </div>
       )}
 
-      {msg && <div className="rounded-2xl border border-[#5FB3A1]/40 bg-[#5FB3A1]/10 p-3 text-sm text-[#5FB3A1]">{msg}</div>}
-      {err && <div className="rounded-2xl border border-red-400/40 bg-red-950/30 p-3 text-sm text-red-200">{err}</div>}
+      {msg && (
+        <div className="fixed right-4 bottom-4 z-50 flex max-w-md items-center gap-3 rounded-2xl border border-[#5FB3A1]/60 bg-[#171020]/95 px-4 py-3 text-sm text-[#5FB3A1] shadow-2xl backdrop-blur">
+          <span>{msg}</span>
+          <button type="button" onClick={() => setMsg(null)} className="text-xs text-muted hover:text-cream" aria-label="Đóng">✕</button>
+        </div>
+      )}
+      {err && (
+        <div role="alert" className="fixed right-4 bottom-4 z-50 flex max-w-md items-center gap-3 rounded-2xl border border-red-400/60 bg-red-950/95 px-4 py-3 text-sm text-red-100 shadow-2xl backdrop-blur">
+          <span>{err}</span>
+          <button type="button" onClick={() => setErr(null)} className="text-xs text-red-200 hover:text-white" aria-label="Đóng">✕</button>
+        </div>
+      )}
 
       {/* Stats 7d / 30d */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

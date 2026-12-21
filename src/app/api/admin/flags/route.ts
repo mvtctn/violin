@@ -76,7 +76,7 @@ export async function POST(req: Request) {
     }
     await db`
       INSERT INTO app_settings (key, value, updated_by, updated_at)
-      VALUES ('premium_enforced', ${JSON.stringify({ enabled: d.enabled })}::jsonb, ${s.user.id}, now())
+      VALUES ('premium_enforced', ${JSON.stringify({ enabled: d.enabled })}::text::jsonb, ${s.user.id}, now())
       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()`;
     invalidateSettingsCache();
     await writeAdminAudit(s.user.id, "premium_enforced_toggled", "premium_enforced", { enabled: d.enabled }, req);
@@ -93,7 +93,7 @@ export async function POST(req: Request) {
 
   await db`
     INSERT INTO app_settings (key, value, updated_by, updated_at)
-    VALUES (${key}, ${JSON.stringify(val)}::jsonb, ${s.user.id}, now())
+    VALUES (${key}, ${JSON.stringify(val)}::text::jsonb, ${s.user.id}, now())
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()`;
   invalidateSettingsCache();
   await writeAdminAudit(s.user.id, `setting_updated:${key}`, key, { value: val }, req);

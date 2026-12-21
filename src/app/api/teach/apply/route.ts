@@ -251,13 +251,13 @@ export async function POST(req: Request) {
     if (existingOpen) {
       await db`
         UPDATE teacher_applications
-        SET form = ${JSON.stringify(sanitized)}::jsonb, updated_at = now()
+        SET form = ${JSON.stringify(sanitized)}::text::jsonb, updated_at = now()
         WHERE id = ${existingOpen.id}`;
       return json({ ok: true, id: existingOpen.id, status: existingOpen.status });
     }
     const [created] = await db<{ id: string }[]>`
       INSERT INTO teacher_applications (user_id, status, form, files_meta, version)
-      VALUES (${user.id}, 'draft', ${JSON.stringify(sanitized)}::jsonb, '[]'::jsonb, 1)
+      VALUES (${user.id}, 'draft', ${JSON.stringify(sanitized)}::text::jsonb, '[]'::jsonb, 1)
       RETURNING id`;
     return json({ ok: true, id: created.id, status: "draft" });
   }
@@ -306,7 +306,7 @@ export async function POST(req: Request) {
       await tx`
         UPDATE teacher_applications
         SET status = 'submitted',
-            form = ${JSON.stringify(fullCheck.data)}::jsonb,
+            form = ${JSON.stringify(fullCheck.data)}::text::jsonb,
             submitted_at = now(),
             version = ${nextVersion},
             updated_at = now()
@@ -320,7 +320,7 @@ export async function POST(req: Request) {
     const [created] = await db.begin(async (tx) => {
       const rows = await tx<{ id: string }[]>`
         INSERT INTO teacher_applications (user_id, status, form, files_meta, submitted_at, version)
-        VALUES (${user.id}, 'submitted', ${JSON.stringify(fullCheck.data)}::jsonb, '[]'::jsonb, now(), 1)
+        VALUES (${user.id}, 'submitted', ${JSON.stringify(fullCheck.data)}::text::jsonb, '[]'::jsonb, now(), 1)
         RETURNING id`;
       await tx`
         UPDATE profiles SET teacher_status = 'pending', updated_at = now()

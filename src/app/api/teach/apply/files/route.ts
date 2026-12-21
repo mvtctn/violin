@@ -72,7 +72,7 @@ export async function POST(req: Request) {
     SELECT id, kind, mime, size_bytes FROM teacher_application_files WHERE application_id = ${open.id} ORDER BY created_at ASC`;
   await db`
     UPDATE teacher_applications
-    SET files_meta = ${JSON.stringify(allFiles)}::jsonb, updated_at = now()
+    SET files_meta = ${JSON.stringify(allFiles)}::text::jsonb, updated_at = now()
     WHERE id = ${open.id}`;
 
   return json({
@@ -102,7 +102,7 @@ export async function DELETE(req: Request) {
     SELECT id, kind, mime, size_bytes FROM teacher_application_files WHERE application_id = ${row.application_id} ORDER BY created_at ASC`;
   await db`
     UPDATE teacher_applications
-    SET files_meta = ${JSON.stringify(allFiles)}::jsonb, updated_at = now()
+    SET files_meta = ${JSON.stringify(allFiles)}::text::jsonb, updated_at = now()
     WHERE id = ${row.application_id}`;
 
   return json({ ok: true, files: allFiles });

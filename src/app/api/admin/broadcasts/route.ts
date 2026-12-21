@@ -82,7 +82,7 @@ export async function POST(req: Request) {
       LIMIT 200`;
     const [row] = await db<{ id: string }[]>`
       INSERT INTO broadcasts (channel, audience, title_vi, title_en, body_vi, body_en, status, sent_count, created_by, sent_at)
-      VALUES (${d.channel}, ${JSON.stringify({ role: d.audienceRole })}::jsonb, ${d.titleVi}, ${d.titleEn}, ${d.bodyVi}, ${d.bodyEn}, 'sent', ${targets.length}, ${s.user.id}, now())
+      VALUES (${d.channel}, ${JSON.stringify({ role: d.audienceRole })}::text::jsonb, ${d.titleVi}, ${d.titleEn}, ${d.bodyVi}, ${d.bodyEn}, 'sent', ${targets.length}, ${s.user.id}, now())
       RETURNING id`;
     if (d.channel === "push" && targets.length > 0) {
       void sendPushToUsers(

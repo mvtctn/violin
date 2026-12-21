@@ -1,6 +1,8 @@
 import * as webpush from "web-push";
 import { json } from "@/lib/api";
 import { sql } from "@/lib/db";
+import { isMailerConfigured, sendMail } from "@/lib/mailer";
+import { buildPracticeReminderEmail } from "@/lib/email-templates";
 
 export const dynamic = "force-dynamic";
 
@@ -16,10 +18,12 @@ async function handleReminders(req: Request) {
   const pub = process.env.VAPID_PUBLIC_KEY;
   const priv = process.env.VAPID_PRIVATE_KEY;
   const subj = process.env.VAPID_SUBJECT || "mailto:admin@violin.vigebit.app";
-  if (!pub || !priv) {
-    return json({ enabled: false, sent: 0, cleaned: 0 }, 200);
+  const pushEnabled = Boolean(pub && priv);
+  const mailEnabled = await isMailerConfigured();
+  if (!pushEnabled && !mailEnabled) {
+    return json({ enabled: false, sent: 0, emailsSent: 0, cleaned: 0 }, 200);
   }
-  webpush.setVapidDetails(subj, pub, priv);
+  if (pushEnabled) webpush.setVapidDetails(subj, pub!, priv!);
 
   const target = new Date(Date.now() + 10 * 60 * 1000);
   const fmt = new Intl.DateTimeFormat("en-GB", {
@@ -36,40 +40,72 @@ async function handleReminders(req: Request) {
   const hhmm = `${hh}:${mm}`;
 
   const db = sql();
-  const rows = await db<{ endpoint: string; p256dh: string; auth: string; lang: string; focus: string; minutes: number }[]>`
-    SELECT ps.endpoint, ps.p256dh, ps.auth, ps.lang, s.focus, s.minutes
-    FROM schedules s
-    JOIN push_subscriptions ps ON ps.user_id = s.user_id
-    WHERE s.weekday = ${wk} AND s.time_of_day = ${hhmm}
-    LIMIT ${MAX_PER_RUN}`;
-
   let sent = 0;
   let cleaned = 0;
-  for (const r of rows) {
-    const en = r.lang === "en";
-    const payload = JSON.stringify({
-      title: en ? "Time to practice violin!" : "Sắp đến giờ tập violin!",
-      body: en
-        ? `${r.minutes} min session in 10 minutes${r.focus ? `: ${r.focus}` : ""}.`
-        : `Còn 10 phút nữa tới buổi tập ${r.minutes} phút${r.focus ? `: ${r.focus}` : ""}.`,
-      url: "/practice",
-    });
-    try {
-      await webpush.sendNotification(
-        { endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } },
-        payload,
-        { timeout: SEND_TIMEOUT_MS },
-      );
-      sent++;
-    } catch (err: unknown) {
-      const status = (err as { statusCode?: number })?.statusCode;
-      if (status === 404 || status === 410) {
-        await db`DELETE FROM push_subscriptions WHERE endpoint = ${r.endpoint}`;
-        cleaned++;
+  if (pushEnabled) {
+    const rows = await db<{ endpoint: string; p256dh: string; auth: string; lang: string; focus: string; minutes: number }[]>`
+      SELECT ps.endpoint, ps.p256dh, ps.auth, ps.lang, s.focus, s.minutes
+      FROM schedules s
+      JOIN push_subscriptions ps ON ps.user_id = s.user_id
+      WHERE s.weekday = ${wk} AND s.time_of_day = ${hhmm}
+      LIMIT ${MAX_PER_RUN}`;
+
+    for (const r of rows) {
+      const en = r.lang === "en";
+      const payload = JSON.stringify({
+        title: en ? "Time to practice violin!" : "Sắp đến giờ tập violin!",
+        body: en
+          ? `${r.minutes} min session in 10 minutes${r.focus ? `: ${r.focus}` : ""}.`
+          : `Còn 10 phút nữa tới buổi tập ${r.minutes} phút${r.focus ? `: ${r.focus}` : ""}.`,
+        url: "/practice",
+      });
+      try {
+        await webpush.sendNotification(
+          { endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } },
+          payload,
+          { timeout: SEND_TIMEOUT_MS },
+        );
+        sent++;
+      } catch (err: unknown) {
+        const status = (err as { statusCode?: number })?.statusCode;
+        if (status === 404 || status === 410) {
+          await db`DELETE FROM push_subscriptions WHERE endpoint = ${r.endpoint}`;
+          cleaned++;
+        }
       }
     }
   }
-  return json({ ok: true, checkedTime: hhmm, weekday: wk, sent, cleaned, cappedAt: MAX_PER_RUN });
+
+  let emailsSent = 0;
+  if (mailEnabled) {
+    const emailRows = await db<{ email: string; display_name: string | null; locale: string | null; focus: string; minutes: number }[]>`
+      SELECT DISTINCT ON (p.user_id) p.email, p.display_name, p.locale, s.focus, s.minutes
+      FROM schedules s
+      JOIN profiles p ON p.user_id = s.user_id
+      WHERE s.weekday = ${wk}
+        AND s.time_of_day = ${hhmm}
+        AND p.practice_reminder = true
+        AND p.suspended_at IS NULL
+        AND p.email IS NOT NULL
+        AND p.email <> ''
+      LIMIT ${MAX_PER_RUN}`;
+
+    for (const r of emailRows) {
+      const res = await sendMail(
+        buildPracticeReminderEmail({
+          to: r.email,
+          name: r.display_name,
+          minutes: r.minutes,
+          focus: r.focus,
+          en: r.locale === "en",
+        }),
+        { template: "practice_reminder" },
+      );
+      if (res.sent) emailsSent++;
+    }
+  }
+
+  return json({ ok: true, checkedTime: hhmm, weekday: wk, sent, emailsSent, cleaned, cappedAt: MAX_PER_RUN });
 }
 
 export async function GET(req: Request) {

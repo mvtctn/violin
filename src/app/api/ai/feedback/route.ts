@@ -142,7 +142,7 @@ export async function POST(req: Request) {
 
     const [saved] = await db<{ id: string }[]>`
       INSERT INTO recording_feedback (recording_id, user_id, song_id, lang, pitch_score, rhythm_score, tone_score, summary_json, feedback_text)
-      VALUES (${parsed.data.recordingId ?? null}, ${user.id}, ${parsed.data.songId ?? null}, ${lang}, ${summary.pitchScore}, ${summary.rhythmScore}, ${summary.toneScore}, ${JSON.stringify(summary)}::jsonb, ${text})
+      VALUES (${parsed.data.recordingId ?? null}, ${user.id}, ${parsed.data.songId ?? null}, ${lang}, ${summary.pitchScore}, ${summary.rhythmScore}, ${summary.toneScore}, ${JSON.stringify(summary)}::text::jsonb, ${text})
       RETURNING id`;
 
     return json({ enabled: true, id: saved?.id, feedback: text, usedToday: usage?.count ?? 1, dailyLimit: DAILY_LIMIT });

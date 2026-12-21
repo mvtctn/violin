@@ -4,6 +4,8 @@ import { requireAdminApi, writeAdminAudit } from "@/lib/admin-auth";
 import { sql } from "@/lib/db";
 import { cleanText } from "@/lib/invite";
 import { sendPushToUsers } from "@/lib/push";
+import { sendMail } from "@/lib/mailer";
+import { buildTeacherDecisionEmail } from "@/lib/email-templates";
 
 export const dynamic = "force-dynamic";
 
@@ -211,6 +213,21 @@ export async function PATCH(req: Request) {
     { title: viTitle, body: cleanNote || (decision === "approved" ? "Khu Dạy học (/teach) đã mở." : "Vui lòng kiểm tra /teach/apply."), url: decision === "approved" ? "/teach" : "/teach/apply" },
     { title: enTitle, body: cleanNote || (decision === "approved" ? "Your /teach workspace is now open." : "Please check /teach/apply."), url: decision === "approved" ? "/teach" : "/teach/apply" },
   );
+
+  const [targetProfile] = await db<{ email: string | null; display_name: string | null; locale: string | null }[]>`
+    SELECT email, display_name, locale FROM profiles WHERE user_id = ${app.user_id} LIMIT 1`;
+  if (targetProfile?.email) {
+    void sendMail(
+      buildTeacherDecisionEmail({
+        to: targetProfile.email,
+        name: targetProfile.display_name,
+        decision,
+        note: cleanNote,
+        en: targetProfile.locale === "en",
+      }),
+      { template: `teacher_${decision}` },
+    );
+  }
 
   return json({ ok: true, decision });
 }

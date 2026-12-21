@@ -3,6 +3,8 @@ import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
 import { sendPushToUsers } from "@/lib/push";
 import { isApprovedTeacher } from "@/lib/class-auth";
+import { sendMail } from "@/lib/mailer";
+import { buildCommentEmail } from "@/lib/email-templates";
 
 export const dynamic = "force-dynamic";
 
@@ -70,6 +72,30 @@ export async function POST(req: Request, { params }: { params: Promise<{ submiss
     { title: "Nhận xét mới trên bài nộp", body: `${access.title}: ${parsed.data.body.slice(0, 80)}`, url: `/classes/${access.class_id}` },
     { title: "New comment on submission", body: `${access.title}: ${parsed.data.body.slice(0, 80)}`, url: `/classes/${access.class_id}` },
   );
+
+  void (async () => {
+    const db = sql();
+    const [recProf] = await db<{ email: string | null; display_name: string | null; locale: string | null }[]>`
+      SELECT email, display_name, locale FROM profiles WHERE user_id = ${recipient} LIMIT 1`;
+    if (!recProf?.email) return;
+    const [authProf] = await db<{ display_name: string | null }[]>`
+      SELECT display_name FROM profiles WHERE user_id = ${user.id} LIMIT 1`;
+    const en = recProf.locale === "en";
+    const authorName = authProf?.display_name?.trim() || user.name || (user.id === access.teacher_id ? (en ? "Teacher" : "Giáo viên") : (en ? "Student" : "Học viên"));
+    await sendMail(
+      buildCommentEmail({
+        to: recProf.email,
+        recipientName: recProf.display_name,
+        authorName,
+        assignmentTitle: access.title,
+        body: parsed.data.body,
+        classId: access.class_id,
+        isRecipientTeacher: recipient === access.teacher_id,
+        en,
+      }),
+      { template: "submission_comment" },
+    );
+  })().catch(() => undefined);
 
   return json({ ok: true, id: row.id });
 }
