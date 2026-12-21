@@ -5,7 +5,17 @@ import { api } from "@/lib/client";
 import { useT } from "@/lib/i18n-client";
 import type { Song } from "@/content/songs";
 
-type Project = { id: string; song_id: string; title: string; invite_code: string; tracks_count: number };
+type Project = {
+  id: string;
+  song_id: string;
+  title: string;
+  invite_code: string | null;
+  tracks_count: number;
+  parts_count?: number;
+  recorded_parts_count?: number;
+  members_count?: number;
+  tempo_bpm?: number;
+};
 
 export function RemoteEnsembleClient({ songs }: { songs: Song[] }) {
   const t = useT();
@@ -55,7 +65,7 @@ export function RemoteEnsembleClient({ songs }: { songs: Song[] }) {
         <div className="card space-y-3 p-5">
           <h2 className="font-display text-lg font-bold text-gold">{t("re.createTitle")}</h2>
           <select value={songId} onChange={(e) => setSongId(e.target.value)} className="input">
-            {songs.slice(0, 30).map((s) => (
+            {songs.map((s) => (
               <option key={s.id} value={s.id}>{s.title}</option>
             ))}
           </select>
@@ -86,9 +96,14 @@ export function RemoteEnsembleClient({ songs }: { songs: Song[] }) {
             {projects.map((p) => (
               <Link key={p.id} href={`/remote-ensemble/${p.id}`} className="block rounded-xl border border-white/10 bg-white/[0.03] p-4 transition hover:border-gold/40">
                 <div className="font-semibold">{p.title}</div>
-                <div className="mt-1 flex gap-3 text-xs text-muted">
-                  <span>{t("cl.code")}: <b className="font-mono text-gold">{p.invite_code}</b></span>
-                  <span>{p.tracks_count}/8 {t("re.parts")}</span>
+                <div className="mt-1 flex flex-wrap gap-3 text-xs text-muted">
+                  {p.invite_code && (
+                    <span>{t("cl.code")}: <b className="font-mono text-gold">{p.invite_code}</b></span>
+                  )}
+                  <span>
+                    {(p.recorded_parts_count ?? p.tracks_count)}/{p.parts_count ?? 8} {t("re.parts")}
+                  </span>
+                  {typeof p.tempo_bpm === "number" && <span>{p.tempo_bpm} BPM</span>}
                 </div>
               </Link>
             ))}
