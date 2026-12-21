@@ -80,8 +80,19 @@ export function hintEmail(email: string): string {
   return `${(local ?? "").slice(0, Math.min(2, local?.length ?? 0))}***@${domain}`;
 }
 
-export function parseEmailConfig(raw: Record<string, unknown> | null | undefined): EmailServiceConfig {
-  const r = raw ?? {};
+export function parseEmailConfig(raw: Record<string, unknown> | string | null | undefined): EmailServiceConfig {
+  let obj: Record<string, unknown> = {};
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) obj = parsed as Record<string, unknown>;
+    } catch {
+      obj = {};
+    }
+  } else if (raw && typeof raw === "object") {
+    obj = raw;
+  }
+  const r = obj;
   const records = Array.isArray(r.domainRecords) ? (r.domainRecords as ResendDnsRecord[]) : [];
   const statusRaw = String(r.domainStatus ?? "not_started");
   const domainStatus = (
@@ -200,7 +211,7 @@ async function disableEmailOnCriticalError(providerRowId: string, curConfig: Ema
       UPDATE service_providers
       SET enabled = false,
           health_status = 'error',
-          config = ${JSON.stringify(nextCfg)}::jsonb,
+          config = ${JSON.stringify(nextCfg)}::text::jsonb,
           last_checked_at = now(),
           updated_at = now()
       WHERE id = ${providerRowId}`;

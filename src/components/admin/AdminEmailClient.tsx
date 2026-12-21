@@ -346,7 +346,7 @@ export function AdminEmailClient() {
               {data.config.domainManualVerified && <span className="ml-2 text-[#5FB3A1]">(Đã xác minh thủ công)</span>}
             </div>
 
-            {canEdit && data.steps.step1 && data.config.domain && data.config.keyScope === "full" && (
+            {canEdit && data.steps.step1 && data.config.domain && data.config.keyScope !== "send_only" && (
               <div className="space-y-3">
                 <div className="flex flex-wrap gap-2">
                   <button type="button" disabled={busy} onClick={() => void act({ action: "checkDomain" }, "Đã kiểm tra trạng thái domain trên Resend.")} className="rounded-full border border-[#CFA55B]/50 px-4 py-1.5 text-xs font-semibold text-[#EED9A4]">
@@ -412,7 +412,7 @@ export function AdminEmailClient() {
               </div>
             )}
 
-            {canEdit && data.steps.step1 && data.config.domain && data.config.keyScope === "send_only" && (
+            {canEdit && data.steps.step1 && data.config.domain && data.config.keyScope !== "full" && (
               <div className="space-y-2 rounded-2xl bg-[#171020] p-4 text-xs">
                 <p className="text-[#EED9A4]">
                   Key chỉ có quyền gửi — hãy thêm domain <b>{data.config.domain}</b> và bản ghi DNS trực tiếp trong trang quản trị Resend, sau đó đánh dấu thủ công:

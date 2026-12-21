@@ -57,7 +57,7 @@ async function ensureEmailProviderRow() {
   if (!row) {
     [row] = await db<{ id: string; enabled: boolean; config: Record<string, unknown>; health_status: string; last_checked_at: string | null }[]>`
       INSERT INTO service_providers (kind, name, enabled, is_default, config, secret_ref, health_status)
-      VALUES ('email', 'Resend', false, true, ${JSON.stringify(DEFAULT_EMAIL_CONFIG)}::jsonb, 'resend_api_key', 'unconfigured')
+      VALUES ('email', 'Resend', false, true, ${JSON.stringify(DEFAULT_EMAIL_CONFIG)}::text::jsonb, 'resend_api_key', 'unconfigured')
       RETURNING id, enabled, config, health_status, last_checked_at::text`;
   }
   return row;
@@ -68,7 +68,7 @@ async function updateEmailConfig(providerId: string, nextCfg: EmailServiceConfig
   if (extra?.enabled !== undefined && extra?.health) {
     await db`
       UPDATE service_providers
-      SET config = ${JSON.stringify(nextCfg)}::jsonb,
+      SET config = ${JSON.stringify(nextCfg)}::text::jsonb,
           enabled = ${extra.enabled},
           health_status = ${extra.health},
           last_checked_at = now(),
@@ -77,14 +77,14 @@ async function updateEmailConfig(providerId: string, nextCfg: EmailServiceConfig
   } else if (extra?.enabled !== undefined) {
     await db`
       UPDATE service_providers
-      SET config = ${JSON.stringify(nextCfg)}::jsonb,
+      SET config = ${JSON.stringify(nextCfg)}::text::jsonb,
           enabled = ${extra.enabled},
           updated_at = now()
       WHERE id = ${providerId}`;
   } else if (extra?.health) {
     await db`
       UPDATE service_providers
-      SET config = ${JSON.stringify(nextCfg)}::jsonb,
+      SET config = ${JSON.stringify(nextCfg)}::text::jsonb,
           health_status = ${extra.health},
           last_checked_at = now(),
           updated_at = now()
@@ -92,7 +92,7 @@ async function updateEmailConfig(providerId: string, nextCfg: EmailServiceConfig
   } else {
     await db`
       UPDATE service_providers
-      SET config = ${JSON.stringify(nextCfg)}::jsonb,
+      SET config = ${JSON.stringify(nextCfg)}::text::jsonb,
           updated_at = now()
       WHERE id = ${providerId}`;
   }
@@ -327,6 +327,10 @@ export async function POST(req: Request) {
     });
     if (!resp.ok) {
       if (resp.status === 401 || resp.status === 403) {
+        const bodyText = (await resp.text().catch(() => "")).toLowerCase();
+        if (bodyText.includes("restricted_api_key")) {
+          await updateEmailConfig(row.id, { ...cfg, keyScope: "send_only" });
+        }
         return json({ error: "restricted_key" }, 403);
       }
       return json({ error: "resend_error" }, 502);
@@ -335,7 +339,7 @@ export async function POST(req: Request) {
     const body = (await resp.json().catch(() => ({}))) as { data?: ResendDomainObj[] };
     const found = (body.data ?? []).find((x) => x.name.toLowerCase() === cfg.domain.toLowerCase());
     if (!found) {
-      const nextCfg: EmailServiceConfig = { ...cfg, domainId: null, domainStatus: "not_started", domainRecords: [] };
+      const nextCfg: EmailServiceConfig = { ...cfg, keyScope: "full", domainId: null, domainStatus: "not_started", domainRecords: [] };
       await updateEmailConfig(row.id, nextCfg);
       return json({ ok: true, found: false, domainStatus: "not_started", records: [] });
     }
@@ -354,6 +358,7 @@ export async function POST(req: Request) {
     const records = normalizeDnsRecords(detail.records);
     const nextCfg: EmailServiceConfig = {
       ...cfg,
+      keyScope: "full",
       domainId: detail.id,
       domainStatus: nextStatus,
       domainRecords: records,
