@@ -10,14 +10,30 @@ function pickMime() {
 }
 
 /** Ghi âm bằng MediaRecorder, có thể phát phần đệm piano + cello cùng lúc, nghe lại và lưu lên server. */
-export function Recorder({ lessonId, songId, defaultTitle, onSaved }: { lessonId?: string; songId?: string; defaultTitle?: string; onSaved?: (id: string) => void }) {
+export function Recorder({
+  lessonId,
+  songId,
+  defaultTitle,
+  countInBars = 1,
+  withBacking,
+  onSaved,
+  onActiveChange,
+}: {
+  lessonId?: string;
+  songId?: string;
+  defaultTitle?: string;
+  countInBars?: number;
+  withBacking?: boolean;
+  onSaved?: (id: string) => void;
+  onActiveChange?: (rec: boolean) => void;
+}) {
   const [state, setState] = useState<"idle" | "rec" | "review" | "saving">("idle");
   const [err, setErr] = useState<string | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [secs, setSecs] = useState(0);
   const [title, setTitle] = useState(defaultTitle ?? "Bản ghi của tôi");
-  const [backing, setBacking] = useState(!!songId);
+  const [backing, setBacking] = useState(withBacking ?? !!songId);
   const [levels, setLevels] = useState<number[]>(Array(40).fill(0));
   const rec = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -26,6 +42,18 @@ export function Recorder({ lessonId, songId, defaultTitle, onSaved }: { lessonId
   const raf = useRef(0);
   const ens = useRef<Ensemble | null>(null);
   const song = songId ? songById(songId) : undefined;
+
+  useEffect(() => {
+    if (defaultTitle) setTitle(defaultTitle);
+  }, [defaultTitle]);
+
+  useEffect(() => {
+    setBacking(withBacking ?? !!songId);
+  }, [songId, withBacking]);
+
+  useEffect(() => {
+    onActiveChange?.(state === "rec");
+  }, [state, onActiveChange]);
 
   useEffect(() => () => cleanup(), []); // eslint-disable-line react-hooks/exhaustive-deps
   function cleanup() {
@@ -74,7 +102,7 @@ export function Recorder({ lessonId, songId, defaultTitle, onSaved }: { lessonId
         if (s2 >= 180) stop();
       }, 250);
       setState("rec");
-      if (backing && song) (ens.current ??= new Ensemble()).play(song, song.bpm, { violin: false, viola: true, piano: true, cello: true, click: false }, 1);
+      if (backing && song) (ens.current ??= new Ensemble()).play(song, song.bpm, { violin: false, viola: true, piano: true, cello: true, click: false }, countInBars);
     } catch {
       setErr("Không truy cập được micro. Hãy cho phép quyền micro trong trình duyệt.");
     }
@@ -89,6 +117,7 @@ export function Recorder({ lessonId, songId, defaultTitle, onSaved }: { lessonId
     try {
       const q = new URLSearchParams({ title, duration: String(secs * 1000) });
       if (lessonId) q.set("lessonId", lessonId);
+      if (songId) q.set("songId", songId);
       const res = await fetch(`/api/recordings?${q}`, { method: "POST", headers: { "Content-Type": blob.type || "audio/webm" }, body: blob });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message ?? "Lưu thất bại");

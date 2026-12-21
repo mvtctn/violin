@@ -21,7 +21,7 @@ const ROOTS = [
 const JUST_RATIOS = [1, 16 / 15, 9 / 8, 6 / 5, 5 / 4, 4 / 3, 45 / 32, 3 / 2, 8 / 5, 5 / 3, 9 / 5, 15 / 8];
 const INTERVAL_NAMES = ["1", "m2", "M2", "m3", "M3", "P4", "TT", "P5", "m6", "M6", "m7", "M7"];
 
-export function IntonationDrone({ compact }: { compact?: boolean }) {
+export function IntonationDrone({ compact, onActiveChange, presetRootMidi }: { compact?: boolean; onActiveChange?: (on: boolean) => void; presetRootMidi?: number | null }) {
   const t = useT();
   const lang = useLang();
   const [rootMidi, setRootMidi] = useState(50); // D3
@@ -44,6 +44,7 @@ export function IntonationDrone({ compact }: { compact?: boolean }) {
       nodes.current = null;
     }
     setPlaying(false);
+    onActiveChange?.(false);
   }
 
   function startDrone(nextRoot = rootMidi, nextFifth = withFifth, nextJust = just) {
@@ -97,7 +98,14 @@ export function IntonationDrone({ compact }: { compact?: boolean }) {
       },
     };
     setPlaying(true);
+    onActiveChange?.(true);
   }
+
+  useEffect(() => {
+    if (typeof presetRootMidi === "number") {
+      setRootMidi(presetRootMidi);
+    }
+  }, [presetRootMidi]);
 
   async function toggleMic() {
     if (micOn) {

@@ -6,6 +6,7 @@ import { getLang } from "@/i18n/server";
 import { Nav } from "@/components/Nav";
 import { BadgeToast } from "@/components/BadgeToast";
 import { AppMain } from "@/components/AppMain";
+import { PracticeTimerProvider } from "@/components/practice/PracticeTimerContext";
 
 export const dynamic = "force-dynamic";
 
@@ -37,19 +38,21 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="lg:pl-64">
-      <Nav
-        name={displayName(user, p.display_name)}
-        xp={p.xp}
-        streak={streakAlive ? p.streak : 0}
-        rank={rankForLang(p.xp, lang).title}
-        canTeach={canTeach}
-        teacherStatus={p.teacher_status}
-        avatarData={p.avatar_data}
-        pendingGrades={pendingGrades}
-      />
-      <BadgeToast />
-      <AppMain>{children}</AppMain>
-    </div>
+    <PracticeTimerProvider>
+      <div className="lg:pl-64">
+        <Nav
+          name={displayName(user, p.display_name)}
+          xp={p.xp}
+          streak={streakAlive ? p.streak : 0}
+          rank={rankForLang(p.xp, lang).title}
+          canTeach={canTeach}
+          teacherStatus={p.teacher_status}
+          avatarData={p.avatar_data}
+          pendingGrades={pendingGrades}
+        />
+        <BadgeToast />
+        <AppMain>{children}</AppMain>
+      </div>
+    </PracticeTimerProvider>
   );
 }

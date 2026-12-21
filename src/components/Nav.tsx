@@ -6,6 +6,7 @@ import { signOutEverywhere } from "@/lib/vibeauth-client";
 import { LangToggle, useLang, useT } from "@/lib/i18n-client";
 import { Icon } from "@/components/art/Icons";
 import { ViolitLockup, ViolitMark } from "@/components/art/ViolitLogo";
+import { HeaderTimerPill } from "@/components/practice/HeaderTimerPill";
 
 type NavItem = { href: string; key: string; icon: string };
 const GROUPS: { labelKey: string; items: NavItem[] }[] = [
@@ -21,6 +22,7 @@ const GROUPS: { labelKey: string; items: NavItem[] }[] = [
     labelKey: "nav.g.practice",
     items: [
       { href: "/practice", key: "nav.practice", icon: "mic" },
+      { href: "/practice/techniques", key: "nav.techniques", icon: "bow" },
       { href: "/intonation", key: "nav.intonation", icon: "wave" },
       { href: "/posture", key: "nav.posture", icon: "camera" },
       { href: "/ensemble", key: "nav.ensemble", icon: "piano" },
@@ -141,9 +143,12 @@ export function Nav({
             </div>
           ))}
         </nav>
-        <div className="mt-3 flex items-center justify-between px-1">
-          <span className="text-xs text-muted">{t("c.lang")}</span>
-          <LangToggle compact />
+        <div className="mt-3 flex items-center justify-between gap-2 px-1">
+          <HeaderTimerPill />
+          <div className="ml-auto flex items-center gap-2">
+            <span className="text-xs text-muted">{t("c.lang")}</span>
+            <LangToggle compact />
+          </div>
         </div>
         <Link href="/profile" className="card mt-2.5 flex items-center gap-3 p-3 transition hover:border-gold/30">
           <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border border-[#CFA55B]/50 bg-[#171020]">
@@ -190,7 +195,8 @@ export function Nav({
         <Link href="/dashboard" className="flex items-center">
           <ViolitMark className="h-9 w-9" />
         </Link>
-        <div className="flex items-center gap-2.5 text-sm">
+        <div className="flex items-center gap-2 text-sm">
+          <HeaderTimerPill />
           <LangToggle compact />
           <Link href="/awards" aria-label={t("nav.awards")} className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1">

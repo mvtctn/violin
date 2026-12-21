@@ -1,9 +1,10 @@
+import { requireUser } from "@/lib/auth";
+import { sql } from "@/lib/db";
+import { ensureProfile, vnToday } from "@/lib/progress";
 import { getT } from "@/i18n/server";
-import { Metronome, PracticeTimer, RecordingsPanel } from "./tools";
-import { TechniqueLab } from "@/components/audio/TechniqueLab";
-import { IntonationDrone } from "@/components/audio/IntonationDrone";
-import { RecitalsManager } from "@/components/RecitalsManager";
-import Link from "next/link";
+import { PracticeStudio } from "@/components/practice/PracticeStudio";
+
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -11,30 +12,24 @@ export async function generateMetadata() {
 }
 
 export default async function PracticePage() {
-  const { t } = await getT();
+  const user = await requireUser();
+  const p = await ensureProfile(user.id, user.email, user.name);
+  const today = vnToday();
+
+  const [todayRow] = await sql()<{ total: number }[]>`
+    SELECT COALESCE(sum(minutes), 0)::int AS total
+    FROM practice_sessions
+    WHERE user_id = ${user.id} AND practice_date = ${today}::date`;
+
+  const streakAlive =
+    p.last_practice_date &&
+    (Date.parse(today) - Date.parse(p.last_practice_date)) / 86400000 <= 1;
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-4xl font-bold">
-          {t("p.title1")} <span className="text-gradient">{t("p.title2")}</span>
-        </h1>
-        <p className="mt-2 text-muted">{t("p.intro")}</p>
-      </div>
-      <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
-        <div className="space-y-6">
-          <PracticeTimer />
-          <Metronome />
-        </div>
-        <RecordingsPanel />
-      </div>
-      <IntonationDrone compact />
-      <RecitalsManager />
-      <div className="text-right text-xs">
-        <Link href="/intonation" className="text-gold underline hover:text-amber">
-          {t("dr.openFull")} →
-        </Link>
-      </div>
-      <TechniqueLab />
-    </div>
+    <PracticeStudio
+      initialTodayMin={todayRow?.total ?? 0}
+      dailyGoalMin={p.daily_goal_min}
+      streak={streakAlive ? p.streak : 0}
+    />
   );
 }

@@ -407,6 +407,36 @@ Kết thúc đợt sửa: 2026-12-21T06:36+07:00
   - `npx next typegen && npx tsc --noEmit && npx next build` (xem kết quả ngay dưới).
 - **Chưa kiểm tra được trong CLI**: chưa cài `@electric-sql/pglite` hay Playwright Chromium nên chưa chạy test tích hợp với `fetch` Resend giả lập end-to-end trong DB và chưa chụp ảnh `qa/email-admin/` ở 1440/375px.
 
+---
+
+## v3.3: Phòng tập mới (`/practice` — 2026-12-21T07:49 → 07:54+07:00)
+
+### Đã triển khai
+- **CSDL (`database/migrations/0014_v33_practice.sql`)**: thêm `recordings.song_id` (idempotent, không `DROP`). Dry-run trên DB Vigebit PASS (`20 ms`).
+- **API bản ghi (`/api/recordings`, `/api/recordings/[id]`)**:
+  - `GET /api/recordings` trả kèm `recital_id`, `share_code`, `recital_active`, điểm `recording_feedback` mới nhất, `usedBytes` và `quotaBytes` (20 MB).
+  - `POST /api/recordings` lưu thêm `song_id`.
+  - `PATCH /api/recordings/[id]` đổi tên bản ghi (Zod 1..80 ký tự, kiểm tra `user_id`).
+- **Đồng hồ bền vững & widget header**:
+  - `PracticeTimerContext.tsx` lưu `localStorage` (`startedAt`, `accumulated`, `running`, `note`, `autoStart`, `toolCounts`), đồng bộ giữa các tab, tự bắt đầu khi mở công cụ, nhắc bỏ quên sau 10 phút không thao tác (tự tạm dừng sau 60s nếu không phản hồi và trừ thời gian bỏ quên).
+  - `HeaderTimerPill.tsx` hiển thị `⏱ MM:SS` trên header/sidebar ở mọi trang khác `/practice` khi buổi tập đang chạy.
+- **Khung công cụ 4 tab giữ nguyên trạng thái âm thanh (`PracticeStudio.tsx`)**:
+  - Các tab ẩn bằng CSS (`hidden`) nên máy đếm nhịp và âm nền chạy song song không tắt khi chuyển tab; mỗi tab có chấm báo đang chạy.
+  - **Máy đếm nhịp (`PracticeMetronome.tsx`)**: lookahead scheduler của engine, con lắc phẳng màu thương hiệu (`#2A1B37` / `#CFA55B` / `#5FB3A1`), 30–240 BPM (`−5/−1/+1/+5`), Tap tempo (trung bình 4 lần gõ, phím `T`), tên nhịp độ tự động (`Largo`–`Presto`), nhịp `2/4`, `3/4`, `4/4`, `6/8` & tuỳ chỉnh, chia phách (`1/2/3/4`), woodblock hoặc click, luyện tăng tốc tự động, phím tắt (`Space`, `↑`/`↓`, `Shift+↑`/`↓`, `T`), lưu `localStorage`.
+  - **Âm nền (`IntonationDrone.tsx`)**: thêm `onActiveChange` & `presetRootMidi`; gộp link `/intonation` vào trong tab.
+  - **Ghi âm (`PracticeRecorderTab.tsx`, `Recorder.tsx`)**: bỏ `songId="twinkle"` viết cứng; chọn Tự do / Bài học / Bài nhạc; đếm vào 1 ô nhịp; gợi ý tai nghe; gửi đúng `lessonId`/`songId`.
+  - **Lên dây mini (`PracticeMiniTuner.tsx`)**: tải lười bằng `dynamic()`, AudioWorklet `Mic`, 4 nút dây `G/D/A/E`, link sang `/tuner`.
+- **Danh sách Bản ghi của tôi (`PracticeRecordingsPanel.tsx`)**:
+  - Trình phát tuỳ chỉnh phẳng (bỏ `<audio controls>` mặc định), chỉ phát 1 bản tại 1 thời điểm kèm thanh tua khi đang phát.
+  - Tìm kiếm, lọc (`Tất cả / Bài học / Bài nhạc / Tự do / Đã chia sẻ`), menu `⋯` (Đổi tên, Tạo/tắt/sao chép buổi biểu diễn ảo gộp từ `RecitalsManager`, Nộp cho lớp, Tải về, Xoá bằng hộp xác nhận thương hiệu — bỏ `confirm()`).
+  - Thanh dung lượng đã dùng (`usedMB / 20 MB`) và trạng thái trống.
+- **Tách `TechniqueLab`**: chuyển sang trang riêng `/practice/techniques` (thêm vào menu `Nav.tsx` và khóa `nav.techniques` trong `dict.ts`). Dưới khu chính của `/practice` giữ 3 thẻ gợi ý nhanh (`Bài tập hôm nay`) + thẻ `Phòng kỹ thuật →`.
+- **Responsive**: Desktop `lg:grid-cols-[1fr_360px]` vừa màn hình đầu tiên `1366×768`; mobile có thanh buổi tập dính đáy trên thanh menu dưới và bottom sheet `"Bản ghi (N)"`.
+
+### Trung thực về kiểm tra
+- **Đã kiểm tra trong CLI**: dry-run `0014_v33_practice.sql` PASS (`20 ms`), `next typegen && tsc --noEmit && next build` (xem kết quả ngay dưới), kiểm tra HTTP live sau deploy (`/practice`, `/practice/techniques`).
+- **Chưa kiểm tra được trong CLI**: chưa cài Playwright Chromium trong môi trường CLI nên chưa chụp ảnh `qa/practice/` ở 7 cỡ màn hình và chưa thử E2E micro/âm thanh/tap tempo trực tiếp trong trình duyệt.
+
 
 
 
