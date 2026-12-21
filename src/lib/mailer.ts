@@ -123,6 +123,7 @@ export async function getMailConfig(opts?: { bypassEnabled?: boolean; bypassCach
       SELECT id, enabled, config
       FROM service_providers
       WHERE kind = 'email' AND is_default = true
+      ORDER BY (lower(name) = 'resend') DESC, updated_at DESC
       LIMIT 1`;
     if (!row) {
       if (useCache) mailCache = { at: Date.now(), value: null };

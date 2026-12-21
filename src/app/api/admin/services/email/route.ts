@@ -51,6 +51,7 @@ async function ensureEmailProviderRow() {
     SELECT id, enabled, config, health_status, last_checked_at::text
     FROM service_providers
     WHERE kind = 'email' AND is_default = true
+    ORDER BY (lower(name) = 'resend') DESC, updated_at DESC
     LIMIT 1`;
   if (!row) {
     [row] = await db<{ id: string; enabled: boolean; config: Record<string, unknown>; health_status: string; last_checked_at: string | null }[]>`

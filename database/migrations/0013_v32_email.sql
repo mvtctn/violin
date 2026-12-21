@@ -41,9 +41,15 @@ CREATE TABLE IF NOT EXISTS email_webhook_events (
 );
 CREATE INDEX IF NOT EXISTS email_webhook_events_received_idx ON email_webhook_events (received_at DESC);
 
--- 4. Align default email provider row to Resend secret_ref (does not overwrite enabled/config)
+-- 4. Align default email provider row to Resend secret_ref idempotently (does not overwrite enabled/config)
 UPDATE service_providers
 SET name = 'Resend',
     secret_ref = 'resend_api_key',
     updated_at = now()
-WHERE kind = 'email' AND is_default = true AND (secret_ref IS NULL OR secret_ref = 'MAIL_API_KEY');
+WHERE kind = 'email'
+  AND is_default = true
+  AND (secret_ref IS NULL OR secret_ref = 'MAIL_API_KEY')
+  AND NOT EXISTS (
+    SELECT 1 FROM service_providers sp2
+    WHERE sp2.kind = 'email' AND lower(sp2.name) = 'resend'
+  );
