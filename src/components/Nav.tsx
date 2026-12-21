@@ -44,7 +44,6 @@ const GROUPS: { labelKey: string; items: NavItem[] }[] = [
     items: [
       { href: "/schedule", key: "nav.schedule", icon: "calendar" },
       { href: "/awards", key: "nav.awards", icon: "award" },
-      { href: "/pricing", key: "nav.pricing", icon: "star" },
     ],
   },
 ];

@@ -11,7 +11,6 @@ const TXT = {
     curriculum: "Lộ trình",
     repertoire: "Kho nhạc",
     faq: "Hỏi đáp",
-    pricing: "Bảng giá",
     login: "Đăng nhập",
     cta: "Bắt đầu miễn phí",
     menu: "Mở menu",
@@ -22,7 +21,6 @@ const TXT = {
     curriculum: "Curriculum",
     repertoire: "Repertoire",
     faq: "FAQ",
-    pricing: "Pricing",
     login: "Sign in",
     cta: "Start free",
     menu: "Toggle menu",
@@ -58,7 +56,6 @@ export function PublicHeaderClient() {
     { href: "/#features", id: "features", label: x.features },
     { href: "/#curriculum", id: "curriculum", label: x.curriculum },
     { href: "/#repertoire", id: "repertoire", label: x.repertoire },
-    { href: "/pricing", id: "", label: x.pricing },
     { href: "/#faq", id: "faq", label: x.faq },
   ];
 

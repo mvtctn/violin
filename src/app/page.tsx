@@ -16,7 +16,6 @@ import {
   FeatureBento,
   FinalCta,
   HowItWorks,
-  PricingPreview,
   TeachersSection,
 } from "@/components/home/HomeSections";
 
@@ -158,10 +157,7 @@ export default async function HomePage() {
         {/* 2.8 Teachers */}
         <TeachersSection en={en} />
 
-        {/* 2.9 Pricing preview */}
-        <PricingPreview en={en} />
-
-        {/* 2.10 FAQ */}
+        {/* 2.9 FAQ */}
         <FaqSection faqs={faqs} en={en} />
 
         {/* 2.11 Final CTA */}

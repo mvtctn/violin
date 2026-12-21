@@ -21,7 +21,7 @@ const FAQ_VI = [
   { q: "Làm sao lên dây violin chuẩn và luyện cao độ?", a: "Bốn dây violin là G3, D4, A4 (440 Hz) và E5. Violit tích hợp Tuner dùng thuật toán YIN (AudioWorklet) và phòng Drone luyện quãng thuần (Just Intonation) kèm đo phách." },
   { q: "Có dùng được ngoại tuyến (PWA) trên điện thoại không?", a: "Có. Violit là PWA: cài đặt lên màn hình chính từ Chrome/Safari để mở nhanh và dùng ngoại tuyến các trang, mẫu âm thanh đã được lưu cache." },
   { q: "Chứng chỉ hoàn thành PDF có xác minh được không?", a: "Có. Khi vượt qua bài kiểm tra mỗi cấp, bạn tải được chứng chỉ PDF A4 tiếng Việt/Anh có đủ dấu và mã QR dẫn tới trang xác minh trực tuyến /verify/[mã]." },
-  { q: "Ứng dụng hiện có tính phí không?", a: "Hiện tại toàn bộ tính năng đang mở MIỄN PHÍ (cờ thanh toán đang tắt). Trang /pricing chỉ minh họa lộ trình Free/Premium dự kiến trong tương lai." },
+  { q: "Ứng dụng hiện có tính phí không?", a: "Không. Toàn bộ tính năng dành cho người học hiện đang mở MIỄN PHÍ 100%. Riêng quyền Giáo viên cần gửi hồ sơ để quản trị viên xét duyệt trước khi mở lớp." },
 ];
 const FAQ_EN = [
   { q: "Can complete beginners or adults start learning violin with Violit?", a: "Yes. Our 8-level curriculum starts from violin parts, posture, bow hold, and tuning with focused 8–20 minute lessons." },
@@ -30,7 +30,7 @@ const FAQ_EN = [
   { q: "How do I tune accurately and train intonation?", a: "Tune A4 (440 Hz), D4, G3, and E5 with the built-in AudioWorklet YIN tuner, then practice scales over our continuous cello drone in Just or Equal temperament." },
   { q: "Can I install Violit and use it offline (PWA)?", a: "Yes. Add Violit to your home screen in Chrome or Safari. Cached pages, audio samples, and MediaPipe assets stay available offline." },
   { q: "How do QR PDF certificates work?", a: "After passing any level exam, you can download a bilingual A4 PDF certificate with full Vietnamese diacritics and a QR code linking to /verify/[code]." },
-  { q: "Is Violit free?", a: "Yes — every feature is currently unlocked for FREE (payment gating is disabled). /pricing previews the planned Free vs Premium tiers." },
+  { q: "Is Violit free?", a: "Yes — every learner feature is completely free right now with no payment gating. Teacher access still goes through admin review before creating classes." },
 ];
 export const FAQ = FAQ_VI;
 export const faqFor = (lang: Lang) => (lang === "en" ? FAQ_EN : FAQ_VI);
