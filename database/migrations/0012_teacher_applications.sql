@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS teacher_application_files (
   data bytea NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT taf_size_check CHECK (size_bytes BETWEEN 1 AND 2097152),
-  CONSTRAINT taf_kind_check CHECK (kind IN ('certificate', 'degree', 'affiliation', 'other')),
+  CONSTRAINT taf_kind_check CHECK (kind IN ('certificate', 'degree', 'workplace', 'other')),
   CONSTRAINT taf_mime_check CHECK (mime IN ('application/pdf', 'image/jpeg', 'image/png', 'image/webp'))
 );
 CREATE INDEX IF NOT EXISTS taf_app_idx ON teacher_application_files (application_id);
@@ -135,7 +135,7 @@ ON CONFLICT DO NOTHING;
 
 -- 5c. Legacy teachers with NO active students -> revert to student / none
 UPDATE profiles p
-SET role = 'student', teacher_status = 'none'
+SET teacher_status = 'none', role = 'student'
 WHERE p.role = 'teacher'
   AND p.teacher_status = 'none'
   AND NOT EXISTS (
