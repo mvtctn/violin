@@ -1,8 +1,8 @@
 import * as webpush from "web-push";
 import { json } from "@/lib/api";
 import { sql } from "@/lib/db";
-import { isMailerConfigured, sendMail } from "@/lib/mailer";
-import { buildPracticeReminderEmail } from "@/lib/email-templates";
+import { isMailerConfigured, hashEmail, sendMail } from "@/lib/mailer";
+import { buildPracticeReminderEmail, buildReengagementEmail, buildWeeklySummaryEmail } from "@/lib/email-templates";
 
 export const dynamic = "force-dynamic";
 
@@ -39,10 +39,14 @@ async function handleReminders(req: Request) {
   const mm = fmt.find((p) => p.type === "minute")?.value ?? "00";
   const hhmm = `${hh}:${mm}`;
 
+  const url = new URL(req.url);
+  const task = url.searchParams.get("task") ?? "all"; // all | reminders | reengage | weekly
+  const forceWeekly = url.searchParams.get("force") === "1";
+
   const db = sql();
   let sent = 0;
   let cleaned = 0;
-  if (pushEnabled) {
+  if (pushEnabled && (task === "all" || task === "reminders")) {
     const rows = await db<{ endpoint: string; p256dh: string; auth: string; lang: string; focus: string; minutes: number }[]>`
       SELECT ps.endpoint, ps.p256dh, ps.auth, ps.lang, s.focus, s.minutes
       FROM schedules s
@@ -77,7 +81,7 @@ async function handleReminders(req: Request) {
   }
 
   let emailsSent = 0;
-  if (mailEnabled) {
+  if (mailEnabled && (task === "all" || task === "reminders")) {
     const emailRows = await db<{ email: string; display_name: string | null; locale: string | null; focus: string; minutes: number }[]>`
       SELECT DISTINCT ON (p.user_id) p.email, p.display_name, p.locale, s.focus, s.minutes
       FROM schedules s
@@ -105,7 +109,85 @@ async function handleReminders(req: Request) {
     }
   }
 
-  return json({ ok: true, checkedTime: hhmm, weekday: wk, sent, emailsSent, cleaned, cappedAt: MAX_PER_RUN });
+  let reengageSent = 0;
+  if (mailEnabled && (task === "all" || task === "reengage")) {
+    const inactiveRows = await db<{ email: string; display_name: string | null; locale: string | null }[]>`
+      SELECT p.email, p.display_name, p.locale
+      FROM profiles p
+      WHERE p.user_id <> '__deleted_user__'
+        AND p.user_id <> '__system__'
+        AND p.practice_reminder = true
+        AND p.suspended_at IS NULL
+        AND p.email IS NOT NULL
+        AND p.email <> ''
+        AND (
+          (p.last_practice_date BETWEEN CURRENT_DATE - 7 AND CURRENT_DATE - 2)
+          OR (p.last_practice_date IS NULL AND p.created_at BETWEEN now() - interval '7 days' AND now() - interval '2 days')
+        )
+      LIMIT ${MAX_PER_RUN}`;
+
+    for (const r of inactiveRows) {
+      const h = hashEmail(r.email);
+      const [recent] = await db<{ id: string }[]>`
+        SELECT id FROM email_log
+        WHERE recipient_hash = ${h} AND template = 'reengage_d2' AND created_at >= now() - interval '14 days'
+        LIMIT 1`;
+      if (recent) continue;
+      const res = await sendMail(
+        buildReengagementEmail({ to: r.email, name: r.display_name, en: r.locale === "en" }),
+        { template: "reengage_d2" },
+      );
+      if (res.sent) reengageSent++;
+    }
+  }
+
+  let weeklySent = 0;
+  const isSunday = wk === 0;
+  if (mailEnabled && ((task === "all" && isSunday) || task === "weekly") && (isSunday || forceWeekly)) {
+    const weeklyRows = await db<{
+      email: string;
+      display_name: string | null;
+      locale: string | null;
+      streak: number;
+      minutes_7d: number;
+      lessons_done: number;
+    }[]>`
+      SELECT
+        p.email, p.display_name, p.locale, p.streak,
+        COALESCE((SELECT sum(ps.minutes)::int FROM practice_sessions ps WHERE ps.user_id = p.user_id AND ps.practice_date >= CURRENT_DATE - 7), 0) AS minutes_7d,
+        (SELECT count(*)::int FROM lesson_progress lp WHERE lp.user_id = p.user_id AND lp.status = 'completed') AS lessons_done
+      FROM profiles p
+      WHERE p.user_id <> '__deleted_user__'
+        AND p.user_id <> '__system__'
+        AND p.practice_reminder = true
+        AND p.suspended_at IS NULL
+        AND p.email IS NOT NULL
+        AND p.email <> ''
+      LIMIT ${MAX_PER_RUN}`;
+
+    for (const r of weeklyRows) {
+      const h = hashEmail(r.email);
+      const [recent] = await db<{ id: string }[]>`
+        SELECT id FROM email_log
+        WHERE recipient_hash = ${h} AND template = 'weekly_summary' AND created_at >= now() - interval '6 days'
+        LIMIT 1`;
+      if (recent) continue;
+      const res = await sendMail(
+        buildWeeklySummaryEmail({
+          to: r.email,
+          name: r.display_name,
+          minutes7d: r.minutes_7d,
+          streak: r.streak,
+          lessonsDone: r.lessons_done,
+          en: r.locale === "en",
+        }),
+        { template: "weekly_summary" },
+      );
+      if (res.sent) weeklySent++;
+    }
+  }
+
+  return json({ ok: true, checkedTime: hhmm, weekday: wk, sent, emailsSent, reengageSent, weeklySent, cappedAt: MAX_PER_RUN });
 }
 
 export async function GET(req: Request) {

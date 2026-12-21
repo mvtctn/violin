@@ -34,10 +34,14 @@ export async function GET(req: Request) {
         (SELECT COALESCE(sum(count), 0)::int FROM ai_usage WHERE usage_date = CURRENT_DATE) AS ai_today`,
     db`
       SELECT
-        (SELECT count(*)::int FROM profiles WHERE user_id <> '__deleted_user__') AS signed_up,
-        (SELECT count(*)::int FROM profiles WHERE user_id <> '__deleted_user__' AND onboarded = true) AS onboarded,
+        (SELECT count(*)::int FROM profiles WHERE user_id <> '__deleted_user__' AND user_id <> '__system__') AS signed_up,
+        (SELECT count(*)::int FROM profiles WHERE user_id <> '__deleted_user__' AND user_id <> '__system__' AND onboarded = true) AS onboarded,
         (SELECT count(DISTINCT user_id)::int FROM lesson_progress WHERE status = 'completed') AS lesson_1,
-        (SELECT count(DISTINCT user_id)::int FROM test_attempts WHERE level_id = 'l1' AND passed = true) AS passed_l1`,
+        (SELECT count(DISTINCT user_id)::int FROM recordings) AS recorded_audio,
+        (SELECT count(*)::int FROM profiles WHERE user_id <> '__deleted_user__' AND best_streak >= 2) AS practiced_2d,
+        (SELECT count(*)::int FROM profiles WHERE user_id <> '__deleted_user__' AND last_practice_date >= CURRENT_DATE - interval '7 days') AS wau,
+        (SELECT count(DISTINCT user_id)::int FROM test_attempts WHERE level_id = 'l1' AND passed = true) AS passed_l1,
+        (SELECT count(*)::int FROM profiles WHERE role = 'teacher' AND teacher_status = 'approved') AS approved_teachers`,
     db<{ d: string; signups: number; minutes: number; ai_calls: number }[]>`
       WITH days AS (
         SELECT generate_series(CURRENT_DATE - 29, CURRENT_DATE, interval '1 day')::date AS d

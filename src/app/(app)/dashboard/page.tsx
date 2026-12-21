@@ -8,6 +8,7 @@ import { getT } from "@/i18n/server";
 import { Heatmap } from "@/components/Heatmap";
 import { ViolinSvg } from "@/components/ViolinArt";
 import { DailyPlanCard } from "@/components/DailyPlanCard";
+import { QuickFeedbackButton } from "@/components/QuickFeedbackButton";
 import { Icon } from "@/components/art/Icons";
 
 export async function generateMetadata() {
@@ -20,10 +21,12 @@ export default async function Dashboard() {
   const st = await getState(user.id, user.email, user.name);
   const today = vnToday();
   const dow = new Date(today + "T00:00:00Z").getUTCDay();
-  const [hist, sched] = await Promise.all([
+  const [hist, sched, schedCountRows] = await Promise.all([
     practiceHistory(user.id),
     sql()<{ time: string; minutes: number; focus: string }[]>`SELECT time_of_day AS time, minutes, focus FROM schedules WHERE user_id = ${user.id} AND weekday = ${dow} ORDER BY time_of_day`,
+    sql()<{ cnt: number }[]>`SELECT count(*)::int AS cnt FROM schedules WHERE user_id = ${user.id}`,
   ]);
+  const hasAnySchedule = (schedCountRows[0]?.cnt ?? 0) > 0;
   const todayMin = hist.find((h) => h.d === today)?.minutes ?? 0;
   const p = st.profile;
   const rank = rankForLang(p.xp, lang);
@@ -58,14 +61,77 @@ export default async function Dashboard() {
           <div className="mt-3 h-2.5 max-w-md overflow-hidden rounded-full bg-white/10">
             <div className="h-full rounded-full bg-gradient-to-r from-gold to-rose" style={{ width: `${rank.next ? ((p.xp - rank.from) / (rank.to - rank.from)) * 100 : 100}%` }} />
           </div>
-          {nx && (
-            <Link href={nx.kind === "lesson" ? `/learn/${nx.lesson.id}` : `/test/${nx.level.id}`} className="btn btn-gold mt-6">
-              {nx.kind === "lesson" ? t("d.continue", { t: nxTitle }) : t("d.takeTest", { t: nxTitle })}
-            </Link>
-          )}
-          {!nx && <p className="mt-6 text-lg text-teal">{t("d.allDone")}</p>}
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            {nx ? (
+              <Link href={nx.kind === "lesson" ? `/learn/${nx.lesson.id}` : `/test/${nx.level.id}`} className="btn btn-gold">
+                {nx.kind === "lesson" ? t("d.continue", { t: nxTitle }) : t("d.takeTest", { t: nxTitle })}
+              </Link>
+            ) : (
+              <p className="text-lg text-teal">{t("d.allDone")}</p>
+            )}
+            <QuickFeedbackButton />
+          </div>
         </div>
       </section>
+
+      {(done < 1 || p.total_minutes === 0 || !hasAnySchedule) && (
+        <section className="card border-gold/30 bg-gold/[0.04] p-5 sm:p-6">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-lg font-bold text-gold">
+                {lang === "en" ? "First 3 steps to get started (10 min)" : "3 bước đầu tiên cho người mới (10 phút)"}
+              </h2>
+              <p className="text-xs text-muted">
+                {lang === "en"
+                  ? "Tune your strings, complete Lesson 1, and set a daily reminder."
+                  : "Lên dây chuẩn, học xong Bài 1 và đặt lịch tập để không đứt mạch."}
+              </p>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {[
+              {
+                href: "/tuner",
+                ok: p.total_minutes > 0,
+                title: lang === "en" ? "1. Tune 4 strings (G-D-A-E)" : "1. Lên dây chuẩn G-D-A-E",
+                desc: lang === "en" ? "Open the YIN tuner and check A4 = 440 Hz." : "Mở Tuner YIN kiểm tra 4 dây trước khi kéo.",
+              },
+              {
+                href: nx?.kind === "lesson" ? `/learn/${nx.lesson.id}` : "/learn",
+                ok: done >= 1,
+                title: lang === "en" ? "2. Complete Lesson 1" : "2. Hoàn thành Bài 1",
+                desc: lang === "en" ? "Violin parts, posture, and bow hold." : "Làm quen đàn, tư thế đứng và cách cầm vĩ.",
+              },
+              {
+                href: "/schedule",
+                ok: hasAnySchedule,
+                title: lang === "en" ? "3. Set a practice schedule" : "3. Đặt lịch tập 15 phút/ngày",
+                desc: lang === "en" ? "Get email reminders 10 min before." : "Nhận email nhắc trước 10 phút tự động.",
+              },
+            ].map((step) => (
+              <Link
+                key={step.href}
+                href={step.href}
+                className={`flex items-start gap-3 rounded-2xl border p-4 transition ${
+                  step.ok ? "border-teal/40 bg-teal/10" : "border-white/10 bg-white/[0.03] hover:border-gold/40"
+                }`}
+              >
+                <span
+                  className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold ${
+                    step.ok ? "bg-teal text-ink" : "bg-gold/20 text-gold"
+                  }`}
+                >
+                  {step.ok ? "✓" : "→"}
+                </span>
+                <div>
+                  <div className="text-sm font-semibold text-cream">{step.title}</div>
+                  <div className="mt-0.5 text-xs text-muted">{step.desc}</div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {[

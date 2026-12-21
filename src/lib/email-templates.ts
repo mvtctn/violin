@@ -243,3 +243,72 @@ export function buildPracticeReminderEmail(opts: {
     }),
   };
 }
+
+export function buildReengagementEmail(opts: { to: string; name: string | null; en: boolean }): MailMessage {
+  const url = `${SITE_URL}/learn`;
+  const who = opts.name?.trim() || (opts.en ? "violinist" : "bạn");
+  if (opts.en) {
+    return {
+      to: opts.to,
+      subject: "Your violin is waiting — 5 minutes today?",
+      text: `Hi ${who},\n\nEven 5 minutes of open-string bowing keeps your ear and bow arm sharp. Pick up right where you left off.\n\nContinue learning: ${url}`,
+      html: wrapLayout({
+        title: "Just 5 minutes today?",
+        bodyHtml: `<p>Hi <strong>${escapeHtml(who)}</strong>,</p><p>Even 5 minutes of open-string bowing keeps your ear and bow arm sharp. Pick up right where you left off on Violit.</p>`,
+        ctaLabel: "Resume Practice",
+        ctaUrl: url,
+        footerNote: "You can turn off reminder emails anytime in your Profile settings.",
+      }),
+    };
+  }
+  return {
+    to: opts.to,
+    subject: "Cây đàn vẫn đang chờ bạn — 5 phút hôm nay nhé?",
+    text: `Chào ${who},\n\nChỉ 5 phút kéo dây buông mỗi ngày cũng giúp giữ cảm giác vĩ và tai nghe cao độ. Quay lại tiếp tục bài học của bạn ngay nhé.\n\nTiếp tục học: ${url}`,
+    html: wrapLayout({
+      title: "Chỉ 5 phút hôm nay nhé?",
+      bodyHtml: `<p>Chào <strong>${escapeHtml(who)}</strong>,</p><p>Chỉ 5 phút kéo dây buông mỗi ngày cũng giúp giữ cảm giác vĩ và tai nghe cao độ rất tốt. Quay lại tiếp tục bài học trên Violit ngay nhé!</p>`,
+      ctaLabel: "Tiếp tục học",
+      ctaUrl: url,
+      footerNote: "Bạn có thể tắt email nhắc nhở bất cứ lúc nào trong trang Hồ sơ.",
+    }),
+  };
+}
+
+export function buildWeeklySummaryEmail(opts: {
+  to: string;
+  name: string | null;
+  minutes7d: number;
+  streak: number;
+  lessonsDone: number;
+  en: boolean;
+}): MailMessage {
+  const url = `${SITE_URL}/dashboard`;
+  const who = opts.name?.trim() || (opts.en ? "violinist" : "bạn");
+  if (opts.en) {
+    return {
+      to: opts.to,
+      subject: `Your Violit weekly summary: ${opts.minutes7d} min practiced`,
+      text: `Hi ${who},\n\nThis week on Violit:\n- Practice time: ${opts.minutes7d} min\n- Current streak: ${opts.streak} days\n- Completed lessons: ${opts.lessonsDone}\n\nKeep it going: ${url}`,
+      html: wrapLayout({
+        title: "Your Weekly Practice Summary",
+        bodyHtml: `<p>Hi <strong>${escapeHtml(who)}</strong>,</p><ul style="padding-left:18px;margin:12px 0"><li>Practice this week: <strong>${opts.minutes7d} min</strong></li><li>Current streak: <strong>${opts.streak} days</strong></li><li>Total completed lessons: <strong>${opts.lessonsDone}</strong></li></ul>`,
+        ctaLabel: "Open Dashboard",
+        ctaUrl: url,
+        footerNote: "Violit Weekly Digest — turn off anytime in Profile.",
+      }),
+    };
+  }
+  return {
+    to: opts.to,
+    subject: `Tổng kết tuần Violit: ${opts.minutes7d} phút luyện tập`,
+    text: `Chào ${who},\n\nThành tích tuần qua của bạn trên Violit:\n- Thời gian tập 7 ngày: ${opts.minutes7d} phút\n- Chuỗi ngày hiện tại: ${opts.streak} ngày\n- Tổng số bài đã hoàn thành: ${opts.lessonsDone} bài\n\nXem chi tiết: ${url}`,
+    html: wrapLayout({
+      title: "Tổng kết luyện tập tuần qua",
+      bodyHtml: `<p>Chào <strong>${escapeHtml(who)}</strong>,</p><ul style="padding-left:18px;margin:12px 0"><li>Thời gian tập 7 ngày qua: <strong>${opts.minutes7d} phút</strong></li><li>Chuỗi ngày hiện tại: <strong>${opts.streak} ngày</strong></li><li>Tổng số bài đã xong: <strong>${opts.lessonsDone} bài</strong></li></ul>`,
+      ctaLabel: "Xem bảng điều khiển",
+      ctaUrl: url,
+      footerNote: "Tổng kết Chủ nhật từ Violit — có thể tắt bất cứ lúc nào trong Hồ sơ.",
+    }),
+  };
+}
