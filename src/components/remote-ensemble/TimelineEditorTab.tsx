@@ -79,6 +79,13 @@ export function TimelineEditorTab({
   const dirtyRef = useRef(false);
   const verRef = useRef(mixVersion);
   verRef.current = mixVersion;
+  const dragRef = useRef<{
+    clipId: string;
+    mode: "move" | "trimL" | "trimR" | "fadeIn" | "fadeOut";
+    startX: number;
+    orig: ClipItem;
+    takeMaxMs: number;
+  } | null>(null);
 
   // Never clobber unsaved local edits when the parent polls/reloads project state.
   useEffect(() => {
@@ -176,6 +183,67 @@ export function TimelineEditorTab({
       scheduleSave(next.clips, next.mix);
     }
   }, [clips, mix, scheduleSave]);
+
+  const beginClipDrag = (
+    e: React.PointerEvent,
+    clip: ClipItem,
+    mode: "move" | "trimL" | "trimR" | "fadeIn" | "fadeOut",
+  ) => {
+    if (!canEdit) return;
+    e.stopPropagation();
+    const tk = takeMap.get(clip.take_id);
+    const takeMaxMs = Math.max(clip.out_ms, tk?.duration_ms ?? clip.out_ms);
+    histRef.current.push({ clips, mix });
+    dragRef.current = { clipId: clip.id, mode, startX: e.clientX, orig: { ...clip }, takeMaxMs };
+    setSelectedClipId(clip.id);
+    setSelectedPartId(clip.part_id);
+  };
+
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const dr = dragRef.current;
+      if (!dr) return;
+      const dxMs = Math.round(((e.clientX - dr.startX) / Math.max(10, pxPerSec)) * 1000);
+      const { orig, mode, takeMaxMs, clipId } = dr;
+      const dur = Math.max(50, orig.out_ms - orig.in_ms);
+      setClips((prev) =>
+        prev.map((c) => {
+          if (c.id !== clipId) return c;
+          if (mode === "move") {
+            const raw = Math.max(0, orig.start_ms + dxMs);
+            return { ...c, start_ms: snapMs(raw, tempoBpm, beatsPerBar, grid) };
+          }
+          if (mode === "trimL") {
+            const maxDelta = orig.out_ms - orig.in_ms - 50;
+            const delta = Math.max(-orig.in_ms, Math.min(maxDelta, dxMs));
+            return { ...c, in_ms: orig.in_ms + delta, start_ms: Math.max(0, orig.start_ms + delta) };
+          }
+          if (mode === "trimR") {
+            const nextOut = Math.max(orig.in_ms + 50, Math.min(takeMaxMs, orig.out_ms + dxMs));
+            return { ...c, out_ms: nextOut };
+          }
+          if (mode === "fadeIn") {
+            return { ...c, fade_in_ms: Math.max(0, Math.min(dur, orig.fade_in_ms + dxMs)) };
+          }
+          return { ...c, fade_out_ms: Math.max(0, Math.min(dur, orig.fade_out_ms - dxMs)) };
+        }),
+      );
+    };
+    const onUp = () => {
+      if (!dragRef.current) return;
+      dragRef.current = null;
+      setClips((latest) => {
+        scheduleSave(latest, mix);
+        return latest;
+      });
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+  }, [pxPerSec, tempoBpm, beatsPerBar, grid, mix, scheduleSave]);
 
   const partMixOf = (partId: string): PartMixSettings => mix.parts[partId] ?? DEFAULT_PART_MIX;
   const patchPartMix = (partId: string, patch: Partial<PartMixSettings>) => {
@@ -320,6 +388,11 @@ export function TimelineEditorTab({
           <audio src={previewUrl} controls className="w-full" />
         </div>
       )}
+      <div className="flex flex-wrap items-center gap-2 px-1 text-[10px] text-muted">
+        <span>{en ? "Drag clip body to move · edges to trim · top corners to fade" : "Kéo thân clip để dời · kéo mép để cắt · kéo góc trên để fade"}</span>
+        <span className="rounded-full border border-white/10 px-2 py-0.5">{en ? "Punch-in / Loop / Comping: Coming soon" : "Thu chèn / Lặp đoạn / Ghép take: Sắp có"}</span>
+        <span className="rounded-full border border-white/10 px-2 py-0.5">{en ? "Noise gate / WebCodecs: Coming soon" : "Noise gate / WebCodecs: Sắp có"}</span>
+      </div>
 
       <div className="grid gap-3 lg:grid-cols-[1fr_260px]">
         {/* Timeline lanes */}
@@ -402,23 +475,64 @@ export function TimelineEditorTab({
                       const tk = takeMap.get(c.take_id);
                       const durMs = Math.max(50, c.out_ms - c.in_ms);
                       const left = (c.start_ms / 1000) * pxPerSec;
-                      const width = Math.max(18, (durMs / 1000) * pxPerSec);
+                      const width = Math.max(24, (durMs / 1000) * pxPerSec);
                       const active = selectedClipId === c.id;
+                      const fadeInW = Math.min(width / 2, (c.fade_in_ms / 1000) * pxPerSec);
+                      const fadeOutW = Math.min(width / 2, (c.fade_out_ms / 1000) * pxPerSec);
                       return (
-                        <button
+                        <div
                           key={c.id}
-                          type="button"
+                          role="button"
+                          tabIndex={0}
+                          onPointerDown={(e) => beginClipDrag(e, c, "move")}
                           onClick={() => {
                             setSelectedClipId(c.id);
                             setSelectedPartId(pt.id);
                           }}
                           style={{ left, width }}
-                          className={`absolute top-1 bottom-1 overflow-hidden rounded-xl border px-1 text-left ${
-                            active ? "border-[#CFA55B] bg-[#5FB3A1]/25" : "border-[#5FB3A1]/40 bg-[#2A1B37]"
-                          }`}
+                          title={en ? "Drag body to move, edges to trim, top corners to fade" : "Kéo thân để dời, kéo mép để cắt, kéo góc trên để fade"}
+                          className={`group absolute top-1 bottom-1 select-none overflow-hidden rounded-xl border px-1 text-left ${
+                            canEdit ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"
+                          } ${active ? "border-[#CFA55B] bg-[#5FB3A1]/25" : "border-[#5FB3A1]/40 bg-[#2A1B37]"}`}
                         >
                           <WaveformCanvas peaks={tk?.peaks ?? [20, 40, 30, 50]} color={active ? "#CFA55B" : "#5FB3A1"} />
-                        </button>
+                          {fadeInW > 2 && (
+                            <div
+                              className="pointer-events-none absolute top-0 bottom-0 left-0 bg-[#171020]/55"
+                              style={{ width: fadeInW, clipPath: "polygon(0 0, 100% 0, 0 100%)" }}
+                            />
+                          )}
+                          {fadeOutW > 2 && (
+                            <div
+                              className="pointer-events-none absolute top-0 right-0 bottom-0 bg-[#171020]/55"
+                              style={{ width: fadeOutW, clipPath: "polygon(0 0, 100% 0, 100% 100%)" }}
+                            />
+                          )}
+                          {canEdit && (
+                            <>
+                              <div
+                                onPointerDown={(e) => beginClipDrag(e, c, "trimL")}
+                                className="absolute top-2 bottom-0 left-0 w-2 cursor-ew-resize bg-[#CFA55B]/0 hover:bg-[#CFA55B]/60"
+                                aria-label="Trim start"
+                              />
+                              <div
+                                onPointerDown={(e) => beginClipDrag(e, c, "trimR")}
+                                className="absolute top-2 right-0 bottom-0 w-2 cursor-ew-resize bg-[#CFA55B]/0 hover:bg-[#CFA55B]/60"
+                                aria-label="Trim end"
+                              />
+                              <div
+                                onPointerDown={(e) => beginClipDrag(e, c, "fadeIn")}
+                                className="absolute top-0 left-0 h-3 w-3 cursor-ew-resize rounded-br bg-[#EED9A4]/75 opacity-0 group-hover:opacity-100"
+                                title={en ? "Drag fade in" : "Kéo fade vào"}
+                              />
+                              <div
+                                onPointerDown={(e) => beginClipDrag(e, c, "fadeOut")}
+                                className="absolute top-0 right-0 h-3 w-3 cursor-ew-resize rounded-bl bg-[#EED9A4]/75 opacity-0 group-hover:opacity-100"
+                                title={en ? "Drag fade out" : "Kéo fade ra"}
+                              />
+                            </>
+                          )}
+                        </div>
                       );
                     })}
                     <div className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-[#CFA55B]/70" style={{ left: (playheadMs / 1000) * pxPerSec }} />

@@ -540,6 +540,24 @@ Qua rà soát toàn bộ `src/content/repertoire/*.ts`:
 11. **Ảnh OG (`opengraph-image.tsx`)**: đọc trực tiếp `src/assets/fonts/BeVietnamPro-Regular.ttf` và `BeVietnamPro-Bold.ttf` đóng gói trong repo thay vì `node_modules/@fontsource/...`.
 12. **3 lỗi giao diện cũ**: đã kiểm tra code xác nhận `PublicHeaderClient.tsx` có `whitespace-nowrap` + `"Bắt đầu"` gọn ở `< sm`; `globals.css` có `font-variant-numeric: lining-nums tabular-nums`; `JoinClassClient.tsx` chỉ hiện `t("jn.notFound")` khi mã sai. *(Chưa chụp ảnh bằng Playwright do môi trường CLI không có Chromium.)*
 
+---
+
+## v3.10: Hoàn thiện phòng thu Hòa tấu từ xa (2026-12-21T08:42+07:00)
+
+### Đã hoàn thành
+1. **WebRTC thật (`LiveRoomTab.tsx`)**:
+   - Khởi tạo `RTCPeerConnection` mesh cho tối đa 4 người chơi + khán giả (`recvonly`), dùng `iceServers` (STUN + HMAC TURN tạm thời từ server khi active).
+   - Bắt tay `offer`/`answer`/`ice` qua SSE + POST (`myUserId < peerId` gửi offer tránh glare), phát `<audio autoPlay playsInline>` kèm hiển thị trạng thái kết nối từng peer và thanh mức tín hiệu remote (`AnalyserNode`).
+2. **Tự thu cục bộ chất lượng cao trong Live (`LiveRoomTab.tsx`)**: tuỳ chọn bật/tắt `MediaRecorder` thu micro thô trong phiên Live và tự tải lên thành take (`Live HQ`) khi rời phòng/kết thúc.
+3. **Kéo-thả trực tiếp trên timeline (`TimelineEditorTab.tsx`)**: hỗ trợ pointer drag để **dời clip** (snap grid), **cắt mép trái/phải** (`in_ms`/`out_ms`), và **kéo góc trên để fade in/out** kèm hình nêm trực quan.
+4. **LUFS chuẩn ITU-R BS.1770-4 (`src/lib/ensemble-dsp.ts`, `studio-mix.ts`)**: lọc K-weighting 2 tầng biquad theo đúng `sampleRate` + block 400 ms (overlap 75%) + absolute gate `−70 LUFS` + relative gate `−10 LU`.
+   - Unit test với tín hiệu tham chiếu 1 kHz: `monoNeg20Lufs = -20.04` (chuẩn `−20.0 ± 1.0 LUFS`), `gatedLufs = -20.38`, `silenceLufs = -70`.
+
+### Chưa làm (đã gắn nhãn "Sắp có" trên giao diện, không có nút giả)
+- Thu chèn (punch-in), thu lặp đoạn (loop), ghép take (comping).
+- Cổng chặn nhiễu (noise gate) & giảm ồn nền; xuất bản nén bằng WebCodecs.
+- **Chưa kiểm thử E2E bằng Playwright**: môi trường CLI không có Chromium/fake-mic nên chưa chạy bài test 2 tab Chromium đo mức tín hiệu WebRTC thực tế hay chụp ảnh màn hình `375px`/`1440px`.
+
 
 
 

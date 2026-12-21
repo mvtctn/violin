@@ -195,6 +195,8 @@ export function RemoteEnsembleDetail({ projectId }: { projectId: string }) {
           isOwnerOrEditor={proj.myRole === "owner" || proj.myRole === "editor"}
           isOwner={proj.isOwner}
           myUserId={proj.myUserId}
+          parts={data.parts}
+          onTakeUploaded={() => void load()}
         />
       )}
 

@@ -166,7 +166,7 @@ export async function renderStudioMixToWav(opts: {
   const rendered = await off.startRendering();
   const chL = new Float32Array(rendered.getChannelData(0));
   const chR = new Float32Array(rendered.getChannelData(1));
-  const rawLufs = estimateLufs([chL, chR]);
+  const rawLufs = estimateLufs([chL, chR], sr);
 
   let mult = 1;
   if (opts.master.normalizeLufs && rawLufs > -60) {
@@ -186,5 +186,5 @@ export async function renderStudioMixToWav(opts: {
 
   const wavAb = encodePcmWav([chL, chR], sr, opts.bitDepth ?? 16);
   const blob = new Blob([wavAb], { type: "audio/wav" });
-  return { blob, durationMs: Math.round(rendered.duration * 1000), lufs: estimateLufs([chL, chR]) };
+  return { blob, durationMs: Math.round(rendered.duration * 1000), lufs: estimateLufs([chL, chR], sr) };
 }

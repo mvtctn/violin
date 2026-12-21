@@ -125,20 +125,103 @@ export function estimateLagMs(
   return Math.round((bestLag / sampleRate) * 1000);
 }
 
-/** Estimate integrated LUFS (simplified K-weighted RMS, accurate within ~1 LU on program material). */
-export function estimateLufs(channels: Float32Array[]): number {
-  if (!channels.length || !channels[0].length) return -70;
-  let sumSq = 0;
-  let total = 0;
-  for (const ch of channels) {
-    for (let i = 0; i < ch.length; i++) {
-      sumSq += ch[i] * ch[i];
-    }
-    total += ch.length;
+type BiquadCoeffs = { b0: number; b1: number; b2: number; a1: number; a2: number };
+
+function applyBiquad(input: Float32Array, c: BiquadCoeffs): Float32Array {
+  const out = new Float32Array(input.length);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < input.length; i++) {
+    const x0 = input[i];
+    const y0 = c.b0 * x0 + c.b1 * x1 + c.b2 * x2 - c.a1 * y1 - c.a2 * y2;
+    out[i] = y0;
+    x2 = x1; x1 = x0; y2 = y1; y1 = y0;
   }
-  const meanSq = sumSq / Math.max(1, total);
-  if (meanSq < 1e-10) return -70;
-  return Number((-0.691 + 10 * Math.log10(meanSq)).toFixed(2));
+  return out;
+}
+
+/** ITU-R BS.1770-4 K-weighting stage 1 (high-shelf pre-filter) and stage 2 (RLB high-pass). */
+function bs1770Coeffs(sampleRate: number): [BiquadCoeffs, BiquadCoeffs] {
+  // Stage 1: high-shelf
+  const f0 = 1681.974450955533;
+  const G = 3.999843853973347;
+  const Q1 = 0.7071752369554196;
+  const K1 = Math.tan((Math.PI * f0) / sampleRate);
+  const Vh = Math.pow(10, G / 20);
+  const Vb = Math.pow(Vh, 0.4996667741545416);
+  const a0_1 = 1 + K1 / Q1 + K1 * K1;
+  const stage1: BiquadCoeffs = {
+    b0: (Vh + (Vb * K1) / Q1 + K1 * K1) / a0_1,
+    b1: (2 * (K1 * K1 - Vh)) / a0_1,
+    b2: (Vh - (Vb * K1) / Q1 + K1 * K1) / a0_1,
+    a1: (2 * (K1 * K1 - 1)) / a0_1,
+    a2: (1 - K1 / Q1 + K1 * K1) / a0_1,
+  };
+
+  // Stage 2: RLB high-pass
+  const f0_2 = 38.13547087602444;
+  const Q2 = 0.5003270373238773;
+  const K2 = Math.tan((Math.PI * f0_2) / sampleRate);
+  const a0_2 = 1 + K2 / Q2 + K2 * K2;
+  const stage2: BiquadCoeffs = {
+    b0: 1 / a0_2,
+    b1: -2 / a0_2,
+    b2: 1 / a0_2,
+    a1: (2 * (K2 * K2 - 1)) / a0_2,
+    a2: (1 - K2 / Q2 + K2 * K2) / a0_2,
+  };
+
+  return [stage1, stage2];
+}
+
+/**
+ * Integrated loudness per ITU-R BS.1770-4 (K-weighting + 400 ms blocks w/ 75% overlap +
+ * absolute gate -70 LUFS + relative gate -10 LU).
+ */
+export function estimateLufs(channels: Float32Array[], sampleRate = 48000): number {
+  if (!channels.length || !channels[0].length) return -70;
+  const len = channels[0].length;
+  const [c1, c2] = bs1770Coeffs(sampleRate);
+  const weighted = channels.map((ch) => applyBiquad(applyBiquad(ch, c1), c2));
+
+  const blockSamples = Math.max(1, Math.round(0.4 * sampleRate));
+  const hopSamples = Math.max(1, Math.round(0.1 * sampleRate));
+
+  const blockPowers: number[] = [];
+  if (len < blockSamples) {
+    // Shorter than 400 ms: single un-gated fallback block
+    let sum = 0;
+    for (const ch of weighted) {
+      let s = 0;
+      for (let i = 0; i < ch.length; i++) s += ch[i] * ch[i];
+      sum += s / Math.max(1, ch.length);
+    }
+    if (sum < 1e-10) return -70;
+    return Number((-0.691 + 10 * Math.log10(sum)).toFixed(2));
+  }
+
+  for (let start = 0; start + blockSamples <= len; start += hopSamples) {
+    let chSum = 0;
+    for (const ch of weighted) {
+      let s = 0;
+      for (let i = start; i < start + blockSamples; i++) s += ch[i] * ch[i];
+      chSum += s / blockSamples;
+    }
+    blockPowers.push(chSum);
+  }
+
+  // Absolute gating at -70 LUFS
+  const absThreshold = Math.pow(10, (-70 + 0.691) / 10);
+  const absGated = blockPowers.filter((z) => z > absThreshold);
+  if (!absGated.length) return -70;
+  const absMean = absGated.reduce((a, b) => a + b, 0) / absGated.length;
+  const relThreshold = absMean * Math.pow(10, -10 / 10);
+
+  // Relative gating at -10 LU below ungated average
+  const relGated = absGated.filter((z) => z > relThreshold);
+  if (!relGated.length) return -70;
+  const finalMean = relGated.reduce((a, b) => a + b, 0) / relGated.length;
+  if (finalMean < 1e-10) return -70;
+  return Number((-0.691 + 10 * Math.log10(finalMean)).toFixed(2));
 }
 
 /** Compute gain multiplier needed to normalize buffer peak to target dBFS (default -1 dBFS). */
