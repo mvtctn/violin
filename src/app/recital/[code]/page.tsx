@@ -1,15 +1,24 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { sql } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
 import { RecitalPlayer } from "@/components/RecitalPlayer";
+import { ShareCardButton } from "@/components/ShareCardButton";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "Buổi biểu diễn ảo / Virtual Recital",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
+  const { code } = await params;
+  return {
+    title: "Buổi biểu diễn ảo / Virtual Recital",
+    robots: { index: false, follow: false },
+    openGraph: {
+      title: `Virtual Recital · Violit (${code.toUpperCase()})`,
+      description: "Nghe bản thu biểu diễn violin trên Violit.",
+    },
+  };
+}
 
 export default async function RecitalPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
@@ -37,6 +46,18 @@ export default async function RecitalPage({ params }: { params: Promise<{ code: 
             {row.holder} · {row.created_at}
           </p>
           <RecitalPlayer audioUrl={`/api/recitals/${row.share_code}/audio`} />
+          {row.is_public && (
+            <div className="pt-2">
+              <ShareCardButton
+                title={row.title}
+                sharePath={`/recital/${row.share_code}`}
+                imageUrl={`/api/og/share?type=recital&code=${encodeURIComponent(row.share_code)}`}
+                downloadName={`violit-recital-${row.share_code}.png`}
+                labelVi="Chia sẻ buổi biểu diễn"
+                labelEn="Share recital"
+              />
+            </div>
+          )}
         </div>
       </main>
       <PublicFooter />

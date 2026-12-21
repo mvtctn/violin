@@ -1,10 +1,23 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { sql } from "@/lib/db";
 import { levelById } from "@/content/curriculum";
 import { getT } from "@/i18n/server";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
+import { ShareCardButton } from "@/components/ShareCardButton";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
+  const { code } = await params;
+  return {
+    title: `Xác minh chứng chỉ ${code.toUpperCase()} · Violit`,
+    openGraph: {
+      title: `Chứng chỉ Violin Violit (${code.toUpperCase()})`,
+      description: "Xác minh chứng chỉ hoàn thành cấp độ violin trực tuyến trên Violit.",
+    },
+  };
+}
 
 export default async function VerifyCertPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
@@ -32,6 +45,16 @@ export default async function VerifyCertPage({ params }: { params: Promise<{ cod
           <h1 className="font-display text-3xl font-bold text-gold">{row.holder}</h1>
           <p className="text-cream/85">{lvl ? `${t("cert.level")} ${lvl.order}: ${lvl.title}` : row.level_id}</p>
           <p className="text-xs text-muted">{t("cert.issued")}: {row.issued_at} · {row.code}</p>
+          <div className="pt-2">
+            <ShareCardButton
+              title={lvl ? `Chứng chỉ Violit Cấp ${lvl.order}: ${lvl.title}` : `Chứng chỉ Violit ${row.code}`}
+              sharePath={`/verify/${row.code}`}
+              imageUrl={`/api/og/share?type=cert&code=${encodeURIComponent(row.code)}`}
+              downloadName={`violit-cert-${row.code}.png`}
+              labelVi="Chia sẻ chứng chỉ"
+              labelEn="Share certificate"
+            />
+          </div>
         </div>
       </main>
       <PublicFooter />

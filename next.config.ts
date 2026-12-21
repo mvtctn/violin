@@ -12,6 +12,9 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/certificates/[levelId]": ["./src/assets/fonts/**/*"],
     "/opengraph-image": ["./src/assets/fonts/**/*"],
+    "/api/og/share": ["./src/assets/fonts/**/*"],
+    "/verify/[code]/opengraph-image": ["./src/assets/fonts/**/*"],
+    "/recital/[code]/opengraph-image": ["./src/assets/fonts/**/*"],
   },
   async headers() {
     return [

@@ -10,6 +10,8 @@ const TXT = {
     learn: "Khám phá",
     c6: "Giáo trình 8 cấp độ",
     tg: "Tuner & hướng dẫn lên dây",
+    metronome: "Máy đếm nhịp online",
+    scales: "Âm giai & thế tay violin",
     login: "Đăng ký / Đăng nhập",
     legal: "Nhạc phẩm sử dụng đều là giai điệu dân gian và cổ điển thuộc phạm vi công cộng. Nguồn âm thanh: FluidR3_GM (MIT), VSCO-2-CE (CC0), OpenAIR IRs (CC-BY). Font chữ: Be Vietnam Pro & Playfair Display (SIL OFL).",
   },
@@ -18,6 +20,8 @@ const TXT = {
     learn: "Explore",
     c6: "8-level curriculum",
     tg: "Tuner & tuning guide",
+    metronome: "Online violin metronome",
+    scales: "Scales & fingerboard chart",
     login: "Sign up / Sign in",
     legal: "All pieces used are public-domain folk and classical melodies. Audio credits: FluidR3_GM (MIT), VSCO-2-CE (CC0), OpenAIR IRs (CC-BY). Fonts: Be Vietnam Pro & Playfair Display (SIL OFL).",
   },
@@ -48,6 +52,16 @@ export async function PublicFooter() {
             <li>
               <Link href="/len-day-violin" className="hover:text-gold">
                 {x.tg}
+              </Link>
+            </li>
+            <li>
+              <Link href="/metronome" className="hover:text-gold">
+                {x.metronome}
+              </Link>
+            </li>
+            <li>
+              <Link href="/am-giai-violin" className="hover:text-gold">
+                {x.scales}
               </Link>
             </li>
             <li>

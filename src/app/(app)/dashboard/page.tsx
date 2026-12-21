@@ -9,6 +9,7 @@ import { Heatmap } from "@/components/Heatmap";
 import { ViolinSvg } from "@/components/ViolinArt";
 import { DailyPlanCard } from "@/components/DailyPlanCard";
 import { QuickFeedbackButton } from "@/components/QuickFeedbackButton";
+import { ShareCardButton } from "@/components/ShareCardButton";
 import { Icon } from "@/components/art/Icons";
 
 export async function generateMetadata() {
@@ -70,6 +71,11 @@ export default async function Dashboard() {
               <p className="text-lg text-teal">{t("d.allDone")}</p>
             )}
             <QuickFeedbackButton />
+            <ShareCardButton
+              title={lang === "en" ? `${p.streak}-day violin streak on Violit!` : `Chuỗi ${p.streak} ngày tập violin trên Violit!`}
+              imageUrl={`/api/og/share?type=streak&days=${p.streak}&minutes=${p.total_minutes}&name=${encodeURIComponent(displayName(user, p.display_name))}`}
+              downloadName={`violit-streak-${p.streak}d.png`}
+            />
           </div>
         </div>
       </section>
