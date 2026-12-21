@@ -17,27 +17,54 @@ export async function GET(req: Request, { params }: { params: Promise<{ projectI
   const access = await getEnsembleAccess(projectId, user.id);
   if (!access) return json({ error: "not_found" }, 404);
 
+  const db = sql();
+  const [sess] = await db<{ id: string }[]>`
+    SELECT id FROM ensemble_live_sessions WHERE id = ${sessionId} AND project_id = ${projectId} AND status = 'open'`;
+  if (!sess) return json({ error: "not_found" }, 404);
+
+  const [part] = await db<{ status: string }[]>`
+    SELECT status FROM ensemble_live_participants WHERE session_id = ${sessionId} AND user_id = ${user.id}`;
+  if (!part || part.status !== "active") return json({ error: "forbidden" }, 403);
+
+  const lastEventId = req.headers.get("last-event-id") || new URL(req.url).searchParams.get("afterId") || "";
+  const seenIds = new Set<string>();
   const encoder = new TextEncoder();
   let lastSeen = new Date(Date.now() - 5000).toISOString();
   let closed = false;
 
   const stream = new ReadableStream({
     async start(controller) {
-      const send = (event: string, data: unknown) => {
+      const send = (event: string, data: unknown, id?: string) => {
         if (closed) return;
         try {
-          controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+          const idLine = id ? `id: ${id}\n` : "";
+          controller.enqueue(encoder.encode(`${idLine}event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
         } catch {
           closed = true;
         }
       };
+
+      if (lastEventId && z.string().uuid().safeParse(lastEventId).success) {
+        const [refRow] = await db<{ created_at: string }[]>`
+          SELECT created_at::text FROM ensemble_signals WHERE id = ${lastEventId} AND session_id = ${sessionId}`.catch(() => []);
+        if (refRow?.created_at) lastSeen = refRow.created_at;
+        seenIds.add(lastEventId);
+      }
 
       send("ready", { serverNowMs: Date.now() });
 
       const poll = async () => {
         if (closed) return;
         try {
-          const rows = await sql()<{
+          const [curPart] = await db<{ status: string }[]>`
+            SELECT status FROM ensemble_live_participants WHERE session_id = ${sessionId} AND user_id = ${user.id}`;
+          if (!curPart || curPart.status !== "active") {
+            send("closed", { reason: "not_active" });
+            closed = true;
+            try { controller.close(); } catch { /* ignore */ }
+            return;
+          }
+          const rows = await db<{
             id: string;
             from_user: string;
             to_user: string | null;
@@ -48,14 +75,20 @@ export async function GET(req: Request, { params }: { params: Promise<{ projectI
             SELECT id, from_user, to_user, kind, payload, created_at::text
             FROM ensemble_signals
             WHERE session_id = ${sessionId}
-              AND created_at > ${lastSeen}::timestamptz
+              AND created_at >= ${lastSeen}::timestamptz
               AND (to_user IS NULL OR to_user = ${user.id})
               AND from_user <> ${user.id}
-            ORDER BY created_at ASC
+            ORDER BY created_at ASC, id ASC
             LIMIT 40`;
           for (const r of rows) {
+            if (seenIds.has(r.id)) continue;
+            seenIds.add(r.id);
+            if (seenIds.size > 400) {
+              const first = seenIds.values().next().value;
+              if (first) seenIds.delete(first);
+            }
             lastSeen = r.created_at;
-            send("signal", r);
+            send("signal", r, r.id);
           }
         } catch {
           /* ignore transient poll error */

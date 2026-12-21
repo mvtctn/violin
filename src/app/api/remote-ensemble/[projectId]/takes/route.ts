@@ -7,6 +7,7 @@ import { getEnsembleAccess, getEnsembleLimits } from "@/lib/ensemble-auth";
 export const dynamic = "force-dynamic";
 
 const ALLOWED_MIMES = new Set(["audio/webm", "audio/mp4", "audio/ogg", "audio/wav", "audio/mpeg"]);
+const MAX_CHUNK_BYTES = 1536 * 1024; // 1.5 MB ceiling per chunk (client uploads 1 MB chunks)
 
 const initSchema = z.object({
   action: z.literal("init"),
@@ -48,12 +49,25 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
     if (!z.string().uuid().safeParse(takeId).success || !Number.isInteger(chunkIndex) || chunkIndex < 0 || chunkIndex > 100) {
       return json({ error: "bad_request" }, 400);
     }
-    const [take] = await db<{ id: string; user_id: string; upload_complete: boolean }[]>`
-      SELECT id, user_id, upload_complete FROM ensemble_takes WHERE id = ${takeId} AND project_id = ${projectId}`;
+    const contentLength = Number(req.headers.get("content-length") ?? "0");
+    if (contentLength > MAX_CHUNK_BYTES) return json({ error: "chunk_too_large" }, 413);
+
+    const [take] = await db<{ id: string; user_id: string; upload_complete: boolean; size_bytes: number }[]>`
+      SELECT id, user_id, upload_complete, size_bytes FROM ensemble_takes WHERE id = ${takeId} AND project_id = ${projectId}`;
     if (!take || take.user_id !== user.id || take.upload_complete) return json({ error: "forbidden" }, 403);
 
+    const maxChunks = Math.max(1, Math.ceil(take.size_bytes / (1024 * 1024)));
+    if (chunkIndex >= maxChunks) return json({ error: "chunk_index_out_of_range" }, 400);
+
     const buf = Buffer.from(await req.arrayBuffer());
-    if (buf.length === 0 || buf.length > 3 * 1024 * 1024) return json({ error: "chunk_too_large" }, 413);
+    if (buf.length === 0 || buf.length > MAX_CHUNK_BYTES) return json({ error: "chunk_too_large" }, 413);
+
+    const [existingSum] = await db<{ total: number }[]>`
+      SELECT COALESCE(sum(size_bytes), 0)::int AS total FROM ensemble_take_chunks
+      WHERE take_id = ${takeId} AND chunk_index <> ${chunkIndex}`;
+    if ((existingSum?.total ?? 0) + buf.length > Math.max(take.size_bytes + 65536, buf.length)) {
+      return json({ error: "declared_size_exceeded" }, 413);
+    }
 
     await db`
       INSERT INTO ensemble_take_chunks (take_id, chunk_index, data, size_bytes)
@@ -124,10 +138,22 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ projec
   if (!canModify) return json({ error: "forbidden" }, 403);
 
   if (d.action === "finish") {
+    const limits = await getEnsembleLimits();
+    const [takeMeta] = await db<{ size_bytes: number }[]>`
+      SELECT size_bytes FROM ensemble_takes WHERE id = ${d.takeId}`;
     const [sum] = await db<{ total: number }[]>`
       SELECT COALESCE(sum(size_bytes), 0)::int AS total FROM ensemble_take_chunks WHERE take_id = ${d.takeId}`;
+    const actualBytes = sum?.total ?? 0;
+    const declaredMax = takeMeta?.size_bytes ?? limits.takeMaxBytes;
+    if (actualBytes <= 0 || actualBytes > limits.takeMaxBytes || actualBytes > declaredMax + 65536) {
+      await db.begin(async (tx) => {
+        await tx`DELETE FROM ensemble_take_chunks WHERE take_id = ${d.takeId}`;
+        await tx`DELETE FROM ensemble_takes WHERE id = ${d.takeId}`;
+      });
+      return json({ error: actualBytes <= 0 ? "empty_take" : "take_too_large" }, actualBytes <= 0 ? 400 : 413);
+    }
     await db.begin(async (tx) => {
-      await tx`UPDATE ensemble_takes SET upload_complete = true, size_bytes = GREATEST(1, ${sum?.total ?? 0}) WHERE id = ${d.takeId}`;
+      await tx`UPDATE ensemble_takes SET upload_complete = true, size_bytes = ${actualBytes} WHERE id = ${d.takeId}`;
       await tx`UPDATE ensemble_takes SET is_selected = false WHERE project_id = ${projectId} AND part_id = ${take.part_id}`;
       await tx`UPDATE ensemble_takes SET is_selected = true WHERE id = ${d.takeId}`;
       // Auto-create a clip on timeline if part has no clips yet

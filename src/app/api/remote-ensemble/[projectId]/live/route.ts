@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
-import { getEnsembleAccess, getTurnIceServers } from "@/lib/ensemble-auth";
+import { getEnsembleAccess, getTurnIceServers, isTurnConfigured } from "@/lib/ensemble-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -40,14 +40,22 @@ export async function GET(req: Request, { params }: { params: Promise<{ projectI
     WHERE project_id = ${projectId} AND status = 'open'
     ORDER BY started_at DESC LIMIT 1`;
 
-  const iceServers = await getTurnIceServers();
-  const hasTurn = iceServers.length > 1;
+  const hasTurn = await isTurnConfigured();
 
   if (!session) {
+    const iceServers = await getTurnIceServers(user.id, { allowTurn: false });
     return json({ session: null, participants: [], iceServers, hasTurn, serverNowMs: Date.now() });
   }
 
-  const participants = await db`
+  const participants = await db<{
+    user_id: string;
+    role: string;
+    status: string;
+    joined_at: string;
+    last_seen_at: string;
+    display_name: string;
+    avatar_data: string | null;
+  }[]>`
     SELECT lp.user_id, lp.role, lp.status, lp.joined_at::text, lp.last_seen_at::text,
       COALESCE(NULLIF(trim(p.display_name), ''), 'Violinist #' || substr(lp.user_id, 1, 4)) AS display_name,
       p.avatar_data
@@ -55,6 +63,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ projectI
     JOIN profiles p ON p.user_id = lp.user_id
     WHERE lp.session_id = ${session.id} AND lp.status IN ('active', 'pending')
     ORDER BY (lp.role = 'performer') DESC, lp.joined_at ASC`;
+
+  const isActive = participants.some((p) => p.user_id === user.id && p.status === "active");
+  const iceServers = await getTurnIceServers(user.id, { allowTurn: isActive });
 
   return json({ session, participants, iceServers, hasTurn, serverNowMs: Date.now() });
 }
@@ -92,6 +103,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
 
   if (d.action === "start") {
     if (access.role !== "owner" && access.role !== "editor") return json({ error: "forbidden" }, 403);
+    const [prof] = await db<{ is_minor: boolean }[]>`SELECT is_minor FROM profiles WHERE user_id = ${user.id}`;
+    if (prof?.is_minor) return json({ error: "minors_cannot_host_live" }, 403);
     void pruneOldSignals();
     await db`UPDATE ensemble_live_sessions SET status = 'ended', ended_at = now() WHERE project_id = ${projectId} AND status = 'open'`;
     const [sess] = await db<{ id: string }[]>`
@@ -143,6 +156,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
   }
 
   if (d.action === "signal") {
+    const [sender] = await db<{ status: string }[]>`
+      SELECT status FROM ensemble_live_participants WHERE session_id = ${sess.id} AND user_id = ${user.id}`;
+    if (!sender || sender.status !== "active") return json({ error: "forbidden" }, 403);
+    if (d.toUser) {
+      const [recip] = await db<{ status: string }[]>`
+        SELECT status FROM ensemble_live_participants WHERE session_id = ${sess.id} AND user_id = ${d.toUser}`;
+      if (!recip || recip.status !== "active") return json({ error: "recipient_not_active" }, 403);
+    }
     await db`
       INSERT INTO ensemble_signals (session_id, from_user, to_user, kind, payload)
       VALUES (${sess.id}, ${user.id}, ${d.toUser ?? null}, ${d.kind}, ${JSON.stringify(d.payload)}::jsonb)`;

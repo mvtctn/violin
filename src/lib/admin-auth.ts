@@ -79,9 +79,10 @@ export type AdminSession = { user: SessionUser; role: AdminRole };
 export async function requireAdminPage(perm: AdminPerm = "overview"): Promise<AdminSession> {
   const user = await getCurrentUser();
   if (!user) notFound();
-  const [row] = await sql()<{ admin_role: AdminRole | null; is_admin: boolean }[]>`
-    SELECT admin_role, is_admin FROM profiles WHERE user_id = ${user.id}`;
-  const role: AdminRole | null = row?.admin_role ?? (row?.is_admin ? "owner" : null);
+  const [row] = await sql()<{ admin_role: AdminRole | null; is_admin: boolean; suspended_at: string | null }[]>`
+    SELECT admin_role, is_admin, suspended_at::text FROM profiles WHERE user_id = ${user.id}`;
+  if (!row || row.suspended_at) notFound();
+  const role: AdminRole | null = row.admin_role ?? (row.is_admin ? "owner" : null);
   if (!role || !hasPerm(role, perm)) notFound();
   return { user, role };
 }
@@ -106,9 +107,10 @@ export async function requireAdminApi(
   const user = await getCurrentUser();
   if (!user) return json({ error: "not_found" }, 404);
 
-  const [row] = await sql()<{ admin_role: AdminRole | null; is_admin: boolean }[]>`
-    SELECT admin_role, is_admin FROM profiles WHERE user_id = ${user.id}`;
-  const role: AdminRole | null = row?.admin_role ?? (row?.is_admin ? "owner" : null);
+  const [row] = await sql()<{ admin_role: AdminRole | null; is_admin: boolean; suspended_at: string | null }[]>`
+    SELECT admin_role, is_admin, suspended_at::text FROM profiles WHERE user_id = ${user.id}`;
+  if (!row || row.suspended_at) return json({ error: "not_found" }, 404);
+  const role: AdminRole | null = row.admin_role ?? (row.is_admin ? "owner" : null);
   if (!role || !hasPerm(role, perm)) return json({ error: "not_found" }, 404);
 
   if (opts.fresh) {

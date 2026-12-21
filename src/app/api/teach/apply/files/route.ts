@@ -24,6 +24,10 @@ export async function POST(req: Request) {
     return json({ error: "forbidden" }, 403);
   }
 
+  // Reject oversized multipart requests before buffering into memory (2 MB file + overhead).
+  const contentLength = Number(req.headers.get("content-length") ?? "0");
+  if (contentLength > MAX_BYTES + 256 * 1024) return json({ error: "file_too_large" }, 413);
+
   let formData: FormData;
   try {
     formData = await req.formData();

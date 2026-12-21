@@ -56,6 +56,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
   const durationMs = Math.max(0, Math.min(3_600_000, Number(url.searchParams.get("durationMs") ?? 0) | 0));
   const mime = (req.headers.get("content-type") ?? "audio/wav").split(";")[0].trim();
 
+  const contentLength = Number(req.headers.get("content-length") ?? "0");
+  if (contentLength > MAX_EXPORT_BYTES) return json({ error: "too_large" }, 413);
+
   const buf = Buffer.from(await req.arrayBuffer());
   if (!buf.length || buf.length > MAX_EXPORT_BYTES) return json({ error: "too_large" }, 413);
 

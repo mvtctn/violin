@@ -1,4 +1,5 @@
 import "server-only";
+import { createHmac } from "node:crypto";
 import { sql } from "./db";
 import { isApprovedTeacher } from "./class-auth";
 
@@ -63,6 +64,22 @@ export async function getEnsembleAccess(projectId: string, userId: string): Prom
     FROM ensemble_projects WHERE id = ${projectId}`;
   if (!proj) return null;
 
+  // Kiểm tra điều kiện an toàn cho học viên dưới 16 tuổi (áp dụng cả owner lẫn thành viên)
+  const [prof] = await db<{ is_minor: boolean; guardian_status: string }[]>`
+    SELECT is_minor, guardian_status FROM profiles WHERE user_id = ${userId}`;
+  if (prof?.is_minor) {
+    if (!proj.allow_minors || !proj.class_id || prof.guardian_status !== "granted") {
+      return null;
+    }
+    const [cls] = await db<{ teacher_id: string }[]>`SELECT teacher_id FROM classes WHERE id = ${proj.class_id} AND archived_at IS NULL`;
+    if (!cls || !(await isApprovedTeacher(cls.teacher_id))) {
+      return null;
+    }
+    const [cm] = await db<{ status: string }[]>`
+      SELECT status FROM class_members WHERE class_id = ${proj.class_id} AND user_id = ${userId} AND status = 'active'`;
+    if (!cm) return null;
+  }
+
   if (proj.owner_id === userId) {
     return {
       projectId: proj.id,
@@ -80,19 +97,6 @@ export async function getEnsembleAccess(projectId: string, userId: string): Prom
     SELECT role, status FROM ensemble_members
     WHERE project_id = ${projectId} AND user_id = ${userId} AND status = 'active'`;
   if (!mem) return null;
-
-  // Kiểm tra điều kiện an toàn cho học viên dưới 16 tuổi
-  const [prof] = await db<{ is_minor: boolean; guardian_status: string }[]>`
-    SELECT is_minor, guardian_status FROM profiles WHERE user_id = ${userId}`;
-  if (prof?.is_minor) {
-    if (!proj.allow_minors || !proj.class_id || prof.guardian_status !== "granted") {
-      return null;
-    }
-    const [cls] = await db<{ teacher_id: string }[]>`SELECT teacher_id FROM classes WHERE id = ${proj.class_id}`;
-    if (!cls || !(await isApprovedTeacher(cls.teacher_id))) {
-      return null;
-    }
-  }
 
   return {
     projectId: proj.id,
@@ -132,24 +136,53 @@ export function canManageProject(access: EnsembleAccess): boolean {
   return access.role === "owner";
 }
 
-export async function getTurnIceServers(): Promise<{ urls: string | string[]; username?: string; credential?: string }[]> {
-  const stun = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }];
+const STUN_SERVERS = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }];
+
+export async function isTurnConfigured(): Promise<boolean> {
   try {
-    const [sp] = await sql()<{ enabled: boolean; config: { urls?: string | string[]; username?: string } }[]>`
+    const [sp] = await sql()<{ enabled: boolean; config: { urls?: string | string[] } }[]>`
       SELECT enabled, config FROM service_providers WHERE kind = 'turn' AND enabled = true LIMIT 1`;
-    if (!sp?.enabled || !sp.config?.urls) return stun;
+    if (!sp?.enabled || !sp.config?.urls) return false;
     const { getSecret } = await import("./secrets-db");
     const cred = await getSecret("TURN_CREDENTIAL");
-    if (cred.status !== "ok" || !cred.value) return stun;
+    return cred.status === "ok" && Boolean(cred.value);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Cấp thông tin đăng nhập TURN tạm thời theo chuẩn coturn `use-auth-secret` (HMAC-SHA1, hạn ≤ 10 phút).
+ * Không bao giờ trả về secret gốc cho client.
+ */
+export async function getTurnIceServers(
+  userId?: string,
+  opts: { allowTurn?: boolean } = {},
+): Promise<{ urls: string | string[]; username?: string; credential?: string }[]> {
+  if (!opts.allowTurn || !userId) return STUN_SERVERS;
+  try {
+    const [sp] = await sql()<{ enabled: boolean; config: { urls?: string | string[]; ttlSeconds?: number } }[]>`
+      SELECT enabled, config FROM service_providers WHERE kind = 'turn' AND enabled = true LIMIT 1`;
+    if (!sp?.enabled || !sp.config?.urls) return STUN_SERVERS;
+    const { getSecret } = await import("./secrets-db");
+    const cred = await getSecret("TURN_CREDENTIAL");
+    if (cred.status !== "ok" || !cred.value) return STUN_SERVERS;
+
+    // Limit TTL to at most 10 minutes (600 seconds)
+    const ttl = Math.max(60, Math.min(600, Number(sp.config.ttlSeconds ?? 600) | 0));
+    const expiry = Math.floor(Date.now() / 1000) + ttl;
+    const username = `${expiry}:${userId.slice(0, 32)}`;
+    const ephemeralCred = createHmac("sha1", cred.value).update(username).digest("base64");
+
     return [
-      ...stun,
+      ...STUN_SERVERS,
       {
         urls: sp.config.urls,
-        username: sp.config.username ?? "violit",
-        credential: cred.value,
+        username,
+        credential: ephemeralCred,
       },
     ];
   } catch {
-    return stun;
+    return STUN_SERVERS;
   }
 }

@@ -65,16 +65,20 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   const manageToken = randomBytes(32).toString("hex");
   const manageHash = sha256(manageToken);
 
-  await db.begin(async (tx) => {
-    await tx`
+  const updated = await db.begin(async (tx) => {
+    const [u] = await tx<{ id: string }[]>`
       UPDATE parental_consents
       SET status = ${nextStatus}, responded_at = now(), manage_token_hash = ${manageHash}, ip_hash = ${ipHash}
-      WHERE id = ${row.id} AND status = 'pending'`;
+      WHERE id = ${row.id} AND status = 'pending' AND expires_at >= now()
+      RETURNING id`;
+    if (!u) return false;
     await tx`
       UPDATE profiles
       SET guardian_status = ${nextStatus}, is_minor = true, show_on_leaderboard = false, public_profile = false
       WHERE user_id = ${row.child_user_id}`;
+    return true;
   });
+  if (!updated) return json({ error: "already_used" }, 409);
 
   return json({
     ok: true,

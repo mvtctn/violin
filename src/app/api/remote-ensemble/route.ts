@@ -3,7 +3,7 @@ import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
 import { makeInviteCode, cleanText } from "@/lib/invite";
 import { canMinorJoinProject } from "@/lib/ensemble-auth";
-import { isApprovedTeacher } from "@/lib/class-auth";
+import { checkRateLimit, isApprovedTeacher, recordRateLimit } from "@/lib/class-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -83,6 +83,11 @@ export async function POST(req: Request) {
   const db = sql();
 
   if (d.action === "create") {
+    if (!(await checkRateLimit(user.id, "ensemble_create", 10, 60))) return json({ error: "rate_limited" }, 429);
+    const [prof] = await db<{ is_minor: boolean }[]>`SELECT is_minor FROM profiles WHERE user_id = ${user.id}`;
+    if (prof?.is_minor) return json({ error: "minors_cannot_create_project" }, 403);
+    await recordRateLimit(user.id, "ensemble_create");
+
     let classId: string | null = null;
     let allowMinors = false;
     if (d.classId) {
@@ -125,6 +130,8 @@ export async function POST(req: Request) {
   }
 
   if (d.action === "join") {
+    if (!(await checkRateLimit(user.id, "ensemble_join", 20, 60))) return json({ error: "rate_limited" }, 429);
+    await recordRateLimit(user.id, "ensemble_join");
     const [p] = await db<{ id: string; allow_minors: boolean; class_id: string | null; status: string }[]>`
       SELECT id, allow_minors, class_id, status FROM ensemble_projects WHERE upper(invite_code) = ${d.inviteCode.toUpperCase()}`;
     if (!p || p.status === "archived") return json({ error: "not_found" }, 404);
@@ -138,6 +145,8 @@ export async function POST(req: Request) {
   }
 
   if (d.action === "join-track") {
+    if (!(await checkRateLimit(user.id, "ensemble_join", 20, 60))) return json({ error: "rate_limited" }, 429);
+    await recordRateLimit(user.id, "ensemble_join");
     const [p] = await db<{ id: string; allow_minors: boolean; class_id: string | null }[]>`
       SELECT id, allow_minors, class_id FROM ensemble_projects WHERE upper(invite_code) = ${d.inviteCode.toUpperCase()}`;
     if (!p) return json({ error: "not_found" }, 404);

@@ -476,44 +476,48 @@ Qua rà soát toàn bộ `src/content/repertoire/*.ts`:
 
 ---
 
-## v3.5–v3.8: Phòng thu Hòa tấu từ xa trực tuyến (`/remote-ensemble` — 2026-12-21T07:57 → 08:05+07:00)
+## v3.5–v3.8: Phòng thu Hòa tấu từ xa trực tuyến (`/remote-ensemble` — đính chính trung thực)
 
-### Quyết định kiến trúc (mục 0.1 & 3.1)
-- **Lưu trữ âm thanh**: Môi trường Vigebit app Node hiện không có SDK/endpoint `VibeFiles` riêng tư → lưu âm thanh dạng **chunked `bytea` trong PostgreSQL** (`ensemble_take_chunks`, mỗi chunk 1 MB, hỗ trợ take > 4 MB an toàn với RAM 512 MB). Giới hạn đọc động từ `app_settings.ensemble_limits` (`takeMaxBytes`: 15 MB, `takeMaxMs`: 480.000 ms / 8 phút, `projectMaxBytes`: 200 MB, `userMaxBytes`: 500 MB) để admin có thể chỉnh.
-- **Báo hiệu Live WebRTC**: Next.js 16 standalone trên Vigebit không chạy custom WebSocket server → dùng **SSE (`GET /api/remote-ensemble/[projectId]/live/events`, đóng êm mỗi 55s để tránh giữ kết nối DB) + POST (`POST /api/remote-ensemble/[projectId]/live`)** qua bảng `ensemble_signals` (tự dọn bản ghi > 10 phút). Âm thanh Live chạy P2P WebRTC trực tiếp giữa trình duyệt (STUN mặc định, hỗ trợ thêm TURN từ `service_providers`/`secrets` nếu admin cấu hình).
+### Quyết định kiến trúc
+- **Lưu trữ âm thanh**: Môi trường Vigebit Node không có `VibeFiles` SDK → dùng **PostgreSQL `bytea` chia chunk 1 MB** (`ensemble_take_chunks`), giới hạn cấu hình qua `app_settings.ensemble_limits`.
+- **Báo hiệu Live WebRTC**: Không chạy custom WebSocket server → dùng **SSE (`GET .../live/events`) + POST (`POST .../live`)** qua bảng `ensemble_signals`.
 
-### Đã triển khai
-- **v3.5 Nền tảng & phân quyền (`0015_v35_ensemble_studio.sql`, `src/lib/ensemble-auth.ts`, `src/app/api/remote-ensemble/**`)**:
-  - Migration idempotent, không `DROP`/`TRUNCATE`: mở rộng `ensemble_projects` (`description`, `tempo_bpm`, `key_shift`, `time_sig`, `sample_rate`, `mix`, `mix_version`, `status`, `visibility`, `allow_minors`, `class_id`, `updated_at`), tạo `ensemble_parts`, `ensemble_members`, `ensemble_takes`, `ensemble_take_chunks`, `ensemble_clips`, `ensemble_comments`, `ensemble_exports`, `ensemble_live_sessions`, `ensemble_live_participants`, `ensemble_signals`, `ensemble_live_events`; backfill idempotent từ `ensemble_tracks`.
-  - RBAC ở server: `owner | editor | performer | listener`; người ngoài dự án trả `404` ẩn; tài khoản `is_minor` chỉ tham gia được dự án gắn lớp của giáo viên đã duyệt có `allow_minors = true` và `guardian_status = 'granted'`.
-  - Cập nhật `RemoteEnsembleClient.tsx`: hiển thị đúng khi `invite_code` là `null` (thành viên không phải chủ), hiện `recorded_parts_count / parts_count` và `tempo_bpm`, mở rộng danh sách chọn bài ra toàn bộ kho nhạc.
-- **v3.6 Thu âm trong dự án & quản lý take (`RecordPartTab.tsx`, `src/lib/audio/upload-queue.ts`, `api/.../takes/**`)**:
-  - Tắt `echoCancellation`, `noiseSuppression`, `autoGainControl` mặc định (có công tắc bật lại khi môi trường ồn), Opus/WebM (Safari AAC `audio/mp4`).
-  - Guide/click/count-in, luyện chậm tempo 60–100%, đo độ trễ thiết bị (tap/manual), VU meter & cảnh báo clipping, tính `peaks` dạng sóng ngay trên trình duyệt.
-  - Upload chia chunk 1 MB + hàng đợi offline IndexedDB tự thử lại; chọn take, ghi chú, xoá take.
-- **v3.7 Trình dựng đa bè, hiệu ứng & xuất WAV (`TimelineEditorTab.tsx`, `src/lib/ensemble-dsp.ts`, `src/lib/audio/studio-mix.ts`, `api/.../exports`)**:
-  - Timeline đa bè (ruler, zoom, snap grid, waveform canvas từ `peaks`), cắt không phá huỷ (`move`, `trim`, `split`, `duplicate`, `delete`, `gain_db`, `fade`), M/S/vol/pan, undo/redo 100 bước.
-  - Ngăn FX mỗi bè: HPF, EQ 3 dải + preset (`Violin ấm`, `Giảm rít vĩ`, `Cello rõ`), compressor, reverb send; chuẩn hoá −16 LUFS & limiter −1 dBFS; xuất WAV 16/24-bit 48 kHz (mix tổng hoặc từng stem) chạy trên trình duyệt bằng `OfflineAudioContext`.
-  - Khoá lạc quan `mix_version` (`409` khi xung đột), tự lưu sau 1.8s, heartbeat hiện diện 20s, bình luận theo mốc thời gian.
-- **v3.8 Phòng Live WebRTC (`LiveRoomTab.tsx`, `api/.../live/**`)**:
-  - Chế độ `jam` và `recital` (tối đa 4 người chơi, 0–12 khán giả), cảnh báo độ trễ 30–150 ms và thông báo khi chưa cấu hình TURN, chủ phòng duyệt/khoá/kick/đếm nhịp đồng bộ/kết thúc, mute & phản ứng tim/vỗ tay.
+### Bảng trạng thái trung thực (sau kiểm tra độc lập)
+| Tính năng | Trạng thái | Ghi chú thực tế |
+|---|---|---|
+| CSDL `0015_v35_ensemble_studio.sql` & backfill | **Đã làm** | Idempotent, 56 bảng trên Vigebit. |
+| Phân quyền dự án & an toàn trẻ em | **Làm một phần** | Sửa lỗi bỏ sót owner/class_members ở `v3.9`. |
+| Thu âm trong dự án & upload chia chunk | **Làm một phần** | Có khung thu âm + hàng đợi IndexedDB; sửa giới hạn `Content-Length`/chunk/quota ở `v3.9`; còn lỗi trừ đếm vào & đo độ trễ ở `v3.9.1`. |
+| Trình dựng đa bè (timeline) & FX & xuất WAV | **Làm một phần** | Có canvas `peaks`, cắt/chia/xoá, undo/redo, FX drawer & xuất WAV; **chưa có** kéo-dời/kéo-cắt/kéo-fade chuột, **chưa có** comping; LUFS đang thiếu K-weighting/gating (sẽ sửa ở `v3.10`). |
+| Phòng Live WebRTC (`RTCPeerConnection`) | **Chưa làm** | `v3.8` mới có giao diện + signaling SSE/POST + đếm nhịp; **chưa khởi tạo `RTCPeerConnection`** nên chưa truyền âm thanh (sẽ làm ở `v3.10`). |
+| Thu âm cục bộ trong Live | **Chưa làm** | Sẽ làm ở `v3.10`. |
+| Thu chèn (punch-in) & thu lặp đoạn | **Chưa làm** | Sẽ làm ở `v3.10`. |
+| Cổng chặn nhiễu / giảm ồn / WebCodecs | **Chưa làm** | Chưa triển khai; ẩn/gắn nhãn ở `v3.10`. |
 
-### Cần chủ dự án lưu ý & cấu hình (tuỳ chọn)
-1. **TURN server**: mạng 4G/công ty chặn P2P nên cần cấu hình provider `kind = 'turn'` và secret `TURN_CREDENTIAL` trong `/admin` nếu muốn Live WebRTC ổn định qua NAT khó.
-2. **Giới hạn lưu trữ**: kiểm tra/điều chỉnh `app_settings` (`key = 'ensemble_limits'`) tuỳ dung lượng PostgreSQL thực tế trên Vigebit.
-3. **Kiểm thử thực tế**: thử phòng Live với 2–3 người thật trên các mạng khác nhau (Wi-Fi/4G).
+---
 
-### Trung thực về kiểm tra (Một phần — ghi rõ chưa thử E2E)
-- **Đã kiểm tra trong CLI**:
-  - Static check `0015_v35_ensemble_studio.sql`: 0 match từ khoá bị cấm (`SET ROLE`, `DROP`, `TRUNCATE`, `DELETE FROM`, `CREATE EXTENSION`).
-  - Dry-run `0015_v35_ensemble_studio.sql` trên DB Vigebit (tách 2 phần `BEGIN; ... ROLLBACK;` do giới hạn độ dài CLI Windows): phần 1 PASS (`56 ms`), phần 2 qua `CREATE`/`jsonb` và syntax phần 11 `SELECT` PASS.
-  - Unit test toán DSP (`ensemble-dsp.ts`): `impulse lagMs = 20, score = 1.000`, `LUFS(0dBFS sine) = -3.7`, `4-track peak = -1.00 dBFS`.
-  - `npx next typegen && npx tsc --noEmit && npx next build` PASS (**110 routes**).
-- **Chưa hoàn thiện / chưa kiểm tra được trong CLI**:
-  - **Auto-tune** hoãn lại theo kế hoạch; khử ồn nâng cao (spectral subtraction) chưa làm trong đợt này.
-  - Luồng **Live WebRTC audio exchange thực tế giữa 2 tab/máy** và **tự thu bản chất lượng cao cục bộ trong lúc Live** cần kiểm thử E2E trên trình duyệt thật/mạng khác nhau (chưa có Playwright Chromium/fake-mic trong CLI).
-  - Chưa chụp ảnh `qa/remote-ensemble/` và chưa chạy PGlite test RBAC đa tài khoản (A/B/X/Y/minor) tự động.
-  - Giao diện tạo dự án trên `/remote-ensemble` giữ form gọn; các tuỳ chọn nâng cao (tempo, key shift, thêm/sửa bè, visibility) chỉnh được bên trong tab cài đặt của dự án.
+## v3.9: Security hotfix (2026-12-21T08:35+07:00)
+
+### Đã sửa
+1. **Khoá `is_minor`** (`src/app/api/profile/route.ts`): người dùng chỉ được chuyển `false -> true`; gửi `isMinor: false` khi `is_minor = true` hoặc `guardian_status <> 'none'` trả **`403 minor_status_locked`**.
+2. **Chặn tài khoản bị khoá** (`src/lib/api.ts`, `src/lib/admin-auth.ts`): `guard()` trả `403 suspended` khi `suspended_at` khác NULL; `requireAdminPage` và `requireAdminApi` trả `404` khi admin bị khoá.
+3. **Khóa sửa cấu hình email qua `/api/admin/services`**: từ chối `kind = 'email'`, allowlist khóa `config` theo từng loại dịch vụ, đổi `isDefault` hoặc bật `payment` yêu cầu vai trò `owner` + phiên đăng nhập mới (`< 15 phút`).
+4. **Chống chèn HTML vào email** (`src/lib/escape-html.ts`): áp dụng `escapeHtml()` trong `consent/request/route.ts` và `admin/services/email/route.ts`.
+5. **TURN tạm thời theo `use-auth-secret`** (`src/lib/ensemble-auth.ts`, `live/route.ts`): sinh credential HMAC-SHA1 có hạn `<= 600s` chỉ cho người đang `active` trong phiên Live; không bao giờ trả secret gốc.
+6. **Chặn vượt giới hạn upload** (`takes/route.ts`, `exports/route.ts`, `teach/apply/files/route.ts`): kiểm tra `Content-Length` trước khi đọc body, giới hạn `chunkIndex < ceil(sizeBytes / 1MB)` và chunk `<= 1.5 MB`, kiểm tra lại tổng byte ở bước `finish` (sai thì xoá take).
+7. **Quy tắc trẻ em ở Hòa tấu từ xa** (`ensemble-auth.ts`, `remote-ensemble/route.ts`): chặn trẻ tạo dự án riêng, kiểm tra cả nhánh owner và xác nhận lại `class_members.status = 'active'` trên mỗi request.
+8. **Xác thực tín hiệu Live** (`live/route.ts`, `live/events/route.ts`): kiểm tra `sessionId` thuộc `projectId`, cả người gửi/nhận phải là `active` participant, ngắt SSE ngay khi bị kick, dùng `last-event-id`/`seenIds` chống phát lặp khi reconnect.
+9. **Phân quyền `/api/admin/users`**: chỉ `owner` mới khoá/mở khoá/xoá tài khoản có `admin_role`, cấm tự khoá chính mình, chặn `support` dùng `revealEmail`.
+10. **Lỗi nhỏ bảo mật**:
+    - `recitals/route.ts`: chặn trẻ chưa có đồng ý phụ huynh đặt `is_public = true`.
+    - `consent/[token]/route.ts`: thêm `RETURNING id` chống tranh chấp khi gửi đồng thời.
+    - `admin/users/route.ts`: validate `expiresAt` bằng `z.string().datetime()`.
+    - Thêm `layout.tsx` gọi `requireAdminPage(perm)` cho `/admin/secrets`, `/plans`, `/flags`, `/users`, `/broadcasts`, `/services`, `/reports`, `/audit`.
+    - Thêm rate limit (`checkRateLimit`/`recordRateLimit`) cho `create` và `join`/`join-track` của Hòa tấu từ xa.
+
+### Kiểm tra v3.9
+- `tsc --noEmit` + `next build` + unit test `escapeHtml` & HMAC TURN + kiểm tra HTTP live (xem kết quả ngay dưới).
+- Chưa có `@electric-sql/pglite` / tài khoản test JWT trong CLI nên chưa chạy E2E tự động với user bị khoá / trẻ gửi `isMinor: false`.
 
 
 

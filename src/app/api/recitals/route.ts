@@ -51,6 +51,14 @@ export async function PATCH(req: Request) {
   const parsed = patchSchema.safeParse(await readJson(req));
   if (!parsed.success) return json({ error: "bad_request" }, 400);
 
+  if (parsed.data.active) {
+    const [prof] = await sql()<{ is_minor: boolean; guardian_status: string }[]>`
+      SELECT is_minor, guardian_status FROM profiles WHERE user_id = ${user.id}`;
+    if (prof?.is_minor && prof.guardian_status !== "granted") {
+      return json({ error: "guardian_consent_required" }, 403);
+    }
+  }
+
   const [row] = await sql()<{ id: string }[]>`
     UPDATE recitals SET is_public = ${parsed.data.active}
     WHERE id = ${parsed.data.id} AND user_id = ${user.id}

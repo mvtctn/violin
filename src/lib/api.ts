@@ -11,7 +11,8 @@ export async function guard(req: Request, opts: { write?: boolean } = { write: t
   if (opts.write !== false && !isSameOrigin(req.headers)) return json({ error: "forbidden" }, 403);
   const user = await getCurrentUser();
   if (!user) return json({ error: "unauthorized" }, 401);
-  await ensureProfile(user.id, user.email, user.name);
+  const profile = await ensureProfile(user.id, user.email, user.name);
+  if (profile.suspended_at) return json({ error: "suspended" }, 403);
   return user;
 }
 

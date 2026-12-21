@@ -69,7 +69,7 @@ const actSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("unsuspend"), userId: z.string().min(1) }),
   z.object({ action: z.literal("setRole"), userId: z.string().min(1), role: z.enum(["student", "teacher"]) }),
   z.object({ action: z.literal("setAdminRole"), userId: z.string().min(1), adminRole: z.enum(["owner", "admin", "support", "finance"]).nullable(), confirm: z.string() }),
-  z.object({ action: z.literal("grantPlan"), userId: z.string().min(1), plan: z.enum(["free", "premium"]), expiresAt: z.string().nullable().optional(), reason: z.string().min(3).max(200) }),
+  z.object({ action: z.literal("grantPlan"), userId: z.string().min(1), plan: z.enum(["free", "premium"]), expiresAt: z.string().datetime().nullable().optional(), reason: z.string().min(3).max(200) }),
   z.object({ action: z.literal("resetOnboarding"), userId: z.string().min(1) }),
   z.object({ action: z.literal("deleteUser"), userId: z.string().min(1), confirmEmail: z.string().trim() }),
 ]);
@@ -98,11 +98,18 @@ export async function POST(req: Request) {
   if (!target) return json({ error: "not_found" }, 404);
 
   if (d.action === "revealEmail") {
+    if (s.role === "support") return json({ error: "not_found" }, 404);
     await writeAdminAudit(s.user.id, "user_email_revealed", d.userId, {}, req);
     return json({ ok: true, email: target.email });
   }
 
+  // Only owner may suspend, unsuspend, or delete any account with an admin_role.
+  if (["suspend", "unsuspend", "deleteUser"].includes(d.action) && target.admin_role && s.role !== "owner") {
+    return json({ error: "not_found" }, 404);
+  }
+
   if (d.action === "suspend") {
+    if (d.userId === s.user.id) return json({ error: "cannot_suspend_self" }, 409);
     if (d.confirm !== "XÁC NHẬN" && d.confirm !== "CONFIRM") return json({ error: "confirm_mismatch" }, 400);
     await db`UPDATE profiles SET suspended_at = now(), suspended_reason = ${cleanText(d.reason, 240)} WHERE user_id = ${d.userId}`;
     await writeAdminAudit(s.user.id, "user_suspended", d.userId, { reason: d.reason }, req);

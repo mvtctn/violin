@@ -76,10 +76,16 @@ export async function PATCH(req: Request) {
     role: string;
     teacher_status: string;
     is_minor: boolean;
+    guardian_status: string;
     show_on_leaderboard: boolean;
     public_profile: boolean;
-  }[]>`SELECT role, teacher_status, is_minor, show_on_leaderboard, public_profile FROM profiles WHERE user_id = ${user.id}`;
+  }[]>`SELECT role, teacher_status, is_minor, guardian_status, show_on_leaderboard, public_profile FROM profiles WHERE user_id = ${user.id}`;
   if (!cur) return json({ error: "not_found" }, 404);
+
+  // Bảo vệ trẻ em: người dùng chỉ được tự chuyển false -> true, không được tự tắt is_minor khi đã bật hoặc đang có luồng phụ huynh.
+  if (d.isMinor === false && (cur.is_minor || cur.guardian_status !== "none")) {
+    return json({ error: "minor_status_locked" }, 403);
+  }
 
   // Không cho phép tự nâng quyền lên giáo viên. Chỉ cho phép ngừng dạy (stopTeaching) khi không còn lớp hoạt động.
   let nextRole: string | undefined = undefined;
@@ -114,7 +120,7 @@ export async function PATCH(req: Request) {
     }
   }
 
-  const nextMinor = d.isMinor ?? cur.is_minor;
+  const nextMinor = d.isMinor === true ? true : cur.is_minor;
   const nextShowLb = nextMinor ? false : (d.showOnLeaderboard ?? cur.show_on_leaderboard);
   const nextPublic = nextMinor ? false : (d.publicProfile ?? cur.public_profile);
 

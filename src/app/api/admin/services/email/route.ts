@@ -13,6 +13,7 @@ import {
   type ResendDnsRecord,
 } from "@/lib/mailer";
 import { SITE_URL } from "@/lib/seo";
+import { escapeHtml } from "@/lib/escape-html";
 
 export const dynamic = "force-dynamic";
 
@@ -452,7 +453,7 @@ export async function POST(req: Request) {
         to: s.user.email,
         subject: "Violit — Email kiểm tra cấu hình Resend",
         text: `Cấu hình Resend trên Violit đang hoạt động!\nTừ: ${cfg.fromName} <${cfg.fromLocal}@${cfg.domain}>\nThời gian: ${new Date().toISOString()}`,
-        html: `<p><strong>Cấu hình Resend trên Violit đang hoạt động!</strong></p><p>Từ: ${cfg.fromName} &lt;${cfg.fromLocal}@${cfg.domain}&gt;</p><p>Thời gian: ${new Date().toISOString()}</p>`,
+        html: `<p><strong>Cấu hình Resend trên Violit đang hoạt động!</strong></p><p>Từ: ${escapeHtml(cfg.fromName)} &lt;${escapeHtml(cfg.fromLocal)}@${escapeHtml(cfg.domain)}&gt;</p><p>Thời gian: ${escapeHtml(new Date().toISOString())}</p>`,
       },
       { template: "admin_test", skipSuppression: true, bypassEnabled: true },
     );

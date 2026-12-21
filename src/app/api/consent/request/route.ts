@@ -5,6 +5,7 @@ import { sql } from "@/lib/db";
 import { cleanText } from "@/lib/invite";
 import { isMailerConfigured, sendMail } from "@/lib/mailer";
 import { SITE_URL } from "@/lib/seo";
+import { escapeHtml } from "@/lib/escape-html";
 import { PARENTAL_CONSENT_VERSION } from "@/content/legal/parental-consent";
 
 export const dynamic = "force-dynamic";
@@ -56,11 +57,13 @@ export async function POST(req: Request) {
   });
 
   const url = `${SITE_URL}/consent/${token}`;
+  const safeName = escapeHtml(gName);
+  const safeUrl = escapeHtml(url);
   const mailRes = await sendMail({
     to: gEmail,
     subject: "Violit — Xác nhận đồng ý của phụ huynh / Parent consent",
     text: `Xin chào ${gName},\n\nVui lòng mở đường dẫn sau để xem và xác nhận quyền sử dụng Violit cho con (hết hạn sau 7 ngày):\n${url}\n`,
-    html: `<p>Xin chào ${gName},</p><p>Vui lòng mở đường dẫn sau để xem và xác nhận quyền sử dụng Violit cho con (hết hạn sau 7 ngày):</p><p><a href="${url}">${url}</a></p>`,
+    html: `<p>Xin chào ${safeName},</p><p>Vui lòng mở đường dẫn sau để xem và xác nhận quyền sử dụng Violit cho con (hết hạn sau 7 ngày):</p><p><a href="${safeUrl}">${safeUrl}</a></p>`,
   });
 
   return json({
