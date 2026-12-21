@@ -11,8 +11,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ classId:
   if (!z.string().uuid().safeParse(classId).success) return json({ error: "bad_request" }, 400);
 
   const db = sql();
-  const [member] = await db<{ role: string }[]>`
-    SELECT role FROM class_members WHERE class_id = ${classId} AND user_id = ${user.id}`;
+  const [member] = await db<{ role: string; status: string }[]>`
+    SELECT role, status FROM class_members WHERE class_id = ${classId} AND user_id = ${user.id} AND status = 'active'`;
   if (!member) return json({ error: "forbidden" }, 403);
 
   const [cls] = await db<{ id: string; name: string; invite_code: string; teacher_id: string }[]>`
@@ -30,13 +30,14 @@ export async function GET(req: Request, { params }: { params: Promise<{ classId:
            ELSE 'Violinist #' || substr(cm.user_id, 1, 4) END AS name
     FROM class_members cm
     JOIN profiles p ON p.user_id = cm.user_id
-    WHERE cm.class_id = ${classId}
+    WHERE cm.class_id = ${classId} AND cm.status = 'active'
     ORDER BY cm.role DESC, cm.joined_at ASC`;
 
   const assignments = await db<{ id: string; title: string; song_id: string | null; target_bpm: number | null; due_date: string | null }[]>`
     SELECT id, title, song_id, target_bpm, to_char(due_date, 'YYYY-MM-DD') AS due_date
     FROM assignments
     WHERE class_id = ${classId}
+      AND (${isTeacher} OR target_user_ids IS NULL OR ${user.id} = ANY(target_user_ids))
     ORDER BY created_at DESC`;
 
   const submissions = isTeacher

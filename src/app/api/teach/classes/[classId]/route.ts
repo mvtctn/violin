@@ -13,23 +13,31 @@ export async function GET(req: Request, { params }: { params: Promise<{ classId:
   const { classId } = await params;
   if (!z.string().uuid().safeParse(classId).success) return json({ error: "bad_request" }, 400);
 
+  const db = sql();
+  const [profRole] = await db<{ role: string }[]>`SELECT role FROM profiles WHERE user_id = ${user.id}`;
+  if (profRole?.role !== "teacher") return json({ error: "forbidden" }, 403);
+
   const access = await getClassAccess(classId, user.id);
   if (!access || !access.isStaff) return json({ error: "forbidden" }, 403);
 
-  const db = sql();
-  const [cls] = await db`
+  const [cls] = await db<{
+    id: string; name: string; description: string | null; level_id: string | null;
+    cover_color: string; max_students: number; join_mode: string; schedule_note: string | null;
+    invite_code: string | null; co_teacher_code: string | null; teacher_id: string;
+    archived_at: string | null; created_at: string;
+  }[]>`
     SELECT id, name, description, level_id, cover_color, max_students, join_mode, schedule_note,
            invite_code, co_teacher_code, teacher_id, archived_at::text, created_at::text
     FROM classes WHERE id = ${classId}`;
   if (!cls) return json({ error: "not_found" }, 404);
 
-  // KHÔNG bao giờ trả email của học viên cho giáo viên
+  // KHÔNG bao giờ trả email hay thông tin phụ huynh của học viên cho giáo viên
   const members = await db`
     SELECT
       cm.user_id, cm.role, COALESCE(cm.member_role, cm.role) AS member_role,
       cm.status, cm.nickname, cm.joined_at::text,
       COALESCE(NULLIF(trim(p.display_name), ''), 'Violinist #' || substr(cm.user_id, 1, 4)) AS display_name,
-      p.avatar_data, p.xp, p.streak, p.total_minutes,
+      p.avatar_data, p.xp, p.streak, p.total_minutes, p.is_minor,
       to_char(p.last_practice_date, 'YYYY-MM-DD') AS last_practice_date,
       (SELECT count(*)::int FROM lesson_progress lp WHERE lp.user_id = cm.user_id AND lp.status = 'completed') AS lessons_done,
       COALESCE((SELECT sum(ps.minutes)::int FROM practice_sessions ps WHERE ps.user_id = cm.user_id AND ps.practice_date >= CURRENT_DATE - interval '7 days'), 0) AS minutes_7d,
@@ -84,7 +92,20 @@ export async function GET(req: Request, { params }: { params: Promise<{ classId:
     WHERE au.class_id = ${classId}
     ORDER BY au.at DESC LIMIT 100`;
 
-  return json({ classInfo: { ...cls, isOwner: access.isOwner }, members, assignments, submissions, announcements, events, attendance, audit });
+  return json({
+    classInfo: {
+      ...cls,
+      co_teacher_code: access.isOwner ? cls.co_teacher_code : null,
+      isOwner: access.isOwner,
+    },
+    members,
+    assignments,
+    submissions,
+    announcements,
+    events,
+    attendance,
+    audit,
+  });
 }
 
 const patchSchema = z.discriminatedUnion("action", [
@@ -155,13 +176,16 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ classI
   const { classId } = await params;
   if (!z.string().uuid().safeParse(classId).success) return json({ error: "bad_request" }, 400);
 
+  const db = sql();
+  const [profRole] = await db<{ role: string }[]>`SELECT role FROM profiles WHERE user_id = ${user.id}`;
+  if (profRole?.role !== "teacher") return json({ error: "forbidden" }, 403);
+
   const access = await getClassAccess(classId, user.id);
   if (!access || !access.isStaff) return json({ error: "forbidden" }, 403);
 
   const parsed = patchSchema.safeParse(await readJson(req));
   if (!parsed.success) return json({ error: "bad_request" }, 400);
   const d = parsed.data;
-  const db = sql();
 
   if (d.action === "settings") {
     const upd: Record<string, unknown> = {};
@@ -231,7 +255,19 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ classI
   }
 
   if (d.action === "approveMember") {
-    await db`UPDATE class_members SET status = 'active' WHERE class_id = ${classId} AND user_id = ${d.userId}`;
+    const [mem] = await db<{ status: string }[]>`
+      SELECT status FROM class_members WHERE class_id = ${classId} AND user_id = ${d.userId}`;
+    if (!mem || mem.status !== "pending") return json({ error: "not_found" }, 404);
+    const [cls] = await db<{ max_students: number; teacher_id: string }[]>`SELECT max_students, teacher_id FROM classes WHERE id = ${classId}`;
+    const [tp] = await db<{ verified: boolean }[]>`SELECT verified FROM teacher_profiles WHERE user_id = ${cls.teacher_id}`;
+    const isVerified = !!tp?.verified;
+    const [stProf] = await db<{ is_minor: boolean }[]>`SELECT is_minor FROM profiles WHERE user_id = ${d.userId}`;
+    if (stProf?.is_minor && !isVerified) return json({ error: "teacher_unverified_for_minor" }, 403);
+    const [cnt] = await db<{ cnt: number }[]>`
+      SELECT count(*)::int AS cnt FROM class_members WHERE class_id = ${classId} AND role = 'student' AND status = 'active'`;
+    const maxAllowed = isVerified ? cls.max_students : Math.min(cls.max_students, 15);
+    if ((cnt?.cnt ?? 0) >= maxAllowed) return json({ error: "class_full" }, 409);
+    await db`UPDATE class_members SET status = 'active' WHERE class_id = ${classId} AND user_id = ${d.userId} AND status = 'pending'`;
     await logClassAudit(classId, user.id, "member_approved", d.userId);
     return json({ ok: true });
   }
@@ -251,11 +287,21 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ classI
   }
 
   if (d.action === "remindStudent") {
-    const msg = d.message ? cleanText(d.message, 160) : "Đừng quên luyện tập violin hôm nay nhé!";
+    const [mem] = await db<{ status: string }[]>`
+      SELECT status FROM class_members WHERE class_id = ${classId} AND user_id = ${d.userId}`;
+    if (!mem || mem.status !== "active") return json({ error: "not_found" }, 404);
+    const [rl] = await db<{ cnt: number }[]>`
+      SELECT count(*)::int AS cnt FROM class_audit
+      WHERE class_id = ${classId} AND action = 'student_reminded' AND target_id = ${d.userId}
+        AND at >= CURRENT_DATE`;
+    if ((rl?.cnt ?? 0) >= 3) return json({ error: "rate_limited" }, 429);
+    const [cls] = await db<{ name: string }[]>`SELECT name FROM classes WHERE id = ${classId}`;
+    const rawMsg = cleanText(d.message ?? "Đừng quên luyện tập violin hôm nay nhé!", 140);
+    const fullMsg = `[${cls?.name ?? "Violit"}] ${rawMsg}`.slice(0, 180);
     void sendPushToUsers(
       [d.userId],
-      { title: "Lời nhắc từ giáo viên", body: msg, url: `/classes/${classId}` },
-      { title: "Reminder from your teacher", body: msg, url: `/classes/${classId}` },
+      { title: "Lời nhắc từ giáo viên", body: fullMsg, url: `/classes/${classId}` },
+      { title: "Reminder from your teacher", body: fullMsg, url: `/classes/${classId}` },
     );
     await logClassAudit(classId, user.id, "student_reminded", d.userId);
     return json({ ok: true });
@@ -357,6 +403,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ classI
   if (d.action === "setAttendance") {
     const [ev] = await db<{ id: string }[]>`SELECT id FROM class_events WHERE id = ${d.eventId} AND class_id = ${classId}`;
     if (!ev) return json({ error: "not_found" }, 404);
+    const [mem] = await db<{ status: string }[]>`
+      SELECT status FROM class_members WHERE class_id = ${classId} AND user_id = ${d.userId}`;
+    if (!mem || mem.status !== "active") return json({ error: "not_found" }, 404);
     await db`
       INSERT INTO class_attendance (event_id, user_id, status, updated_at)
       VALUES (${d.eventId}, ${d.userId}, ${d.status}, now())

@@ -35,13 +35,14 @@ export async function GET(req: Request) {
       (SELECT count(*)::int FROM assignments a WHERE a.class_id = c.id) AS assignments_count
     FROM class_members cm
     JOIN classes c ON c.id = cm.class_id
-    WHERE cm.user_id = ${user.id}
+    WHERE cm.user_id = ${user.id} AND cm.status = 'active'
     ORDER BY c.created_at DESC`;
 
   const assignments = await db`
     SELECT a.id, a.class_id, a.title, a.song_id, a.target_bpm, to_char(a.due_date, 'YYYY-MM-DD') AS due_date
     FROM assignments a
-    JOIN class_members cm ON cm.class_id = a.class_id AND cm.user_id = ${user.id}
+    JOIN class_members cm ON cm.class_id = a.class_id AND cm.user_id = ${user.id} AND cm.status = 'active'
+    WHERE a.target_user_ids IS NULL OR ${user.id} = ANY(a.target_user_ids)
     ORDER BY a.created_at DESC LIMIT 30`;
 
   return json({ classes, assignments });
@@ -56,12 +57,7 @@ export async function POST(req: Request) {
   const db = sql();
 
   if (d.action === "create") {
-    if (!d.name) return json({ error: "bad_request" }, 400);
-    const code = makeCode();
-    const [cls] = await db<{ id: string; invite_code: string }[]>`
-      INSERT INTO classes (name, invite_code, teacher_id) VALUES (${d.name}, ${code}, ${user.id}) RETURNING id, invite_code`;
-    await db`INSERT INTO class_members (class_id, user_id, role) VALUES (${cls.id}, ${user.id}, 'teacher') ON CONFLICT DO NOTHING`;
-    return json({ ok: true, id: cls.id, inviteCode: cls.invite_code });
+    return json({ error: "use_teach_api" }, 403);
   }
 
   if (d.action === "join") {
@@ -69,14 +65,28 @@ export async function POST(req: Request) {
     const ok = await checkRateLimit(user.id, "join_class", 10, 60);
     if (!ok) return json({ error: "rate_limited" }, 429);
     await recordRateLimit(user.id, "join_class");
-    const [cls] = await db<{ id: string; join_mode: string; max_students: number; active_count: number }[]>`
+    const [cls] = await db<{ id: string; teacher_id: string; join_mode: string; max_students: number; active_count: number }[]>`
       SELECT
-        c.id, c.join_mode, c.max_students,
+        c.id, c.teacher_id, c.join_mode, c.max_students,
         (SELECT count(*)::int FROM class_members m WHERE m.class_id = c.id AND m.role = 'student' AND m.status = 'active') AS active_count
       FROM classes c WHERE upper(c.invite_code) = ${d.inviteCode.toUpperCase()} AND c.archived_at IS NULL`;
     if (!cls) return json({ error: "not_found" }, 404);
+    const [existing] = await db<{ status: string }[]>`
+      SELECT status FROM class_members WHERE class_id = ${cls.id} AND user_id = ${user.id}`;
+    if (existing?.status === "removed") return json({ error: "removed_from_class" }, 403);
     if (cls.join_mode === "closed") return json({ error: "class_closed" }, 403);
-    if (cls.active_count >= cls.max_students) return json({ error: "class_full" }, 409);
+    // Check minor + teacher verification limits
+    const [studentProf] = await db<{ is_minor: boolean; guardian_status: string }[]>`
+      SELECT is_minor, guardian_status FROM profiles WHERE user_id = ${user.id}`;
+    const [tp] = await db<{ verified: boolean }[]>`
+      SELECT verified FROM teacher_profiles WHERE user_id = ${cls.teacher_id}`;
+    const isVerified = !!tp?.verified;
+    if (studentProf?.is_minor) {
+      if (studentProf.guardian_status !== "granted") return json({ error: "guardian_consent_required" }, 403);
+      if (!isVerified) return json({ error: "teacher_unverified_for_minor" }, 403);
+    }
+    const maxAllowed = isVerified ? cls.max_students : Math.min(cls.max_students, 15);
+    if (cls.active_count >= maxAllowed) return json({ error: "class_full" }, 409);
     const status = cls.join_mode === "approval" ? "pending" : "active";
     await db`
       INSERT INTO class_members (class_id, user_id, role, member_role, status)

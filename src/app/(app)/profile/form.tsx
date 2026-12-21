@@ -84,6 +84,10 @@ export function ProfileForm({
 
   // Delete confirm
   const [delText, setDelText] = useState("");
+  // Teacher verification request
+  const [vText, setVText] = useState("");
+  const [vUrl, setVUrl] = useState("");
+  const [vMsg, setVMsg] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -420,6 +424,35 @@ export function ProfileForm({
             <button disabled={busy} onClick={() => void saveAll()} className="rounded-full bg-[#CFA55B] px-6 py-2 text-sm font-bold text-[#171020]">
               {t("pr.save")}
             </button>
+
+            {!teacherProfile?.verified && (
+              <div className="mt-6 space-y-3 rounded-2xl border border-[#CFA55B]/30 bg-[#171020] p-4">
+                <div className="text-sm font-semibold text-[#EED9A4]">Gửi hồ sơ xác minh giáo viên / Request verification</div>
+                <p className="text-xs text-muted">
+                  Giới thiệu kinh nghiệm, nơi dạy hoặc học và link minh chứng. Không tải lên CMND/CCCD hay giấy tờ tuỳ thân. (Mỗi lần gửi lại cách nhau 7 ngày.)
+                </p>
+                <textarea value={vText} onChange={(e) => setVText(e.target.value.slice(0, 1000))} rows={3} placeholder="Kinh nghiệm giảng dạy, trường nhạc, thành tích…" className="input bg-[#2A1B37] text-sm" />
+                <input value={vUrl} onChange={(e) => setVUrl(e.target.value.slice(0, 300))} placeholder="https://... (link trang trường, video biểu diễn, chứng chỉ)" className="input bg-[#2A1B37] text-sm" />
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setVMsg(null);
+                    try {
+                      await api("/api/teacher/verify", "POST", { evidenceText: vText, evidenceUrl: vUrl || undefined });
+                      setVMsg("Đã gửi hồ sơ xác minh! Chờ quản trị viên duyệt.");
+                      setVText("");
+                      setVUrl("");
+                    } catch {
+                      setVMsg("Cần tối thiểu 20 ký tự hoặc chưa đủ 7 ngày kể từ lần gửi trước.");
+                    }
+                  }}
+                  className="rounded-full border border-[#5FB3A1]/50 bg-[#5FB3A1]/15 px-4 py-1.5 text-xs font-semibold text-[#5FB3A1]"
+                >
+                  Gửi hồ sơ xác minh
+                </button>
+                {vMsg && <p className="text-xs text-[#EED9A4]">{vMsg}</p>}
+              </div>
+            )}
           </div>
         )}
 

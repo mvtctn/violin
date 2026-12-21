@@ -5,7 +5,23 @@ import { checkRateLimit, logClassAudit, recordRateLimit } from "@/lib/class-auth
 
 export const dynamic = "force-dynamic";
 
+// Bộ nhớ tạm giới hạn 30 lần/giờ theo IP cho endpoint xem trước mã mời (chống dò mã)
+const ipHits = new Map<string, { count: number; resetAt: number }>();
+function checkIpLimit(req: Request, max = 30, windowMs = 3600_000): boolean {
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const now = Date.now();
+  const cur = ipHits.get(ip);
+  if (!cur || now > cur.resetAt) {
+    ipHits.set(ip, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  if (cur.count >= max) return false;
+  cur.count++;
+  return true;
+}
+
 export async function GET(req: Request) {
+  if (!checkIpLimit(req, 30, 3600_000)) return json({ error: "rate_limited" }, 429);
   const code = (new URL(req.url).searchParams.get("code") ?? "").trim().toUpperCase();
   if (!/^[A-Z0-9]{4,12}$/.test(code)) return json({ error: "bad_request" }, 400);
 
@@ -20,18 +36,22 @@ export async function GET(req: Request) {
     max_students: number;
     archived_at: string | null;
     teacher_name: string;
+    teacher_verified: boolean;
     active_count: number;
   }[]>`
     SELECT
       c.id, c.name, c.description, c.level_id, c.cover_color, c.join_mode, c.max_students, c.archived_at::text,
       COALESCE(NULLIF(trim(p.display_name), ''), 'Teacher') AS teacher_name,
+      COALESCE(tp.verified, false) AS teacher_verified,
       (SELECT count(*)::int FROM class_members m WHERE m.class_id = c.id AND m.role = 'student' AND m.status = 'active') AS active_count
     FROM classes c
     JOIN profiles p ON p.user_id = c.teacher_id
+    LEFT JOIN teacher_profiles tp ON tp.user_id = c.teacher_id
     WHERE upper(c.invite_code) = ${code} AND c.archived_at IS NULL`;
 
   if (!cls) return json({ error: "not_found" }, 404);
-  return json({ classPreview: cls });
+  const effectiveMax = cls.teacher_verified ? cls.max_students : Math.min(cls.max_students, 15);
+  return json({ classPreview: { ...cls, max_students: effectiveMax } });
 }
 
 const joinSchema = z.object({
@@ -56,6 +76,9 @@ export async function POST(req: Request) {
     const [cls] = await db<{ id: string; teacher_id: string }[]>`
       SELECT id, teacher_id FROM classes WHERE upper(co_teacher_code) = ${code} AND archived_at IS NULL`;
     if (!cls) return json({ error: "not_found" }, 404);
+    const [existing] = await db<{ status: string }[]>`
+      SELECT status FROM class_members WHERE class_id = ${cls.id} AND user_id = ${user.id}`;
+    if (existing?.status === "removed") return json({ error: "removed_from_class" }, 403);
     await db`UPDATE profiles SET role = 'teacher' WHERE user_id = ${user.id}`;
     await db`
       INSERT INTO class_members (class_id, user_id, role, member_role, status)
@@ -67,20 +90,42 @@ export async function POST(req: Request) {
 
   const [cls] = await db<{
     id: string;
+    teacher_id: string;
     join_mode: string;
     max_students: number;
-    archived_at: string | null;
+    teacher_verified: boolean;
     active_count: number;
   }[]>`
     SELECT
-      c.id, c.join_mode, c.max_students, c.archived_at::text,
+      c.id, c.teacher_id, c.join_mode, c.max_students,
+      COALESCE(tp.verified, false) AS teacher_verified,
       (SELECT count(*)::int FROM class_members m WHERE m.class_id = c.id AND m.role = 'student' AND m.status = 'active') AS active_count
     FROM classes c
+    LEFT JOIN teacher_profiles tp ON tp.user_id = c.teacher_id
     WHERE upper(c.invite_code) = ${code} AND c.archived_at IS NULL`;
 
   if (!cls) return json({ error: "not_found" }, 404);
+
+  const [existing] = await db<{ status: string }[]>`
+    SELECT status FROM class_members WHERE class_id = ${cls.id} AND user_id = ${user.id}`;
+  if (existing?.status === "removed") {
+    return json({ error: "removed_from_class" }, 403);
+  }
   if (cls.join_mode === "closed") return json({ error: "class_closed" }, 403);
-  if (cls.active_count >= cls.max_students) return json({ error: "class_full" }, 409);
+
+  const [studentProf] = await db<{ is_minor: boolean; guardian_status: string }[]>`
+    SELECT is_minor, guardian_status FROM profiles WHERE user_id = ${user.id}`;
+  if (studentProf?.is_minor) {
+    if (studentProf.guardian_status !== "granted") {
+      return json({ error: "guardian_consent_required" }, 403);
+    }
+    if (!cls.teacher_verified) {
+      return json({ error: "teacher_unverified_for_minor" }, 403);
+    }
+  }
+
+  const maxAllowed = cls.teacher_verified ? cls.max_students : Math.min(cls.max_students, 15);
+  if (cls.active_count >= maxAllowed) return json({ error: "class_full" }, 409);
 
   const nextStatus = cls.join_mode === "approval" ? "pending" : "active";
   await db`

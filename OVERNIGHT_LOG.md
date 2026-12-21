@@ -222,6 +222,52 @@ Kết thúc đợt sửa: 2026-12-21T06:36+07:00
 - **Chưa kiểm tra được trong CLI**:
   - Chụp ảnh `qa/brand/` (header 375/768/1440px, tab favicon, icon PWA Android/iOS, OG VI/EN, PDF chứng chỉ) do môi trường CLI không có Chromium/Playwright headless.
 
+---
+
+## v3.0: Sửa lỗi bảo mật A1–A8, Xác minh giáo viên & Đồng ý phụ huynh (2026-12-21T07:16 → 07:22+07:00)
+
+### Phần A — Sửa lỗi bảo mật & schema (`v2.9.1` gộp trong `v3.0`)
+- **A1. Xoá tài khoản (`src/lib/delete-account.ts` + `api/profile/delete/route.ts`)**:
+  - Xóa `recording_feedback` theo cả `user_id` lẫn `recording_id`.
+  - Lớp trống sắp xoá: xóa `class_attendance`, `class_events`, `class_announcements`, `class_audit` trước khi xóa `classes`; nếu còn `assignments` hoặc `class_members` thì chuyển `teacher_id = '__deleted_user__'` và `archived_at = now()`.
+  - `ensemble_projects`: nếu không có bè của người khác thì xóa `ensemble_tracks` + project; nếu có thì chuyển `owner_id = '__deleted_user__'`.
+  - Toàn bộ các bảng cá nhân được xóa/ẩn danh trong 1 transaction: `submissions`, `comments`, `class_attendance`, `class_members`, `class_announcements`, `class_audit`, `push_subscriptions`, `recording_feedback`, `recitals`, `ensemble_tracks`, `ensemble_projects`, `recordings`, `user_scores`, `skill_stats`, `ai_usage`, `schedules`, `practice_sessions`, `lesson_progress`, `test_attempts`, `achievements`, `certificates`, `entitlements`, `action_rate_limits`, `teacher_profiles`, `teacher_verifications`, `admin_audit`, `parental_consents`, `classes`, `profiles`.
+- **A2. Xuất dữ liệu (`api/profile/export/route.ts`)**: sửa đúng tên cột schema thật (`schedules`: `weekday`, `time_of_day`; `recordings`: `lesson_id`, `duration_ms`, bỏ `data`; `skill_stats`: `attempts`, `next_review_date`).
+- **A3. Khóa khu giáo viên**: bỏ `action: "create"` trong `/api/classes`; `teach/classes/[classId]` (GET/PATCH) và `csv` kiểm tra `profiles.role = 'teacher'` + `getClassAccess`; hạ vai trò xuống `student` tự động chuyển các vai trò `co_teacher` về `status = 'left'`.
+- **A4. Trạng thái thành viên & nộp bài**: thêm `cm.status = 'active'` ở mọi truy vấn lớp; kiểm tra `target_user_ids`, lớp chưa lưu trữ, `attempt_count < max_attempts`; nộp lại reset `grade`, rubric, `feedback_note`, `graded_at` về `NULL` và tăng `attempt_count`; chặn `removed` khi tham gia lại (kể cả mã đồng giảng dạy); `leave` chỉ ghi audit khi thực sự là thành viên `active`.
+- **A5. Buổi biểu diễn ảo (`api/recitals/route.ts`)**: mặc định `is_public = false`.
+- **A6. Thao tác giáo viên**: `remindStudent`, `setAttendance`, `approveMember` kiểm tra dòng `class_members` tồn tại & đúng trạng thái (404 nếu không); `approveMember` kiểm tra sĩ số và chặn học viên dưới 16 tuổi với giáo viên chưa xác minh; `remindStudent` giới hạn 3 lần/ngày/học viên, tiền tố tên lớp, ≤ 140 ký tự; ẩn `co_teacher_code` với đồng giảng dạy; `GET /api/classes/join` giới hạn 30 lần/giờ theo IP.
+- **A7. Bảng xếp hạng**: lọc `WHERE user_id <> '__deleted_user__' AND NOT is_minor` ở cả bảng chính, tổng số người và CTE xếp hạng cá nhân.
+- **A8. Giao diện**: header công khai `< 400px` rút gọn `"Bắt đầu"` / `"Start"` với `whitespace-nowrap`; thêm `font-variant-numeric: lining-nums tabular-nums` cho `.font-display, h1, h2, h3`; `/join/[code]` không hiển thị mã như tên lớp khi không tìm thấy.
+
+### Phần B — Xác minh giáo viên
+- **CSDL (`database/migrations/0010_v3_verify_consent.sql`)**: thêm `profiles.is_admin`, `profiles.guardian_status`, bảng `teacher_verifications`, `admin_audit`, `parental_consents` (idempotent).
+- **Gửi hồ sơ (`api/teacher/verify/route.ts`)**: giới hạn 7 ngày giữa hai lần gửi, nhắc không tải CMND/CCCD; gắn form trong tab `"Hồ sơ giáo viên"`.
+- **Quản trị (`/admin/teachers` + `api/admin/teachers/route.ts`)**: kiểm tra `is_admin` ở server (người khác nhận `404`), duyệt/từ chối/thu hồi (bắt buộc lý do khi từ chối/thu hồi), đồng bộ `teacher_profiles.verified`, ghi `admin_audit`, gửi thông báo đẩy.
+- **Huy hiệu & giới hạn**: hiện `"✓ Giáo viên đã xác minh"` hoặc `"Giáo viên (chưa xác minh)"` + lời nhắc trên `/join/[code]`. Chưa xác minh tối đa 3 lớp × 15 học viên và không nhận học viên dưới 16 tuổi.
+
+### Phần C — Học viên dưới 16 tuổi & đồng ý phụ huynh
+- **Văn bản nháp (`src/content/legal/parental-consent.ts`)**: song ngữ VI/EN (phiên bản `2026-12-v1`), ghi rõ là bản nháp cần rà soát pháp lý Nghị định 13/2023/NĐ-CP.
+- **Mailer (`src/lib/mailer.ts`)**: hỗ trợ `resend` / `postmark` qua `MAIL_PROVIDER`, `MAIL_API_KEY`, `MAIL_FROM`. Thiếu biến ở production tự tắt an toàn; ở dev in link ra console.
+- **Luồng đồng ý (`/api/consent/request`, `/api/consent/[token]`, `/consent/[token]`, `/api/guardian/[token]`, `/guardian/[token]`)**: token 32 byte lưu SHA-256 hash, hết hạn 7 ngày, dùng 1 lần; chỉ giữ hash email + hint `pa***@...`; giới hạn gửi lại 3 lần/ngày.
+- **Chặn hành động khi chưa đồng ý**: học viên dưới 16 tuổi chưa `granted` bị `403` khi ghi âm (`api/recordings`), gửi AI (`api/ai/feedback`), tham gia lớp (`api/classes/join`, `api/classes`), nộp bài (`api/classes/submissions`).
+- **Phía giáo viên (`TeachClassClient.tsx`)**: chỉ hiện nhãn `"Dưới 16 tuổi"`, không hiện thông tin phụ huynh.
+
+### Việc chủ dự án cần làm sau deploy v3.0
+1. **Tự cấp quyền Admin** qua công cụ CSDL của Vigebit (không tự cấp trong code):
+   ```sql
+   UPDATE profiles SET is_admin = true WHERE user_id = '<user_id của chủ dự án>';
+   ```
+2. **Thiết lập gửi email giao dịch** (để gửi thư đồng ý phụ huynh thật):
+   - Chọn nhà cung cấp (`resend` hoặc `postmark`), xác minh tên miền gửi thư.
+   - Đặt 3 biến môi trường trên Vigebit: `MAIL_PROVIDER`, `MAIL_API_KEY`, `MAIL_FROM`.
+3. **Rà soát pháp lý** nội dung `src/content/legal/parental-consent.ts` theo Nghị định 13/2023/NĐ-CP.
+
+### Trung thực về kiểm tra
+- **Đã kiểm tra trong CLI**: `npx tsc --noEmit` & `npx next build` PASS sạch (exit code 0), Vigebit SQL preflight + deploy, kiểm tra HTTP live các endpoint `/`, `/admin/teachers`, `/api/admin/teachers`, `/consent/...`, `/guardian/...`, `/api/consent/...`, `/join/INVALID`.
+- **Chưa kiểm tra được trong CLI**: chưa cài `@electric-sql/pglite` hay Playwright Chromium trong môi trường CLI nên chưa chạy tự động test 6 tài khoản PGlite và chưa chụp ảnh `qa/v3/`.
+
+
 
 
 

@@ -74,6 +74,11 @@ export async function POST(req: Request) {
   }
 
   const db = sql();
+  const [prof] = await db<{ is_minor: boolean; guardian_status: string }[]>`
+    SELECT is_minor, guardian_status FROM profiles WHERE user_id = ${user.id}`;
+  if (prof?.is_minor && prof.guardian_status !== "granted") {
+    return json({ error: "guardian_consent_required" }, 403);
+  }
   if (parsed.data.recordingId) {
     const [rec] = await db<{ id: string }[]>`SELECT id FROM recordings WHERE id = ${parsed.data.recordingId} AND user_id = ${user.id}`;
     if (!rec) return json({ error: "not_found" }, 404);

@@ -39,7 +39,7 @@ export async function POST(req: Request) {
   const code = randomBytes(5).toString("hex").toUpperCase();
   const [row] = await db<{ id: string; share_code: string }[]>`
     INSERT INTO recitals (user_id, recording_id, title, share_code, is_public)
-    VALUES (${user.id}, ${rec.id}, ${parsed.data.title}, ${code}, true)
+    VALUES (${user.id}, ${rec.id}, ${parsed.data.title}, ${code}, false)
     RETURNING id, share_code`;
 
   return json({ ok: true, id: row.id, shareCode: row.share_code });

@@ -49,12 +49,12 @@ export default async function LeaderboardPage() {
         WHERE ta.user_id = p.user_id AND ta.passed = true
       ), 0) AS max_passed_order
     FROM profiles p
-    WHERE p.user_id <> '__deleted_user__'
+    WHERE p.user_id <> '__deleted_user__' AND NOT p.is_minor
     ORDER BY p.xp DESC, p.streak DESC, p.total_minutes DESC, p.created_at ASC
     LIMIT 50
   `;
 
-  const [{ total_users }] = await sql()<{ total_users: number }[]>`SELECT count(*)::int AS total_users FROM profiles WHERE user_id <> '__deleted_user__'`;
+  const [{ total_users }] = await sql()<{ total_users: number }[]>`SELECT count(*)::int AS total_users FROM profiles WHERE user_id <> '__deleted_user__' AND NOT is_minor`;
 
   const myIndex = rows.findIndex((r) => r.user_id === user.id);
   let me = myIndex >= 0 ? rows[myIndex] : null;
@@ -78,6 +78,7 @@ export default async function LeaderboardPage() {
           0 AS max_passed_order,
           row_number() OVER (ORDER BY p.xp DESC, p.streak DESC, p.total_minutes DESC, p.created_at ASC)::int AS pos
         FROM profiles p
+        WHERE p.user_id <> '__deleted_user__' AND NOT p.is_minor
       )
       SELECT * FROM ranked WHERE user_id = ${user.id}
     `;

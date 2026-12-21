@@ -44,6 +44,9 @@ body {
   overflow-x: clip;
 }
 
+.font-display, h1, h2, h3 {
+  font-variant-numeric: lining-nums tabular-nums;
+}
 .card {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.025));
   border: 1px solid rgba(255, 255, 255, 0.08);

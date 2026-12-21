@@ -34,6 +34,7 @@ type ClassDetail = {
     xp: number;
     streak: number;
     total_minutes: number;
+    is_minor?: boolean;
     last_practice_date: string | null;
     lessons_done: number;
     minutes_7d: number;
@@ -335,7 +336,14 @@ export function TeachClassClient({ classId }: { classId: string }) {
                 <tbody className="divide-y divide-white/5">
                   {filteredStudents.map((s) => (
                     <tr key={s.user_id}>
-                      <td className="py-2.5 pr-3 font-medium text-[#F6EDDF]">{s.nickname || s.display_name}</td>
+                      <td className="py-2.5 pr-3 font-medium text-[#F6EDDF]">
+                        {s.nickname || s.display_name}
+                        {s.is_minor && (
+                          <span className="ml-2 rounded-full bg-[#CFA55B]/20 px-2 py-0.5 text-[10px] font-semibold text-[#EED9A4]">
+                            Dưới 16 tuổi
+                          </span>
+                        )}
+                      </td>
                       <td className="py-2.5 pr-3 tabular-nums">{s.lessons_done}</td>
                       <td className="py-2.5 pr-3 tabular-nums">{s.minutes_7d}</td>
                       <td className="py-2.5 pr-3 tabular-nums">{s.streak}</td>

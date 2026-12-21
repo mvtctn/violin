@@ -87,6 +87,11 @@ export async function PATCH(req: Request) {
     if ((active?.cnt ?? 0) > 0) {
       return json({ error: "teacher_has_active_classes" }, 409);
     }
+    // Chuyển mọi vai trò đồng giảng dạy về left khi hạ xuống học viên
+    await db`
+      UPDATE class_members
+      SET status = 'left'
+      WHERE user_id = ${user.id} AND member_role = 'co_teacher' AND status = 'active'`;
   }
 
   let nextHandle: string | null | undefined = undefined;

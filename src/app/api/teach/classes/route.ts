@@ -23,9 +23,13 @@ export async function POST(req: Request) {
   const [prof] = await db<{ role: string }[]>`SELECT role FROM profiles WHERE user_id = ${user.id}`;
   if (prof?.role !== "teacher") return json({ error: "forbidden" }, 403);
 
+  const [tp] = await db<{ verified: boolean }[]>`SELECT verified FROM teacher_profiles WHERE user_id = ${user.id}`;
+  const isVerified = !!tp?.verified;
+  const maxClasses = isVerified ? 20 : 3;
+
   const [cntRow] = await db<{ cnt: number }[]>`
     SELECT count(*)::int AS cnt FROM classes WHERE teacher_id = ${user.id} AND archived_at IS NULL`;
-  if ((cntRow?.cnt ?? 0) >= 20) return json({ error: "max_classes_reached" }, 409);
+  if ((cntRow?.cnt ?? 0) >= maxClasses) return json({ error: "max_classes_reached", limit: maxClasses }, 409);
 
   const okRate = await checkRateLimit(user.id, "create_class", 5, 1440);
   if (!okRate) return json({ error: "rate_limited" }, 429);
@@ -38,6 +42,7 @@ export async function POST(req: Request) {
   const coCode = makeInviteCode(8);
   const color = COVER_COLORS.includes(d.coverColor as (typeof COVER_COLORS)[number]) ? d.coverColor! : COVER_COLORS[0];
 
+  const defaultMax = isVerified ? (d.maxStudents ?? 40) : Math.min(d.maxStudents ?? 15, 15);
   const [cls] = await db<{ id: string; invite_code: string; co_teacher_code: string }[]>`
     INSERT INTO classes (name, description, level_id, cover_color, max_students, join_mode, invite_code, co_teacher_code, teacher_id)
     VALUES (
@@ -45,7 +50,7 @@ export async function POST(req: Request) {
       ${d.description ? cleanText(d.description, 400) : null},
       ${d.levelId ?? null},
       ${color},
-      ${d.maxStudents ?? 40},
+      ${defaultMax},
       ${d.joinMode ?? "open"},
       ${inviteCode},
       ${coCode},

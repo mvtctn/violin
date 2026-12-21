@@ -89,13 +89,14 @@ export function PublicHeaderClient() {
             })}
           </div>
 
-          <div className="flex items-center gap-2 text-sm">
+          <div className="flex shrink-0 items-center gap-1.5 text-sm sm:gap-2">
             <LangToggle compact />
-            <Link href="/login" className="hidden px-3 py-1.5 text-cream/85 transition hover:text-cream sm:inline-block">
+            <Link href="/login" className="hidden whitespace-nowrap px-3 py-1.5 text-cream/85 transition hover:text-cream sm:inline-block">
               {x.login}
             </Link>
-            <Link href="/login" className="btn btn-gold !px-4 !py-2 text-xs sm:text-sm">
-              {x.cta}
+            <Link href="/login" className="btn btn-gold whitespace-nowrap !px-3 !py-1.5 text-xs sm:!px-4 sm:!py-2 sm:text-sm">
+              <span className="hidden sm:inline">{x.cta}</span>
+              <span className="sm:hidden">{lang === "en" ? "Start" : "Bắt đầu"}</span>
             </Link>
             <button
               type="button"

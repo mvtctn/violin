@@ -45,6 +45,8 @@ export function WelcomeWizard({
   const [locale, setLocale] = useState<"vi" | "en">(lang);
   const [timezone, setTimezone] = useState("Asia/Ho_Chi_Minh");
   const [isMinor, setIsMinor] = useState(false);
+  const [guardianName, setGuardianName] = useState("");
+  const [guardianEmail, setGuardianEmail] = useState("");
 
   // Student fields
   const [skillLevel, setSkillLevel] = useState<"new" | "beginner" | "intermediate" | "advanced">("new");
@@ -91,6 +93,13 @@ export function WelcomeWizard({
               }
             : undefined,
       });
+
+      if (!skip && isMinor && guardianEmail.trim() && guardianName.trim().length >= 2) {
+        await api("/api/consent/request", "POST", {
+          guardianEmail: guardianEmail.trim(),
+          guardianName: guardianName.trim(),
+        }).catch(() => undefined);
+      }
 
       if (!skip && role === "teacher" && firstClassName.trim().length >= 2) {
         const res = await api<{ id: string; inviteCode: string }>("/api/classes", "POST", {
@@ -200,6 +209,18 @@ export function WelcomeWizard({
                 <p className="mt-1 text-xs text-muted">{t("ob.minorNote")}</p>
               </div>
             </label>
+            {isMinor && (
+              <div className="grid gap-3 rounded-2xl border border-[#CFA55B]/30 bg-[#171020] p-4 sm:grid-cols-2">
+                <label className="block">
+                  <span className="text-xs text-muted">{lang === "en" ? "Parent / guardian name" : "Tên phụ huynh / người giám hộ"}</span>
+                  <input value={guardianName} onChange={(e) => setGuardianName(e.target.value.slice(0, 80))} className="input mt-1 bg-[#2A1B37] text-sm" />
+                </label>
+                <label className="block">
+                  <span className="text-xs text-muted">{lang === "en" ? "Parent / guardian email" : "Email phụ huynh"}</span>
+                  <input type="email" value={guardianEmail} onChange={(e) => setGuardianEmail(e.target.value.slice(0, 120))} className="input mt-1 bg-[#2A1B37] text-sm" />
+                </label>
+              </div>
+            )}
           </div>
         )}
 

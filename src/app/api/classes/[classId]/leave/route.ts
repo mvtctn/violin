@@ -16,7 +16,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ classId
   if (!cls) return json({ error: "not_found" }, 404);
   if (cls.teacher_id === user.id) return json({ error: "owner_cannot_leave" }, 400);
 
-  await db`UPDATE class_members SET status = 'left' WHERE class_id = ${classId} AND user_id = ${user.id}`;
-  await logClassAudit(classId, user.id, "member_left", user.id);
+  const updated = await db<{ user_id: string }[]>`
+    UPDATE class_members SET status = 'left'
+    WHERE class_id = ${classId} AND user_id = ${user.id} AND status = 'active'
+    RETURNING user_id`;
+  if (updated.length > 0) {
+    await logClassAudit(classId, user.id, "member_left", user.id);
+  }
   return json({ ok: true });
 }

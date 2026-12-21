@@ -30,6 +30,11 @@ export async function POST(req: Request) {
   const lessonId = url.searchParams.get("lessonId")?.slice(0, 40) || null;
   const duration = Math.min(600_000, Math.max(0, Number(url.searchParams.get("duration") ?? 0) | 0));
   const db = sql();
+  const [prof] = await db<{ is_minor: boolean; guardian_status: string }[]>`
+    SELECT is_minor, guardian_status FROM profiles WHERE user_id = ${user.id}`;
+  if (prof?.is_minor && prof.guardian_status !== "granted") {
+    return json({ error: "guardian_consent_required" }, 403);
+  }
   const [{ count }] = await db<{ count: number }[]>`SELECT count(*)::int AS count FROM recordings WHERE user_id = ${user.id}`;
   if (count >= 50) return json({ error: "quota", message: "Tối đa 50 bản ghi. Hãy xóa bớt bản cũ." }, 409);
   const [row] = await db`

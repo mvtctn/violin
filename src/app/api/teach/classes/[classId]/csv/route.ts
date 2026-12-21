@@ -12,10 +12,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ classId:
   const { classId } = await params;
   if (!z.string().uuid().safeParse(classId).success) return json({ error: "bad_request" }, 400);
 
+  const db = sql();
+  const [profRole] = await db<{ role: string }[]>`SELECT role FROM profiles WHERE user_id = ${user.id}`;
+  if (profRole?.role !== "teacher") return json({ error: "forbidden" }, 403);
+
   const access = await getClassAccess(classId, user.id);
   if (!access || !access.isStaff) return json({ error: "forbidden" }, 403);
-
-  const db = sql();
   const [cls] = await db<{ name: string }[]>`SELECT name FROM classes WHERE id = ${classId}`;
   const students = await db<{ user_id: string; name: string }[]>`
     SELECT
