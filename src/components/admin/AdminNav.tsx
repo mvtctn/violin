@@ -50,7 +50,7 @@ export function AdminNav({ role, envLabel }: { role: AdminRole; envLabel: string
               key={it.href}
               href={it.href}
               className={`shrink-0 rounded-xl px-3 py-2 text-xs font-medium transition ${
-                active ? "bg-[#CFA55B] font-bold text-[#171020]" : "text-[#F6EDDF]/80 hover:bg-white/5"
+                active ? "bg-[#CFA55B] font-bold text-[#171020]" : "text-cream hover:bg-white/5"
               }`}
             >
               {it.label}

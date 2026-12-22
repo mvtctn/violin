@@ -411,12 +411,12 @@ export function ViolinHero({ songs }: { songs: Song[] }) {
           </div>
         </div>
 
-        <div className="relative">
+        <div className="relative" data-dark-stage="true">
           <canvas ref={canvasRef} className="block h-[320px] w-full bg-[#110c16] sm:h-[400px] lg:h-[440px] xl:h-[480px]" />
           {!playing && !summary && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/55 p-6 text-center backdrop-blur-sm">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[#110c16]/80 p-6 text-center text-[#F6EDDF] backdrop-blur-sm">
               <h2 className="font-display text-3xl font-bold">{song.title}</h2>
-              <p className="max-w-md text-sm text-cream/80">{song.description}</p>
+              <p className="max-w-md text-sm text-[#F6EDDF]/85">{song.description}</p>
               <div className="flex flex-wrap justify-center gap-3">
                 <button onClick={() => start(true)} className="btn btn-gold !px-6 !py-3">
                   {t("hr.start")}
@@ -425,7 +425,7 @@ export function ViolinHero({ songs }: { songs: Song[] }) {
                   {t("hr.startNoMic")}
                 </button>
               </div>
-              <p className="text-xs text-muted">
+              <p className="text-xs text-[#F6EDDF]/75">
                 {en
                   ? "Tip: In No-Mic mode, tap the 4 string buttons below or press keys 1–4."
                   : "Mẹo: Ở chế độ Không micro, bấm 4 nút dây bên dưới hoặc nhấn phím 1–2–3–4."}
@@ -461,21 +461,24 @@ export function ViolinHero({ songs }: { songs: Song[] }) {
 
         {/* Bottom Tap Controls (especially useful in No-Mic mode) + Stop button */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-white/[0.02] p-3">
-          <div className="grid flex-1 grid-cols-4 gap-2">
-            {STRINGS.map((st, i) => (
-              <button
-                key={st.id}
-                type="button"
-                disabled={!playing || micMode}
-                onPointerDown={() => {
-                  tapLaneRef.current = i;
-                }}
-                className="rounded-xl py-2.5 text-center text-xs font-bold transition active:scale-95 disabled:opacity-40"
-                style={{ background: st.color + "26", border: `1px solid ${st.color}66`, color: st.color }}
-              >
-                {i + 1}. {stringLabel(i, lang)}
-              </button>
-            ))}
+          <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-4">
+            {STRINGS.map((st, i) => {
+              const btnColor = i === 3 ? "#A37524" : st.color;
+              return (
+                <button
+                  key={st.id}
+                  type="button"
+                  disabled={!playing || micMode}
+                  onPointerDown={() => {
+                    tapLaneRef.current = i;
+                  }}
+                  className="rounded-xl py-2.5 text-center text-xs font-bold transition active:scale-95 disabled:opacity-65"
+                  style={{ background: btnColor + "22", border: `1px solid ${btnColor}88`, color: btnColor }}
+                >
+                  {i + 1}. {stringLabel(i, lang)}
+                </button>
+              );
+            })}
           </div>
           {playing && (
             <button onClick={stop} className="btn btn-ghost">

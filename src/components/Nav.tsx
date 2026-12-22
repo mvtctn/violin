@@ -306,11 +306,11 @@ export function Nav({
       </header>
 
       {/* Mobile & Tablet Top Header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/10 bg-ink/85 px-3.5 py-2.5 backdrop-blur-xl lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-white/10 bg-ink/85 px-2.5 py-2.5 backdrop-blur-xl sm:px-3.5 lg:hidden">
         <Link href="/dashboard" className="flex shrink-0 items-center">
-          <ThemedViolitMark className="h-8 w-8" />
+          <ThemedViolitMark className="h-7 w-7 sm:h-8 sm:w-8" />
         </Link>
-        <div className="flex items-center gap-1.5 text-xs" ref={mobileMenuRef}>
+        <div className="flex min-w-0 items-center gap-1 text-xs sm:gap-1.5" ref={mobileMenuRef}>
           <HeaderTimerPill />
           <ThemeToggle compact />
           <LangToggle compact />
