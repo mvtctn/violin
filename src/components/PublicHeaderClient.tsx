@@ -71,8 +71,12 @@ export function PublicHeaderClient({ user = null }: { user?: { name: string } | 
       >
         <nav className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 sm:px-8" aria-label={x.nav}>
           <Link href="/" className="flex shrink-0 items-center">
-            <ThemedViolitMark className="h-8 w-8 sm:hidden" />
-            <ThemedViolitLockup variant="header" className={`hidden w-auto transition-all sm:inline-flex ${scrolled ? "h-9" : "h-10"}`} />
+            <span className="inline-flex sm:hidden">
+              <ThemedViolitMark className="h-8 w-8" />
+            </span>
+            <span className="hidden sm:inline-flex">
+              <ThemedViolitLockup variant="header" className={`w-auto transition-all ${scrolled ? "h-9" : "h-10"}`} />
+            </span>
           </Link>
 
           <div className="hidden items-center gap-5 text-sm lg:flex">
