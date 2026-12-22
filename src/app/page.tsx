@@ -4,11 +4,13 @@ import { LEVELS, ALL_LESSONS } from "@/content/curriculum";
 import { SONGS } from "@/content/songs";
 import { levelsFor, songsFor } from "@/content/localize";
 import { JsonLd, alternates, courseJsonLd, faqFor, faqJsonLd, orgJsonLd, siteDesc, softwareAppJsonLd, websiteJsonLd } from "@/lib/seo";
+import { getSetting } from "@/lib/flags";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
 import { ViolinSvg } from "@/components/ViolinArt";
 import { HeroListenBtn } from "@/components/home/HeroListenBtn";
 import { OpenStringsDemo } from "@/components/home/OpenStringsDemo";
 import { RepertoireCarousel, type SongCardItem } from "@/components/home/RepertoireCarousel";
+import { VioletLanding } from "@/components/home/VioletLanding";
 import {
   AiTeacherShowcase,
   CurriculumTimeline,
@@ -34,11 +36,38 @@ export async function generateMetadata() {
 }
 
 export default async function HomePage() {
-  const lang = await getLang();
+  const [lang, uiStyle] = await Promise.all([
+    getLang(),
+    getSetting<{ preset?: string }>("ui_style", { preset: "classic" }),
+  ]);
   const en = lang === "en";
   const levels = levelsFor(lang);
   const songs = songsFor(lang);
   const faqs = faqFor(lang);
+
+  if (uiStyle?.preset === "violet") {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <JsonLd data={orgJsonLd(lang)} />
+        <JsonLd data={websiteJsonLd(lang)} />
+        <JsonLd data={softwareAppJsonLd(lang)} />
+        <JsonLd data={courseJsonLd(lang)} />
+        <JsonLd data={faqJsonLd(lang)} />
+
+        <PublicHeader variant="violet" />
+        <main className="flex-1">
+          <VioletLanding
+            en={en}
+            songsCount={SONGS.length}
+            lessonsCount={ALL_LESSONS.length}
+            levelsCount={LEVELS.length}
+            faqs={faqs}
+          />
+        </main>
+        <PublicFooter />
+      </div>
+    );
+  }
 
   const carouselItems: SongCardItem[] = songs.slice(0, 14).map((s) => ({
     id: s.id,

@@ -364,3 +364,58 @@ html[data-theme="light"] .bg-red-950\/95,
 html[data-theme="light"] .bg-red-500\/15 {
   background-color: #FEE2E2 !important;
 }
+
+/* ==================== VIOLET.IO PRESET UTILITIES ==================== */
+.violet-shell {
+  background:
+    radial-gradient(1200px 680px at 15% -5%, rgba(68, 147, 240, 0.22), transparent 60%),
+    radial-gradient(1100px 680px at 85% 5%, rgba(125, 77, 229, 0.24), transparent 60%),
+    #05030b;
+  color: #ffffff;
+}
+html[data-theme="light"] .violet-shell {
+  background:
+    radial-gradient(1200px 680px at 15% -5%, rgba(68, 147, 240, 0.12), transparent 60%),
+    radial-gradient(1100px 680px at 85% 5%, rgba(125, 77, 229, 0.12), transparent 60%),
+    #F8F7FC;
+  color: #120E1D;
+}
+.violet-dot-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+html[data-theme="light"] .violet-dot-grid {
+  background-image: radial-gradient(rgba(125, 77, 229, 0.16) 1px, transparent 1px);
+}
+.violet-glass-card {
+  background: radial-gradient(120% 180% at 0% 100%, rgba(146, 92, 255, 0.14), rgba(255, 255, 255, 0.03) 55%, rgba(0, 0, 0, 0.25) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(16px);
+}
+html[data-theme="light"] .violet-glass-card {
+  background: radial-gradient(120% 180% at 0% 100%, rgba(125, 77, 229, 0.08), rgba(255, 255, 255, 0.92) 60%);
+  border: 1px solid rgba(18, 14, 29, 0.1);
+  box-shadow: 0 12px 36px -18px rgba(68, 45, 130, 0.18);
+}
+.violet-cta-white {
+  background: #ffffff;
+  color: #1b1136;
+  border-radius: 10px;
+  font-weight: 600;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.violet-cta-white:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 30px -8px rgba(146, 92, 255, 0.55);
+}
+.violet-cta-gradient {
+  background: linear-gradient(90deg, #4493f0 0%, #7b22ab 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.violet-horizon-beam {
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(68, 147, 240, 0.7) 35%, rgba(146, 92, 255, 0.95) 50%, rgba(68, 147, 240, 0.7) 65%, transparent 100%);
+  box-shadow: 0 0 28px 2px rgba(125, 77, 229, 0.55);
+}

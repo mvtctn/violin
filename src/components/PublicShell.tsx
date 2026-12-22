@@ -30,7 +30,7 @@ const TXT = {
   },
 };
 
-export async function PublicHeader() {
+export async function PublicHeader({ variant = "classic" }: { variant?: "classic" | "violet" } = {}) {
   const session = await getCurrentUser().catch(() => null);
   let headerUser: { name: string } | null = null;
   if (session) {
@@ -38,7 +38,7 @@ export async function PublicHeader() {
       SELECT display_name FROM profiles WHERE user_id = ${session.id} LIMIT 1`.catch(() => []);
     headerUser = { name: displayName(session, prof?.display_name) };
   }
-  return <PublicHeaderClient user={headerUser} />;
+  return <PublicHeaderClient user={headerUser} variant={variant} />;
 }
 
 export async function PublicFooter() {

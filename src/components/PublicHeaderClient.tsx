@@ -30,7 +30,8 @@ const TXT = {
   },
 };
 
-export function PublicHeaderClient({ user = null }: { user?: { name: string } | null }) {
+export function PublicHeaderClient({ user = null, variant = "classic" }: { user?: { name: string } | null; variant?: "classic" | "violet" }) {
+  const isViolet = variant === "violet";
   const lang = useLang();
   const x = TXT[lang];
   const [scrolled, setScrolled] = useState(false);
@@ -66,7 +67,13 @@ export function PublicHeaderClient({ user = null }: { user?: { name: string } | 
     <>
       <header
         className={`fixed inset-x-0 top-0 z-50 border-b backdrop-blur-xl transition-all duration-200 ${
-          scrolled ? "border-white/12 bg-ink/95 py-2 shadow-lg shadow-black/40" : "border-white/5 bg-ink/75 py-3"
+          isViolet
+            ? scrolled
+              ? "border-white/15 bg-[#05030b]/85 py-2.5 shadow-lg shadow-black/50"
+              : "border-white/10 bg-white/[0.06] py-3"
+            : scrolled
+              ? "border-white/12 bg-ink/95 py-2 shadow-lg shadow-black/40"
+              : "border-white/5 bg-ink/75 py-3"
         }`}
       >
         <nav className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 sm:px-8" aria-label={x.nav}>
@@ -79,14 +86,28 @@ export function PublicHeaderClient({ user = null }: { user?: { name: string } | 
             </span>
           </Link>
 
-          <div className="hidden items-center gap-5 text-sm lg:flex">
+          <div
+            className={`hidden items-center gap-5 text-sm lg:flex ${
+              isViolet
+                ? "rounded-[18px] border border-white/18 bg-white/10 px-5 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-xl"
+                : ""
+            }`}
+          >
             {links.map((l) => {
               const isAct = l.id && activeId === l.id;
               return (
                 <Link
                   key={l.href}
                   href={l.href}
-                  className={`transition hover:text-gold ${isAct ? "font-semibold text-gold" : "text-cream/75"}`}
+                  className={`transition ${
+                    isViolet
+                      ? isAct
+                        ? "font-semibold text-[#bb9afc]"
+                        : "text-cream/85 hover:text-[#bb9afc]"
+                      : isAct
+                        ? "font-semibold text-gold"
+                        : "text-cream/75 hover:text-gold"
+                  }`}
                 >
                   {l.label}
                 </Link>
@@ -117,9 +138,16 @@ export function PublicHeaderClient({ user = null }: { user?: { name: string } | 
                 <Link href="/login" className="hidden whitespace-nowrap px-3 py-1.5 text-cream/85 transition hover:text-cream sm:inline-block">
                   {x.login}
                 </Link>
-                <Link href="/login" className="btn btn-gold whitespace-nowrap !px-3 !py-1.5 text-xs sm:!px-4 sm:!py-2 sm:text-sm">
-                  <span className="hidden sm:inline">{x.cta}</span>
-                  <span className="sm:hidden">{lang === "en" ? "Start" : "Bắt đầu"}</span>
+                <Link
+                  href="/login"
+                  className={
+                    isViolet
+                      ? "violet-cta-white inline-flex items-center whitespace-nowrap px-3.5 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm"
+                      : "btn btn-gold whitespace-nowrap !px-3 !py-1.5 text-xs sm:!px-4 sm:!py-2 sm:text-sm"
+                  }
+                >
+                  <span className={`hidden sm:inline ${isViolet ? "violet-cta-gradient" : ""}`}>{x.cta}</span>
+                  <span className={`sm:hidden ${isViolet ? "violet-cta-gradient" : ""}`}>{lang === "en" ? "Start" : "Bắt đầu"}</span>
                 </Link>
               </>
             )}

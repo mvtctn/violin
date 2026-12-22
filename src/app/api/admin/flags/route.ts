@@ -16,8 +16,9 @@ export async function GET(req: Request) {
   const limits = map.get("limits") ?? DEFAULT_LIMITS;
   const maintenance = map.get("maintenance") ?? { enabled: false, until: null, messageVi: "", messageEn: "" };
   const premiumEnforced = Boolean((map.get("premium_enforced") as { enabled?: boolean } | undefined)?.enabled);
+  const uiStyle = (map.get("ui_style") as { preset?: string } | undefined)?.preset === "violet" ? "violet" : "classic";
 
-  return json({ flags, limits, maintenance, premiumEnforced });
+  return json({ flags, limits, maintenance, premiumEnforced, uiStyle });
 }
 
 const postSchema = z.discriminatedUnion("kind", [
@@ -51,6 +52,10 @@ const postSchema = z.discriminatedUnion("kind", [
     kind: z.literal("premium_enforced"),
     enabled: z.boolean(),
     confirm: z.string(),
+  }),
+  z.object({
+    kind: z.literal("ui_style"),
+    preset: z.enum(["classic", "violet"]),
   }),
 ]);
 
@@ -89,7 +94,9 @@ export async function POST(req: Request) {
       ? { enabled: d.enabled, scope: d.scope, rolloutPct: d.rolloutPct }
       : d.kind === "limits"
         ? d.limits
-        : { enabled: d.enabled, until: d.until ?? null, messageVi: d.messageVi ?? "", messageEn: d.messageEn ?? "" };
+        : d.kind === "ui_style"
+          ? { preset: d.preset }
+          : { enabled: d.enabled, until: d.until ?? null, messageVi: d.messageVi ?? "", messageEn: d.messageEn ?? "" };
 
   await db`
     INSERT INTO app_settings (key, value, updated_by, updated_at)

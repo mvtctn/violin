@@ -9,14 +9,16 @@ export default function AdminFlagsPage() {
   const [limits, setLimits] = useState<Record<string, number>>({});
   const [maint, setMaint] = useState<{ enabled: boolean; messageVi: string; messageEn: string }>({ enabled: false, messageVi: "", messageEn: "" });
   const [premiumEnforced, setPremiumEnforced] = useState(false);
+  const [uiStyle, setUiStyle] = useState<"classic" | "violet">("classic");
   const [msg, setMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const d = await adminFetch<{ flags: Record<string, FlagCfg>; limits: Record<string, number>; maintenance: typeof maint; premiumEnforced: boolean }>("/api/admin/flags");
+    const d = await adminFetch<{ flags: Record<string, FlagCfg>; limits: Record<string, number>; maintenance: typeof maint; premiumEnforced: boolean; uiStyle?: "classic" | "violet" }>("/api/admin/flags");
     setFlags(d.flags);
     setLimits(d.limits);
     setMaint(d.maintenance);
     setPremiumEnforced(d.premiumEnforced);
+    setUiStyle(d.uiStyle === "violet" ? "violet" : "classic");
   }, []);
 
   useEffect(() => {
@@ -31,8 +33,43 @@ export default function AdminFlagsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-3xl font-bold">Cờ tính năng, Giới hạn & Bảo trì</h1>
+      <h1 className="font-display text-3xl font-bold">Cờ tính năng, Giao diện &amp; Bảo trì</h1>
       {msg && <p className="text-sm text-[#5FB3A1]">{msg}</p>}
+
+      <div className="rounded-3xl border border-white/10 bg-[#2A1B37] p-5 space-y-3">
+        <div>
+          <h2 className="text-sm font-semibold text-[#EED9A4]">Giao diện trang chủ (UI Preset)</h2>
+          <p className="mt-1 text-xs text-muted">Chọn phong cách hiển thị cho trang chủ công khai. Có thể chuyển đổi qua lại bất cứ lúc nào.</p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[
+            { id: "classic" as const, name: "Classic Violit (Gold & Plum)", desc: "Giao diện cổ điển ấm áp, mộc mạc truyền thống." },
+            { id: "violet" as const, name: "Violet Studio (Obsidian & Electric Violet)", desc: "Phong cách hiện đại kiểu violet.io với kính mờ, dot-grid và ánh sáng tím xanh." },
+          ].map((opt) => {
+            const active = uiStyle === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={async () => {
+                  await adminFetch("/api/admin/flags", { method: "POST", body: JSON.stringify({ kind: "ui_style", preset: opt.id }) });
+                  setMsg(`Đã chuyển giao diện trang chủ sang: ${opt.name}`);
+                  await load();
+                }}
+                className={`rounded-2xl border p-4 text-left transition ${
+                  active ? "border-[#5FB3A1] bg-[#5FB3A1]/15 ring-1 ring-[#5FB3A1]" : "border-white/10 bg-[#171020] hover:border-[#CFA55B]/50"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold">{opt.name}</span>
+                  {active && <span className="rounded-full bg-[#5FB3A1] px-2 py-0.5 text-[10px] font-bold text-[#171020]">ĐANG DÙNG</span>}
+                </div>
+                <p className="mt-1 text-xs text-muted">{opt.desc}</p>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       <div className="rounded-3xl border border-white/10 bg-[#2A1B37] p-5 space-y-2.5">
         <h2 className="text-sm font-semibold text-[#EED9A4]">Feature Flags</h2>
