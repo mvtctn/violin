@@ -14,13 +14,17 @@ type SavedScore = { id: string; title: string; size_bytes: number; created_at: s
 export function InteractiveSheet({ songs }: { songs: Song[] }) {
   const t = useT();
   const lang = useLang();
+  const en = lang === "en";
   const [songId, setSongId] = useState(songs[0].id);
   const [transpose, setTranspose] = useState(0);
   const [tempoPct, setTempoPct] = useState(100);
   const [loopA, setLoopA] = useState(0);
-  const [loopB, setLoopB] = useState(3);
+  const [loopB, setLoopB] = useState(() => Math.max(0, songs[0].measures.length - 1));
+  const [loopRepeat, setLoopRepeat] = useState(false);
+  const [countIn, setCountIn] = useState(false);
   const [showFingers, setShowFingers] = useState(true);
   const [playing, setPlaying] = useState(false);
+  const [countingIn, setCountingIn] = useState(false);
   const [followMic, setFollowMic] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
   const [noteStatus, setNoteStatus] = useState<Record<number, "ok" | "bad">>({});
@@ -31,6 +35,9 @@ export function InteractiveSheet({ songs }: { songs: Song[] }) {
   const ensRef = useRef<Ensemble | null>(null);
   const micRef = useRef<Mic | null>(null);
   const rafRef = useRef(0);
+  const loopRepeatRef = useRef(loopRepeat);
+  loopRepeatRef.current = loopRepeat;
+  const noteRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const baseSong = songs.find((s) => s.id === songId) ?? songs[0];
 
@@ -77,32 +84,47 @@ export function InteractiveSheet({ songs }: { songs: Song[] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (activeIdx >= 0 && noteRefs.current[activeIdx]) {
+      noteRefs.current[activeIdx]?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+  }, [activeIdx]);
+
   function stopAll() {
     cancelAnimationFrame(rafRef.current);
     ensRef.current?.stop();
     micRef.current?.stop();
     micRef.current = null;
     setPlaying(false);
+    setCountingIn(false);
     setActiveIdx(-1);
   }
 
-  async function startPlay() {
-    stopAll();
-    setNoteStatus({});
+  async function startPlay(keepMic = false) {
+    cancelAnimationFrame(rafRef.current);
+    ensRef.current?.stop();
+    if (!keepMic) {
+      micRef.current?.stop();
+      micRef.current = null;
+      setNoteStatus({});
+    }
     const bpm = Math.round((transposedSong.bpm * tempoPct) / 100);
     const e = (ensRef.current ??= new Ensemble());
-    const tl = e.play(transposedSong, bpm, { violin: true, viola: true, piano: true, cello: true, click: false }, 1);
-    let m: Mic | null = null;
-    if (followMic) {
+    const tl = e.play(transposedSong, bpm, { violin: true, viola: true, piano: true, cello: true, click: false }, countIn ? 1 : 0);
+    let m: Mic | null = micRef.current;
+    if (followMic && !m) {
       try {
         m = new Mic();
         await m.start();
         micRef.current = m;
-      } catch {}
+      } catch {
+        m = null;
+      }
     }
     setPlaying(true);
     const tick = () => {
       const elapsed = e.elapsed();
+      setCountingIn(elapsed < 0);
       const idx = tl.violin.findIndex((n) => elapsed >= n.t && elapsed < n.t + n.dur);
       setActiveIdx(idx);
       if (m && idx >= 0) {
@@ -115,7 +137,11 @@ export function InteractiveSheet({ songs }: { songs: Song[] }) {
           }));
         }
       }
-      if (elapsed > tl.total + 0.3) {
+      if (elapsed > tl.total + 0.25) {
+        if (loopRepeatRef.current) {
+          void startPlay(true);
+          return;
+        }
         stopAll();
         return;
       }
@@ -147,47 +173,148 @@ export function InteractiveSheet({ songs }: { songs: Song[] }) {
     try {
       await api("/api/scores", "POST", { title: file.name.slice(0, 120), xmlData: text, rightsConfirmed: true });
       setUploadMsg(t("sh.uploaded"));
-      const d = await fetch("/api/scores").then((r) => r.json()) as { items?: SavedScore[] };
+      const d = (await fetch("/api/scores").then((r) => r.json())) as { items?: SavedScore[] };
       setUploads(d.items ?? []);
     } catch {
       setUploadMsg(t("c.errSave"));
     }
   }
 
+  async function deleteUpload(id: string) {
+    try {
+      await api("/api/scores", "DELETE", { id });
+      setUploads((prev) => prev.filter((u) => u.id !== id));
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const okCount = Object.values(noteStatus).filter((v) => v === "ok").length;
+  const badCount = Object.values(noteStatus).filter((v) => v === "bad").length;
+
   return (
     <div className="space-y-6">
+      {/* Quick Guide */}
+      <div className="rounded-2xl border border-gold/25 bg-gold/5 p-4 text-xs leading-relaxed">
+        <div className="mb-1.5 font-semibold text-gold">
+          {en ? "How to use Interactive Sheet Music" : "Hướng dẫn sử dụng Bản nhạc Tương tác"}
+        </div>
+        <ul className="grid gap-1.5 text-muted sm:grid-cols-2">
+          <li>
+            • <b className="text-cream">{en ? "Bar Range & Loop" : "Chọn đoạn & Lặp"}:</b>{" "}
+            {en
+              ? "Plays the full piece by default, or set bars (e.g. 1–4) + Loop to drill tricky passages."
+              : "Mặc định phát cả bài, hoặc chọn ô nhịp (vd 1–4) + bật Lặp lại để tập đoạn khó."}
+          </li>
+          <li>
+            • <b className="text-cream">{en ? "Bow & Fingerings" : "Ký hiệu Vĩ & Ngón"}:</b>{" "}
+            {en
+              ? "⊓ = down-bow, V = up-bow, f0–f4 = left-hand finger (0 = open string), #1 = bar number."
+              : "⊓ = kéo xuống, V = đẩy lên, f0–f4 = ngón bấm (0 = dây buông), #1 = số ô nhịp."}
+          </li>
+          <li>
+            • <b className="text-cream">{en ? "Tempo & Transpose" : "Tốc độ & Dịch giọng"}:</b>{" "}
+            {en
+              ? "Slow down to 50% while learning, or shift pitch ±12 semitones and export MusicXML."
+              : "Giảm tốc độ còn 50% để tập chậm, dịch giọng ±12 bán cung và xuất file MusicXML."}
+          </li>
+          <li>
+            • <b className="text-cream">{en ? "Mic Score Following" : "Theo dõi Mic"}:</b>{" "}
+            {en
+              ? "Turn on Follow Mic and play your violin — notes light up green when in tune or red if off."
+              : "Bật Theo dõi mic rồi kéo đàn thật — nốt đúng cao độ sáng xanh, lệch báo đỏ."}
+          </li>
+        </ul>
+      </div>
+
       <div className="card space-y-4 p-5">
         <div className="flex flex-wrap items-center gap-3">
           <select
             value={songId}
             onChange={(e) => {
               stopAll();
-              setSongId(e.target.value);
+              const nextId = e.target.value;
+              const nextSong = songs.find((s) => s.id === nextId) ?? songs[0];
+              setSongId(nextId);
               setLoopA(0);
-              setLoopB(3);
+              setLoopB(Math.max(0, nextSong.measures.length - 1));
             }}
             className="input max-w-xs"
           >
             {songs.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.title}
+                {s.title} ({s.measures.length} {en ? "bars" : "ô"})
               </option>
             ))}
           </select>
-          <button type="button" onClick={() => (playing ? stopAll() : startPlay())} className={`btn ${playing ? "btn-ghost" : "btn-gold"}`}>
+          <button type="button" onClick={() => (playing ? stopAll() : void startPlay())} className={`btn ${playing ? "btn-ghost" : "btn-gold"}`}>
             {playing ? t("c.stop") : t("sh.play")}
           </button>
           <button type="button" onClick={downloadXml} className="btn btn-ghost text-xs">
             <Icon name="sheet" className="h-4 w-4" /> MusicXML
           </button>
+          {countingIn && (
+            <span className="rounded-full bg-gold/20 px-3 py-1 text-xs font-semibold text-gold animate-pulse">
+              {en ? "Count-in bar..." : "Đang đếm nhịp vào..."}
+            </span>
+          )}
+          {followMic && (okCount > 0 || badCount > 0) && (
+            <span className="rounded-full bg-white/5 px-3 py-1 text-xs">
+              <span className="text-teal font-semibold">{okCount} {en ? "in tune" : "đúng"}</span>
+              {" · "}
+              <span className="text-red-400 font-semibold">{badCount} {en ? "off" : "lệch"}</span>
+            </span>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-4 text-xs">
-          <label className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-muted">{t("sh.bars")}:</span>
-            <input type="number" min={1} max={baseSong.measures.length} value={loopA + 1} onChange={(e) => setLoopA(Math.max(0, Number(e.target.value) - 1))} className="input !w-16 !py-1" />
+            <input
+              type="number"
+              min={1}
+              max={baseSong.measures.length}
+              value={loopA + 1}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                if (!Number.isFinite(v) || v < 1) return;
+                const nextA = Math.max(0, Math.min(baseSong.measures.length - 1, v - 1));
+                setLoopA(nextA);
+                if (loopB < nextA) setLoopB(nextA);
+              }}
+              className="input !w-16 !py-1"
+            />
             <span>–</span>
-            <input type="number" min={1} max={baseSong.measures.length} value={loopB + 1} onChange={(e) => setLoopB(Math.max(loopA, Number(e.target.value) - 1))} className="input !w-16 !py-1" />
+            <input
+              type="number"
+              min={loopA + 1}
+              max={baseSong.measures.length}
+              value={loopB + 1}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                if (!Number.isFinite(v) || v < 1) return;
+                setLoopB(Math.max(loopA, Math.min(baseSong.measures.length - 1, v - 1)));
+              }}
+              className="input !w-16 !py-1"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                setLoopA(0);
+                setLoopB(Math.max(0, baseSong.measures.length - 1));
+              }}
+              className="rounded-lg border border-white/15 px-2 py-1 text-[11px] hover:border-gold/50 hover:text-gold"
+            >
+              {en ? "Full song" : "Cả bài"}
+            </button>
+          </div>
+          <label className="flex cursor-pointer items-center gap-1.5">
+            <input type="checkbox" checked={loopRepeat} onChange={(e) => setLoopRepeat(e.target.checked)} className="accent-[#e2b45b]" />
+            <span>{en ? "Loop" : "Lặp lại"}</span>
+          </label>
+          <label className="flex cursor-pointer items-center gap-1.5">
+            <input type="checkbox" checked={countIn} onChange={(e) => setCountIn(e.target.checked)} className="accent-[#e2b45b]" />
+            <span>{en ? "Count-in" : "Đếm vào"}</span>
           </label>
           <label className="flex items-center gap-2">
             <span className="text-muted">{t("pa.tempo")}:</span>
@@ -196,7 +323,7 @@ export function InteractiveSheet({ songs }: { songs: Song[] }) {
           </label>
           <label className="flex items-center gap-2">
             <span className="text-muted">{t("sh.transpose")}:</span>
-            <input type="number" min={-12} max={12} value={transpose} onChange={(e) => setTranspose(Math.max(-12, Math.min(12, Number(e.target.value))))} className="input !w-16 !py-1" />
+            <input type="number" min={-12} max={12} value={transpose} onChange={(e) => setTranspose(Math.max(-12, Math.min(12, Number(e.target.value) || 0)))} className="input !w-16 !py-1" />
           </label>
           <label className="flex cursor-pointer items-center gap-1.5">
             <input type="checkbox" checked={showFingers} onChange={(e) => setShowFingers(e.target.checked)} className="accent-[#e2b45b]" />
@@ -217,20 +344,23 @@ export function InteractiveSheet({ songs }: { songs: Song[] }) {
               return (
                 <div
                   key={n.idx}
+                  ref={(el) => {
+                    noteRefs.current[i] = el;
+                  }}
                   className={`flex w-14 flex-col items-center rounded-xl border px-2 py-2.5 text-center transition ${
                     isCur
-                      ? "scale-105 border-gold bg-gold/25 text-cream"
+                      ? "scale-105 border-gold bg-gold/25 text-white shadow-[0_0_16px_rgba(207,165,91,0.35)]"
                       : st === "ok"
                         ? "border-teal/50 bg-teal/15 text-teal"
                         : st === "bad"
                           ? "border-red-500/50 bg-red-500/15 text-red-300"
-                          : "border-white/10 bg-white/[0.03] text-cream/85"
+                          : "border-white/10 bg-white/[0.04] text-[#F6EDDF]"
                   }`}
                 >
                   {showFingers && <span className="text-[10px] text-gold">{n.bow}</span>}
                   <span className="font-display text-lg font-bold">{noteName(n.note, lang)}</span>
-                  {showFingers && <span className="text-[10px] text-muted">f{n.finger}</span>}
-                  <span className="mt-0.5 text-[10px] opacity-60">#{n.mi + loopA + 1}</span>
+                  {showFingers && <span className="text-[10px] text-white/60">f{n.finger}</span>}
+                  <span className="mt-0.5 text-[10px] text-white/50">#{n.mi + loopA + 1}</span>
                 </div>
               );
             })}
@@ -258,9 +388,14 @@ export function InteractiveSheet({ songs }: { songs: Song[] }) {
         {uploads.length > 0 && (
           <ul className="divide-y divide-white/5 text-xs">
             {uploads.map((u) => (
-              <li key={u.id} className="flex justify-between py-2">
+              <li key={u.id} className="flex items-center justify-between gap-2 py-2">
                 <span>{u.title}</span>
-                <span className="text-muted">{(u.size_bytes / 1024).toFixed(1)} KB</span>
+                <div className="flex items-center gap-3">
+                  <span className="text-muted">{(u.size_bytes / 1024).toFixed(1)} KB</span>
+                  <button type="button" onClick={() => void deleteUpload(u.id)} className="text-red-400 hover:underline">
+                    {t("p.delete")}
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
