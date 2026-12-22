@@ -166,7 +166,7 @@ export default async function SongSeoPage({ params }: { params: Promise<{ slug: 
               <h2 className="font-display text-2xl font-bold">
                 {en ? "More Violin Sheet Music" : "Bản nhạc Violin cùng trình độ"}
               </h2>
-              <Link href="/ban-nhac" className="text-xs text-gold hover:underline">
+              <Link href="/ban-nhac" className="inline-flex min-h-10 shrink-0 items-center text-xs text-gold hover:underline">
                 {en ? "View all pieces →" : "Xem tất cả bản nhạc →"}
               </Link>
             </div>

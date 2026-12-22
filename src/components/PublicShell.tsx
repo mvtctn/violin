@@ -68,34 +68,34 @@ export async function PublicFooter() {
         </div>
         <div>
           <div className="mb-3 font-semibold text-cream">{x.learn}</div>
-          <ul className="space-y-2 text-muted">
+          <ul className="text-muted md:space-y-2">
             <li>
-              <Link href="/giao-trinh" className="hover:text-gold">
+              <Link href="/giao-trinh" className="inline-flex min-h-10 items-center hover:text-gold md:min-h-0">
                 {x.c6}
               </Link>
             </li>
             <li>
-              <Link href="/ban-nhac" className="hover:text-gold">
+              <Link href="/ban-nhac" className="inline-flex min-h-10 items-center hover:text-gold md:min-h-0">
                 {x.sheets}
               </Link>
             </li>
             <li>
-              <Link href="/len-day-violin" className="hover:text-gold">
+              <Link href="/len-day-violin" className="inline-flex min-h-10 items-center hover:text-gold md:min-h-0">
                 {x.tg}
               </Link>
             </li>
             <li>
-              <Link href="/metronome" className="hover:text-gold">
+              <Link href="/metronome" className="inline-flex min-h-10 items-center hover:text-gold md:min-h-0">
                 {x.metronome}
               </Link>
             </li>
             <li>
-              <Link href="/am-giai-violin" className="hover:text-gold">
+              <Link href="/am-giai-violin" className="inline-flex min-h-10 items-center hover:text-gold md:min-h-0">
                 {x.scales}
               </Link>
             </li>
             <li>
-              <Link href="/login" className="hover:text-gold">
+              <Link href="/login" className="inline-flex min-h-10 items-center hover:text-gold md:min-h-0">
                 {x.login}
               </Link>
             </li>

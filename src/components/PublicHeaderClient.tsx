@@ -82,7 +82,7 @@ export function PublicHeaderClient({ user = null, variant = "classic" }: { user?
         }`}
       >
         <nav className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 sm:px-8" aria-label={x.nav}>
-          <Link href="/" className="flex shrink-0 items-center">
+          <Link href="/" aria-label="Violit" className="flex min-h-10 min-w-10 shrink-0 items-center">
             <span className="inline-flex sm:hidden">
               <ThemedViolitMark className="h-8 w-8" />
             </span>
@@ -131,12 +131,13 @@ export function PublicHeaderClient({ user = null, variant = "classic" }: { user?
               <>
                 <Link
                   href="/dashboard"
-                  className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3 py-1.5 text-xs font-semibold text-gold transition hover:bg-gold/20 sm:text-sm"
+                  aria-label={`${user.name} · ${x.dashboard}`}
+                  className="inline-flex min-h-10 items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3 py-1.5 text-xs font-semibold text-gold transition hover:bg-gold/20 sm:text-sm"
                 >
                   <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-gold text-[10px] font-bold text-ink">
                     {user.name.slice(0, 1).toUpperCase()}
                   </span>
-                  <span className="max-w-[110px] truncate sm:max-w-[160px]">{user.name}</span>
+                  <span className="hidden max-w-[110px] truncate min-[360px]:inline sm:max-w-[160px]">{user.name}</span>
                 </Link>
                 <Link href="/dashboard" className="btn btn-gold hidden whitespace-nowrap !px-3.5 !py-1.5 text-xs sm:inline-flex sm:text-sm">
                   {x.dashboard} →
@@ -151,7 +152,7 @@ export function PublicHeaderClient({ user = null, variant = "classic" }: { user?
                   href="/login"
                   className={
                     isViolet
-                      ? "violet-cta-white inline-flex items-center whitespace-nowrap px-3.5 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm"
+                      ? "violet-cta-white inline-flex min-h-10 items-center whitespace-nowrap px-3.5 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm"
                       : "btn btn-gold whitespace-nowrap !px-3 !py-1.5 text-xs sm:!px-4 sm:!py-2 sm:text-sm"
                   }
                 >
@@ -165,7 +166,7 @@ export function PublicHeaderClient({ user = null, variant = "classic" }: { user?
               aria-label={x.menu}
               aria-expanded={open}
               onClick={() => setOpen((v) => !v)}
-              className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-white/5 text-cream lg:hidden"
+              className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-white/5 text-cream lg:hidden"
             >
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
                 {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
@@ -184,13 +185,13 @@ export function PublicHeaderClient({ user = null, variant = "classic" }: { user?
                     key={l.href}
                     href={l.href}
                     onClick={() => setOpen(false)}
-                    className={`rounded-xl px-3 py-2 hover:bg-white/5 hover:text-gold ${isAct ? "bg-gold/10 font-semibold text-gold" : "text-cream/85"}`}
+                    className={`rounded-xl px-3 py-3 hover:bg-white/5 hover:text-gold ${isAct ? "bg-gold/10 font-semibold text-gold" : "text-cream/85"}`}
                   >
                     {l.label}
                   </Link>
                 );
               })}
-              <Link href={user ? "/dashboard" : "/login"} onClick={() => setOpen(false)} className="rounded-xl px-3 py-2 text-gold hover:bg-white/5 sm:hidden">
+              <Link href={user ? "/dashboard" : "/login"} onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 text-gold hover:bg-white/5 sm:hidden">
                 {user ? `${user.name} · ${x.dashboard}` : x.login}
               </Link>
             </div>

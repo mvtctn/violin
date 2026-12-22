@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { Icon } from "@/components/art/Icons";
 
@@ -46,16 +47,20 @@ export function RepertoireCarousel({ items, en }: { items: SongCardItem[]; en: b
         return (
           <div key={item.id} className="card flex w-72 shrink-0 snap-start flex-col justify-between p-5 transition hover:border-gold/35">
             <div>
-              <div className="flex items-center justify-between gap-2 text-[11px]">
+              <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="chip !px-2.5 !py-0.5 text-gold">{item.difficulty}</span>
                 <span className="text-muted">{item.bpm} BPM</span>
               </div>
-              <h3 className="mt-3 font-display text-lg font-bold leading-snug text-cream">{item.title}</h3>
-              <p className="mt-1 text-xs text-muted">{item.composer}</p>
+              <h3 className="mt-3 font-display text-lg font-bold leading-snug text-cream">
+                <Link href={`/ban-nhac/${item.id}`} className="inline-flex min-h-10 items-center hover:text-gold">
+                  {item.title}
+                </Link>
+              </h3>
+              <p className="mt-1 text-sm text-muted">{item.composer}</p>
             </div>
-            <button type="button" onClick={() => togglePlay(item)} className={`mt-5 btn !py-2 text-xs ${isOn ? "btn-gold" : "btn-ghost"}`}>
+            <button type="button" onClick={() => togglePlay(item)} className={`mt-5 btn !py-2 text-sm ${isOn ? "btn-gold" : "btn-ghost"}`}>
               <Icon name={isOn ? "stop" : "play"} className="h-3.5 w-3.5" />
-              {isOn ? (en ? "Stop preview" : "Dừng nghe thử") : (en ? "Preview ~10s" : "Nghe thử ~10s")}
+              {isOn ? (en ? "Stop" : "Dừng") : (en ? "Listen" : "Nghe thử")}
             </button>
           </div>
         );

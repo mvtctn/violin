@@ -217,39 +217,6 @@ export function InteractiveSheet({ songs, publicMode = false }: { songs: Song[];
 
   return (
     <div className="touch-area space-y-6">
-      {/* Quick Guide */}
-      <div className="rounded-2xl border border-gold/25 bg-gold/5 p-4 text-xs leading-relaxed">
-        <div className="mb-1.5 font-semibold text-gold">
-          {en ? "How to use Interactive Sheet Music" : "Hướng dẫn sử dụng Bản nhạc Tương tác"}
-        </div>
-        <ul className="grid gap-1.5 text-muted sm:grid-cols-2">
-          <li>
-            • <b className="text-cream">{en ? "Bar Range & Loop" : "Chọn đoạn & Lặp"}:</b>{" "}
-            {en
-              ? "Plays the full piece by default, or set bars (e.g. 1–4) + Loop to drill tricky passages."
-              : "Mặc định phát cả bài, hoặc chọn ô nhịp (vd 1–4) + bật Lặp lại để tập đoạn khó."}
-          </li>
-          <li>
-            • <b className="text-cream">{en ? "Bow & Fingerings" : "Ký hiệu Vĩ & Ngón"}:</b>{" "}
-            {en
-              ? "⊓ = down-bow, V = up-bow, f0–f4 = left-hand finger (0 = open string), #1 = bar number."
-              : "⊓ = kéo xuống, V = đẩy lên, f0–f4 = ngón bấm (0 = dây buông), #1 = số ô nhịp."}
-          </li>
-          <li>
-            • <b className="text-cream">{en ? "Tempo & Transpose" : "Tốc độ & Dịch giọng"}:</b>{" "}
-            {en
-              ? "Slow down to 50% while learning, or shift pitch ±12 semitones and export MusicXML."
-              : "Giảm tốc độ còn 50% để tập chậm, dịch giọng ±12 bán cung và xuất file MusicXML."}
-          </li>
-          <li>
-            • <b className="text-cream">{en ? "Mic Score Following" : "Theo dõi Mic"}:</b>{" "}
-            {en
-              ? "Turn on Follow Mic and play your violin — notes light up green when in tune or red if off."
-              : "Bật Theo dõi mic rồi kéo đàn thật — nốt đúng cao độ sáng xanh, lệch báo đỏ."}
-          </li>
-        </ul>
-      </div>
-
       <div className="card space-y-4 p-5">
         <div className="flex flex-wrap items-center gap-3">
           <select
@@ -295,7 +262,17 @@ export function InteractiveSheet({ songs, publicMode = false }: { songs: Song[];
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 text-xs">
+        {/* Musical Staff + Violin Fingerboard */}
+        <div ref={staffWrapRef} className="thin-scroll overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.02] p-3">
+          <Staff
+            events={staffEvents}
+            active={activeStaffEvIdx}
+            beatsPerBar={transposedSong.beatsPerBar}
+            className="h-28 w-auto max-w-none sm:h-32 lg:h-36"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 text-sm">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-muted">{t("sh.bars")}:</span>
             <input
@@ -331,7 +308,7 @@ export function InteractiveSheet({ songs, publicMode = false }: { songs: Song[];
                 setLoopA(0);
                 setLoopB(Math.max(0, baseSong.measures.length - 1));
               }}
-              className="rounded-lg border border-white/15 px-2 py-1 text-[11px] hover:border-gold/50 hover:text-gold"
+              className="rounded-lg border border-white/15 px-2 py-1 text-xs hover:border-gold/50 hover:text-gold"
             >
               {en ? "Full song" : "Cả bài"}
             </button>
@@ -363,15 +340,35 @@ export function InteractiveSheet({ songs, publicMode = false }: { songs: Song[];
           </label>
         </div>
 
-        {/* Musical Staff + Violin Fingerboard */}
-        <div ref={staffWrapRef} className="thin-scroll overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.02] p-3">
-          <Staff
-            events={staffEvents}
-            active={activeStaffEvIdx}
-            beatsPerBar={transposedSong.beatsPerBar}
-            className="h-28 w-auto max-w-none sm:h-32 lg:h-36"
-          />
-        </div>
+        <details className="rounded-2xl border border-gold/25 bg-gold/5 px-4 py-3 text-sm leading-relaxed">
+          <summary className="cursor-pointer font-semibold text-gold">{en ? "How to use this sheet" : "Cách dùng bản nhạc này"}</summary>
+          <ul className="mt-2 grid gap-2 text-muted sm:grid-cols-2">
+            <li>
+              • <b className="text-cream">{en ? "Bar Range & Loop" : "Chọn đoạn & Lặp"}:</b>{" "}
+              {en
+                ? "Plays the full piece by default, or set bars (e.g. 1–4) + Loop to drill tricky passages."
+                : "Mặc định phát cả bài, hoặc chọn ô nhịp (vd 1–4) + bật Lặp lại để tập đoạn khó."}
+            </li>
+            <li>
+              • <b className="text-cream">{en ? "Bow & Fingerings" : "Ký hiệu Vĩ & Ngón"}:</b>{" "}
+              {en
+                ? "⊓ = down-bow, V = up-bow, f0–f4 = left-hand finger (0 = open string), #1 = bar number."
+                : "⊓ = kéo xuống, V = đẩy lên, f0–f4 = ngón bấm (0 = dây buông), #1 = số ô nhịp."}
+            </li>
+            <li>
+              • <b className="text-cream">{en ? "Tempo & Transpose" : "Tốc độ & Dịch giọng"}:</b>{" "}
+              {en
+                ? "Slow down to 50% while learning, or shift pitch ±12 semitones and export MusicXML."
+                : "Giảm tốc độ còn 50% để tập chậm, dịch giọng ±12 bán cung và xuất file MusicXML."}
+            </li>
+            <li>
+              • <b className="text-cream">{en ? "Mic Score Following" : "Theo dõi Mic"}:</b>{" "}
+              {en
+                ? "Turn on Follow Mic and play your violin — notes light up green when in tune or red if off."
+                : "Bật Theo dõi mic rồi kéo đàn thật — nốt đúng cao độ sáng xanh, lệch báo đỏ."}
+            </li>
+          </ul>
+        </details>
 
         <div className="grid items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.02] p-4 lg:grid-cols-[1fr_auto]">
           <Fingerboard
@@ -439,7 +436,7 @@ export function InteractiveSheet({ songs, publicMode = false }: { songs: Song[];
               const f = e.target.files?.[0];
               if (f) void handleUpload(f);
             }}
-            className="text-xs text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-gold file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-ink"
+            className="max-w-full text-xs text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-gold file:px-3 file:py-2.5 md:file:py-1.5 file:text-xs file:font-semibold file:text-ink"
           />
           {uploadMsg && <p className="text-xs text-teal">{uploadMsg}</p>}
           {uploads.length > 0 && (

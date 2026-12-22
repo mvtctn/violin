@@ -335,7 +335,7 @@ export function PracticeMetronome({
               value={beats}
               aria-label="Custom beats"
               onChange={(e) => setBeats(Math.max(1, Math.min(12, Number(e.target.value) || 4)))}
-              className="w-14 rounded-full border border-white/15 bg-[#171020] px-2 py-1 text-center text-xs text-[#F6EDDF]"
+              className="min-h-10 w-16 rounded-full border border-white/15 bg-[#171020] px-2 py-1 text-center md:min-h-0 text-xs text-[#F6EDDF]"
             />
           </div>
         </div>

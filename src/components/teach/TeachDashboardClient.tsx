@@ -188,7 +188,7 @@ export function TeachDashboardClient({
                   key={c}
                   type="button"
                   onClick={() => setColor(c)}
-                  className={`h-7 w-7 rounded-full border-2 ${color === c ? "border-gold" : "border-white/20"}`}
+                  className={`h-10 w-10 rounded-full border-2 md:h-7 md:w-7 ${color === c ? "border-gold" : "border-white/20"}`}
                   style={{ backgroundColor: c }}
                   aria-label={c}
                 />

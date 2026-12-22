@@ -349,9 +349,9 @@ export function ViolinHero({ songs }: { songs: Song[] }) {
     <div className="space-y-5">
       {/* Controls Bar */}
       <div className="card flex flex-wrap items-center justify-between gap-4 p-4">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto">
           <label className="text-sm font-semibold text-muted">{t("hr.pickSong")}:</label>
-          <select value={songId} disabled={playing} onChange={(e) => setSongId(e.target.value)} className="input !w-auto max-w-xs">
+          <select value={songId} disabled={playing} onChange={(e) => setSongId(e.target.value)} className="input min-w-0 sm:!w-auto sm:max-w-xs">
             {songs.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.title} ({t(`tier.${s.difficulty}`)})

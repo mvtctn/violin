@@ -10,20 +10,20 @@ import { ThemedViolitLockup, ThemedViolitMark } from "@/components/art/ThemedLog
 import { HeaderTimerPill } from "@/components/practice/HeaderTimerPill";
 
 type NavItem = { href: string; key: string; icon: string };
+/** Năm mục dùng hằng ngày, luôn hiện. */
+const MAIN: NavItem[] = [
+  { href: "/dashboard", key: "nav.dashboard", icon: "home" },
+  { href: "/learn", key: "nav.learn", icon: "map" },
+  { href: "/practice", key: "nav.practice", icon: "mic" },
+  { href: "/ensemble", key: "nav.ensemble", icon: "piano" },
+  { href: "/classes", key: "nav.classes", icon: "users" },
+];
+/** Các mục còn lại, gom nhóm và mở khi cần. */
 const GROUPS: { labelKey: string; items: NavItem[] }[] = [
   {
-    labelKey: "nav.g.learn",
+    labelKey: "nav.g.tools",
     items: [
-      { href: "/dashboard", key: "nav.dashboard", icon: "home" },
-      { href: "/learn", key: "nav.learn", icon: "map" },
-      { href: "/practice", key: "nav.practice", icon: "mic" },
-      { href: "/ensemble", key: "nav.ensemble", icon: "piano" },
       { href: "/tuner", key: "nav.tuner", icon: "tuner" },
-    ],
-  },
-  {
-    labelKey: "nav.g.practice",
-    items: [
       { href: "/sheet", key: "nav.sheet", icon: "sheet" },
       { href: "/practice/techniques", key: "nav.techniques", icon: "bow" },
       { href: "/intonation", key: "nav.intonation", icon: "wave" },
@@ -35,7 +35,6 @@ const GROUPS: { labelKey: string; items: NavItem[] }[] = [
   {
     labelKey: "nav.g.community",
     items: [
-      { href: "/classes", key: "nav.classes", icon: "users" },
       { href: "/remote-ensemble", key: "nav.remote", icon: "piano" },
       { href: "/challenges", key: "nav.challenges", icon: "trophy" },
       { href: "/leaderboard", key: "nav.leaderboard", icon: "crown" },
@@ -48,7 +47,7 @@ const EXTRA_USER_ITEMS: NavItem[] = [
   { href: "/awards", key: "nav.awards", icon: "award" },
 ];
 
-const ALL_ITEMS: NavItem[] = [...GROUPS.flatMap((g) => g.items), ...EXTRA_USER_ITEMS];
+const MORE_GROUPS = [...GROUPS, { labelKey: "nav.g.me", items: EXTRA_USER_ITEMS }];
 
 export function Nav({
   name,
@@ -102,17 +101,34 @@ export function Nav({
     };
   }, []);
 
-  const active = (h: string) => path === h || path.startsWith(h + "/") || (h === "/learn" && path.startsWith("/test"));
-  const primaryMobile = ["/dashboard", "/learn", "/practice", "/ensemble", "/classes"].map((h) => ALL_ITEMS.find((it) => it.href === h)!).filter((it) => !hiddenLinks.includes(it.href));
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+
+  const active = (h: string) =>
+    path === h || (path.startsWith(h + "/") && !(h === "/practice" && path.startsWith("/practice/techniques"))) || (h === "/learn" && path.startsWith("/test"));
+  const visible = (items: NavItem[]) => items.filter((it) => !hiddenLinks.includes(it.href));
+  const primary = visible(MAIN);
   const teachHref = canTeach ? "/teach" : "/teach/apply";
   const showTeach = !hiddenLinks.includes(teachHref) || (!canTeach && teacherStatus !== "none");
-  const extraMobile = ALL_ITEMS.filter((it) => !hiddenLinks.includes(it.href) && !primaryMobile.some((p) => p.href === it.href));
 
   async function handleSignOut() {
     setUserMenuOpen(false);
     await signOutEverywhere();
     router.replace("/login?logged_out=1");
   }
+
+  const sideLink = (it: NavItem) => (
+    <Link
+      key={it.href}
+      href={it.href}
+      aria-current={active(it.href) ? "page" : undefined}
+      className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium transition ${
+        active(it.href) ? "bg-gold/15 text-gold ring-1 ring-gold/30 ring-inset" : "text-cream/80 hover:bg-white/5 hover:text-cream"
+      }`}
+    >
+      <Icon name={it.icon} className="h-4 w-4 shrink-0" />
+      <span className="truncate">{t(it.key)}</span>
+    </Link>
+  );
 
   const UserDropdown = () => (
     <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-2xl border border-white/15 bg-[#171020] p-2 shadow-2xl backdrop-blur-xl">
@@ -140,7 +156,7 @@ export function Nav({
         <Link
           href="/profile"
           onClick={() => setUserMenuOpen(false)}
-          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-cream/85 transition hover:bg-white/5 hover:text-gold"
+          className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-cream/85 transition hover:bg-white/5 hover:text-gold"
         >
           <Icon name="users" className="h-4 w-4 text-gold" />
           <span>{t("nav.profile")}</span>
@@ -148,7 +164,7 @@ export function Nav({
         <Link
           href="/schedule"
           onClick={() => setUserMenuOpen(false)}
-          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-cream/85 transition hover:bg-white/5 hover:text-gold"
+          className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-cream/85 transition hover:bg-white/5 hover:text-gold"
         >
           <Icon name="calendar" className="h-4 w-4 text-teal" />
           <span>{t("nav.schedule")}</span>
@@ -156,7 +172,7 @@ export function Nav({
         <Link
           href="/awards"
           onClick={() => setUserMenuOpen(false)}
-          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-cream/85 transition hover:bg-white/5 hover:text-gold"
+          className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-cream/85 transition hover:bg-white/5 hover:text-gold"
         >
           <Icon name="award" className="h-4 w-4 text-gold" />
           <span>{t("nav.awards")}</span>
@@ -164,7 +180,7 @@ export function Nav({
         {showTeach && <Link
           href={teachHref}
           onClick={() => setUserMenuOpen(false)}
-          className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-cream/85 transition hover:bg-white/5 hover:text-gold"
+          className="flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-cream/85 transition hover:bg-white/5 hover:text-gold"
         >
           <span className="flex items-center gap-2.5">
             <Icon name="bow" className="h-4 w-4 text-gold" />
@@ -203,7 +219,7 @@ export function Nav({
           <ThemedViolitLockup variant="header" className="h-9 w-auto" />
         </Link>
 
-        <nav className="flex flex-1 flex-col gap-3">
+        <nav className="thin-scroll flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
           {canTeach && showTeach && (
             <Link
               href="/teach"
@@ -223,25 +239,25 @@ export function Nav({
             </Link>
           )}
 
-          {GROUPS.map((g) => (
-            <div key={g.labelKey} className="space-y-0.5">
-              <div className="px-2.5 pb-0.5 text-[10px] font-semibold tracking-widest text-muted/80 uppercase">
-                {t(g.labelKey)}
-              </div>
-              {g.items.filter((it) => !hiddenLinks.includes(it.href)).map((it) => (
-                <Link
-                  key={it.href}
-                  href={it.href}
-                  className={`flex items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-[13px] font-medium transition ${
-                    active(it.href) ? "bg-gold/15 text-gold ring-1 ring-gold/30" : "text-cream/80 hover:bg-white/5 hover:text-cream"
-                  }`}
+          <div className="space-y-1">{primary.map(sideLink)}</div>
+          {GROUPS.map((g) => {
+            const items = visible(g.items);
+            const open = openGroups[g.labelKey] ?? items.some((it) => active(it.href));
+            return (
+              <div key={g.labelKey} className="space-y-0.5">
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => setOpenGroups((o) => ({ ...o, [g.labelKey]: !open }))}
+                  className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-sm font-semibold text-muted transition hover:bg-white/5 hover:text-cream"
                 >
-                  <Icon name={it.icon} className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{t(it.key)}</span>
-                </Link>
-              ))}
-            </div>
-          ))}
+                  {t(g.labelKey)}
+                  <span aria-hidden className={`text-xs transition-transform ${open ? "rotate-180" : ""}`}>▾</span>
+                </button>
+                {open && items.map(sideLink)}
+              </div>
+            );
+          })}
         </nav>
 
         {!canTeach && showTeach && (
@@ -313,7 +329,7 @@ export function Nav({
 
       {/* Mobile & Tablet Top Header */}
       <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-white/10 bg-ink/85 px-2.5 py-2.5 backdrop-blur-xl sm:px-3.5 xl:hidden">
-        <Link href="/dashboard" className="flex shrink-0 items-center">
+        <Link href="/dashboard" aria-label="Violit" className="flex min-h-10 min-w-10 shrink-0 items-center">
           <ThemedViolitMark className="h-7 w-7 sm:h-8 sm:w-8" />
         </Link>
         <div className="flex min-w-0 items-center gap-1 text-xs sm:gap-1.5" ref={mobileMenuRef}>
@@ -326,7 +342,7 @@ export function Nav({
               onClick={() => setUserMenuOpen((v) => !v)}
               aria-expanded={userMenuOpen}
               aria-label={t("nav.profile")}
-              className="inline-flex items-center gap-1.5 rounded-full border border-gold/35 bg-gold/10 py-1 pr-2.5 pl-1 font-semibold text-cream"
+              className="inline-flex items-center min-h-10 gap-1.5 rounded-full border border-gold/35 bg-gold/10 py-1 pr-2.5 pl-1 font-semibold text-cream"
             >
               <span className="grid h-6 w-6 shrink-0 place-items-center overflow-hidden rounded-full bg-gold text-[11px] font-bold text-ink">
                 {avatarData ? (
@@ -346,22 +362,27 @@ export function Nav({
       {/* Mobile & Tablet "More" Sheet */}
       {moreOpen && (
         <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs xl:hidden" onClick={() => setMoreOpen(false)}>
-          <div className="fixed inset-x-0 bottom-16 mx-auto max-h-[70vh] max-w-lg overflow-y-auto rounded-t-3xl border border-white/10 bg-[#17111d] p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {extraMobile.map((it) => (
-                <Link
-                  key={it.href}
-                  href={it.href}
-                  onClick={() => setMoreOpen(false)}
-                  className={`flex items-center gap-2 rounded-2xl border p-3 text-xs font-medium transition ${
-                    active(it.href) ? "border-gold/40 bg-gold/15 text-gold" : "border-white/10 bg-white/[0.03] text-cream/85 hover:bg-white/10"
-                  }`}
-                >
-                  <Icon name={it.icon} className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{t(it.key)}</span>
-                </Link>
-              ))}
-            </div>
+          <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] mx-auto max-h-[70vh] max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border border-white/10 bg-[#17111d] p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            {MORE_GROUPS.map((g) => (
+              <div key={g.labelKey} className="mb-4 last:mb-0">
+                <div className="mb-2 px-1 text-sm font-semibold text-muted">{t(g.labelKey)}</div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {visible(g.items).map((it) => (
+                    <Link
+                      key={it.href}
+                      href={it.href}
+                      onClick={() => setMoreOpen(false)}
+                      className={`flex items-center gap-2 rounded-2xl border p-3 text-sm font-medium transition ${
+                        active(it.href) ? "border-gold/40 bg-gold/15 text-gold" : "border-white/10 bg-white/[0.03] text-cream/85 hover:bg-white/10"
+                      }`}
+                    >
+                      <Icon name={it.icon} className="h-4 w-4 shrink-0" />
+                      <span className="min-w-0 leading-snug">{t(it.key)}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
@@ -369,13 +390,14 @@ export function Nav({
       {/* Mobile Bottom Nav */}
       <nav
         className="pb-safe fixed inset-x-0 bottom-0 z-40 grid border-t border-white/10 bg-ink/90 backdrop-blur-xl xl:hidden"
-        style={{ gridTemplateColumns: `repeat(${primaryMobile.length + 1}, minmax(0, 1fr))` }}
+        style={{ gridTemplateColumns: `repeat(${primary.length + 1}, minmax(0, 1fr))` }}
       >
-        {primaryMobile.map((it) => (
+        {primary.map((it) => (
           <Link
             key={it.href}
             href={it.href}
-            className={`flex flex-col items-center gap-0.5 py-2 text-[10px] transition ${active(it.href) ? "text-gold" : "text-muted"}`}
+            aria-current={active(it.href) ? "page" : undefined}
+            className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] transition ${active(it.href) ? "text-gold" : "text-muted"}`}
           >
             <Icon name={it.icon} className="h-5 w-5" />
             <span className="max-w-full truncate px-0.5">{t(it.href === "/learn" ? "nav.learnShort" : it.key)}</span>
@@ -384,7 +406,8 @@ export function Nav({
         <button
           type="button"
           onClick={() => setMoreOpen((v) => !v)}
-          className={`flex flex-col items-center gap-0.5 py-2 text-[10px] transition ${moreOpen ? "text-gold" : "text-muted"}`}
+          aria-expanded={moreOpen}
+          className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] transition ${moreOpen ? "text-gold" : "text-muted"}`}
         >
           <Icon name="more" className="h-5 w-5" />
           <span>{en ? "More" : "Thêm"}</span>

@@ -686,7 +686,7 @@ export function EnsemblePlayer({
                       /* ignore */
                     }
                   }}
-                  className="text-[#EED9A4] underline"
+                  className="px-2 text-[#EED9A4] underline"
                 >
                   {t("e.close")}
                 </button>

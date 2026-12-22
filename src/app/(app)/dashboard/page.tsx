@@ -7,6 +7,7 @@ import { badgesFor, levelsFor, rankForLang } from "@/content/localize";
 import { getT } from "@/i18n/server";
 import { ViolinSvg } from "@/components/ViolinArt";
 import { QuickFeedbackButton } from "@/components/QuickFeedbackButton";
+import { DailyPlanCard } from "@/components/DailyPlanCard";
 import { DashboardHub } from "@/components/DashboardHub";
 import { Icon } from "@/components/art/Icons";
 
@@ -58,7 +59,7 @@ export default async function Dashboard() {
       href: "/tuner",
       ok: p.total_minutes > 0,
       title: lang === "en" ? "1. Tune 4 strings (G-D-A-E)" : "1. Lên dây chuẩn G-D-A-E",
-      desc: lang === "en" ? "Open the YIN tuner and check A4 = 440 Hz." : "Mở Tuner YIN kiểm tra 4 dây trước khi kéo.",
+      desc: lang === "en" ? "Check all four strings before you play." : "Kiểm tra cả bốn dây trước khi kéo.",
     },
     {
       href: nx?.kind === "lesson" ? `/learn/${nx.lesson.id}` : "/learn",
@@ -73,6 +74,9 @@ export default async function Dashboard() {
       desc: lang === "en" ? "Get email reminders 10 min before." : "Nhận email nhắc trước 10 phút tự động.",
     },
   ];
+
+  const nextHref = nx?.kind === "lesson" ? `/learn/${nx.lesson.id}` : nx?.kind === "test" ? `/test/${nx.level.id}` : undefined;
+  const showOnboarding = onboardingSteps.some((s) => !s.ok);
 
   return (
     <div className="min-w-0 space-y-5">
@@ -99,7 +103,7 @@ export default async function Dashboard() {
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-2.5">
             {nx ? (
-              <Link href={nx.kind === "lesson" ? `/learn/${nx.lesson.id}` : `/test/${nx.level.id}`} className="btn btn-gold !py-2.5 text-sm">
+              <Link href={nextHref ?? "/learn"} className="btn btn-gold !py-2.5 text-sm">
                 {nx.kind === "lesson" ? t("d.continue", { t: nxTitle }) : t("d.takeTest", { t: nxTitle })}
               </Link>
             ) : (
@@ -109,6 +113,40 @@ export default async function Dashboard() {
           </div>
         </div>
       </section>
+
+      {showOnboarding && (
+        <section className="card p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display text-xl font-bold">{lang === "en" ? "Your first 3 steps" : "3 bước khởi đầu"}</h2>
+            <span className="text-sm text-muted tabular-nums">{onboardingSteps.filter((s) => s.ok).length}/3</span>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            {onboardingSteps.map((s) => (
+              <Link
+                key={s.title}
+                href={s.href}
+                className={`flex items-start gap-3 rounded-2xl border p-4 transition ${s.ok ? "border-teal/40 bg-teal/10" : "border-white/10 bg-white/[0.03] hover:border-gold/40"}`}
+              >
+                <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold ${s.ok ? "bg-teal text-ink" : "bg-gold/20 text-gold"}`}>{s.ok ? "✓" : "→"}</span>
+                <span className="min-w-0">
+                  <span className="block font-semibold">{s.title}</span>
+                  <span className="mt-0.5 block text-sm text-muted">{s.desc}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <DailyPlanCard
+        nextLessonHref={nextHref}
+        nextLessonTitle={nxTitle}
+        todayMin={todayMin}
+        dailyGoalMin={p.daily_goal_min}
+        goalPct={goalPct}
+        sched={sched}
+        weekdayLabel={wd[dow] ?? ""}
+      />
 
       {/* Compact 4 KPI Row */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -131,23 +169,14 @@ export default async function Dashboard() {
         ))}
       </section>
 
-      {/* Interactive Click-to-Open Feature Cards */}
       <DashboardHub
         userName={name}
         streak={p.streak}
         totalMinutes={p.total_minutes}
-        todayMin={todayMin}
         dailyGoalMin={p.daily_goal_min}
-        goalPct={goalPct}
         doneLessons={done}
         totalLessons={ALL_LESSONS.length}
         pct={pct}
-        nextLessonHref={nx?.kind === "lesson" ? `/learn/${nx.lesson.id}` : nx?.kind === "test" ? `/test/${nx.level.id}` : undefined}
-        nextLessonTitle={nxTitle}
-        showOnboarding={done < 1 || p.total_minutes === 0 || !hasAnySchedule}
-        onboardingSteps={onboardingSteps}
-        sched={sched}
-        weekdayLabel={wd[dow] ?? ""}
         hist={hist}
         today={today}
         levels={levels.map((l) => ({

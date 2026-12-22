@@ -34,17 +34,17 @@ export function OpenStringsDemo({ en }: { en: boolean }) {
           </h2>
           <p className="mt-1.5 max-w-xl text-sm text-muted">
             {en
-              ? "Click any string below to hear its exact concert pitch (A4 = 440 Hz). Audio loads only when you tap."
-              : "Bấm vào từng dây bên dưới để nghe đúng cao độ chuẩn (La A4 = 440 Hz). Âm thanh chỉ tải khi bạn bấm."}
+              ? "Tap a string to hear how it should sound."
+              : "Bấm vào từng dây để nghe tiếng chuẩn của dây đó."}
           </p>
         </div>
-        <Link href="/len-day-violin" className="btn btn-ghost !py-2 text-xs">
+        <Link href="/len-day-violin" className="btn btn-ghost !py-2 text-sm">
           <Icon name="tuner" className="h-4 w-4 text-teal" />
-          {en ? "Open full YIN tuner" : "Mở Tuner YIN đầy đủ"}
+          {en ? "Tune your violin" : "Lên dây đàn"}
         </Link>
       </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mt-6 grid grid-cols-4 gap-2 sm:gap-3">
         {STRINGS_INFO.map((s) => {
           const isOn = active === s.note;
           return (
@@ -52,14 +52,14 @@ export function OpenStringsDemo({ en }: { en: boolean }) {
               key={s.note}
               type="button"
               onClick={() => pluck(s.note)}
-              className={`string-vib group relative flex flex-col items-center overflow-hidden rounded-2xl border p-5 text-center transition ${
+              className={`string-vib group relative flex flex-col items-center overflow-hidden rounded-2xl border px-1 py-4 text-center sm:p-5 transition ${
                 isOn ? "border-gold bg-gold/15 shadow-lg shadow-gold/15" : "border-white/10 bg-[#140e19] hover:border-gold/40"
               }`}
             >
               <div className="mb-4 h-20 rounded-full transition-transform duration-150 group-hover:scale-x-125" style={{ width: s.w, background: s.color, boxShadow: isOn ? `0 0 18px ${s.color}` : undefined }} />
               <div className="font-display text-2xl font-bold text-cream">{s.note}</div>
-              <div className="text-xs text-muted">{en ? s.labelEn : s.labelVi}</div>
-              <div className="mt-1 font-mono text-[11px] text-gold">{s.hz}</div>
+              <div className="text-xs text-muted sm:text-sm">{en ? s.labelEn : s.labelVi}</div>
+              <div className="mt-1 hidden font-mono text-xs text-gold sm:block">{s.hz}</div>
             </button>
           );
         })}

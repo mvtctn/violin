@@ -676,7 +676,7 @@ export function TeachClassClient({ classId }: { classId: string }) {
             <div className="flex flex-wrap items-center gap-3">
               <input type="number" min={1} max={200} value={setMax} onChange={(e) => setSetMax(Number(e.target.value))} className="input w-28 bg-night text-sm" />
               {COVER_COLORS.map((c) => (
-                <button key={c} type="button" onClick={() => setSetColor(c)} className={`h-7 w-7 rounded-full border-2 ${setColor === c ? "border-gold" : "border-white/20"}`} style={{ backgroundColor: c }} />
+                <button key={c} type="button" onClick={() => setSetColor(c)} className={`h-10 w-10 rounded-full border-2 md:h-7 md:w-7 ${setColor === c ? "border-gold" : "border-white/20"}`} style={{ backgroundColor: c }} />
               ))}
               <button type="button" onClick={() => void act({ action: "settings", name: setName, description: setDesc || null, joinMode: setMode, maxStudents: setMax, coverColor: setColor }, t("pr.saved"))} className="rounded-full bg-gold px-5 py-2 text-xs font-bold text-night">
                 {t("pr.save")}
