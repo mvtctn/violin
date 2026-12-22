@@ -358,7 +358,12 @@ export function InteractiveSheet({ songs, publicMode = false }: { songs: Song[];
 
         {/* Musical Staff + Violin Fingerboard */}
         <div ref={staffWrapRef} className="thin-scroll overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.02] p-3">
-          <Staff events={staffEvents} active={activeStaffEvIdx} beatsPerBar={transposedSong.beatsPerBar} />
+          <Staff
+            events={staffEvents}
+            active={activeStaffEvIdx}
+            beatsPerBar={transposedSong.beatsPerBar}
+            className="h-44 w-auto max-w-none sm:h-52 lg:h-60"
+          />
         </div>
 
         <div className="grid items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.02] p-4 lg:grid-cols-[1fr_auto]">
