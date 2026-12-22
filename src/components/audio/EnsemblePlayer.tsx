@@ -627,7 +627,7 @@ export function EnsemblePlayer({
               {/* Ô nốt hiện tại: dải ngang gọn trên mobile, cột phải chữ to trên desktop/tablet */}
               <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#2A1B37] px-3.5 py-2 md:h-full md:max-h-[260px] md:flex-col md:justify-center md:py-4 md:text-center">
                 <div className="flex items-center gap-3 md:flex-col md:gap-1.5">
-                  <span className="font-display text-3xl leading-none font-bold text-[#CFA55B] tabular-nums md:text-5xl">
+                  <span className="font-display text-xl leading-tight font-bold text-[#CFA55B] tabular-nums md:text-2xl">
                     {displayNote ? noteName(displayNote, lang) : "–"}
                   </span>
                   {dispStr && dispFing && (
@@ -636,7 +636,7 @@ export function EnsemblePlayer({
                         <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: dispStr.color }} />
                         {stringLabel(dispFing.string, lang)}
                       </span>
-                      <span className="font-display text-xl font-bold text-[#EED9A4] tabular-nums md:text-[28px] md:leading-none">
+                      <span className="font-display text-sm font-bold text-[#EED9A4] tabular-nums md:text-base">
                         {dispFing.finger === 0 ? t("m.open") : t("m.finger", { n: dispFing.finger })}
                       </span>
                       <span className="rounded-full bg-[#171020] px-2 py-0.5 text-[10px] font-bold text-[#CFA55B]">
