@@ -362,7 +362,7 @@ export function InteractiveSheet({ songs, publicMode = false }: { songs: Song[];
             events={staffEvents}
             active={activeStaffEvIdx}
             beatsPerBar={transposedSong.beatsPerBar}
-            className="h-44 w-auto max-w-none sm:h-52 lg:h-60"
+            className="h-28 w-auto max-w-none sm:h-32 lg:h-36"
           />
         </div>
 
