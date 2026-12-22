@@ -237,6 +237,9 @@ export function Fingerboard({
   highlightString?: boolean;
   className?: string;
 }) {
+  const { theme } = useTheme();
+  const isLight = theme === "light";
+  const lightStringColors = ["#8C621B", "#A63A69", "#1D7A69", "#1F1727"];
   const f = note ? fingeringFor(note) : null;
   const nf = nextNote ? fingeringFor(nextNote) : null;
   const t = useT();
@@ -277,7 +280,7 @@ export function Fingerboard({
       {/* Mặt cần đàn gỗ mun phẳng theo thương hiệu (không gradient) */}
       <path d="M98,28 L890,14 L890,246 L98,232 Z" fill="#1E1824" stroke="#2A1B37" strokeWidth="3" />
       {/* Khúc chặn dây (nut) màu kem */}
-      <rect x="88" y="25" width="12" height="210" rx="3" fill="#F6EDDF" />
+      <rect x="88" y="25" width="12" height="210" rx="3" fill="#F6EDDF" stroke={isLight ? "#B8A690" : "none"} strokeWidth={isLight ? 1.5 : 0} />
 
       {/* Nhãn thế bấm 3 nếu cần */}
       {isPos3 && (
@@ -305,7 +308,7 @@ export function Fingerboard({
               strokeWidth={tp.faint ? 2 : 3}
               strokeDasharray={tp.faint ? "6 4" : undefined}
             />
-            <text x={tx} y="254" fontSize="14" fontWeight="700" fill="#EED9A4" fillOpacity={tp.faint ? 0.65 : 0.9} textAnchor="middle">
+            <text x={tx} y="254" fontSize="14" fontWeight="700" fill={isLight ? "#7B5614" : "#EED9A4"} fillOpacity={tp.faint ? 0.75 : 0.95} textAnchor="middle">
               {tp.label}
             </text>
           </g>
@@ -328,7 +331,7 @@ export function Fingerboard({
               strokeWidth={isActive ? baseW + 1.8 : baseW}
               strokeLinecap="round"
             />
-            <text x="34" y={rowY(i) + 6} fontSize="18" fill={s.color} fontWeight="800" textAnchor="middle">
+            <text x="34" y={rowY(i) + 6} fontSize="18" fill={isLight ? lightStringColors[i] : s.color} fontWeight="800" textAnchor="middle">
               {stringLabel(i, lang)}
             </text>
           </g>
