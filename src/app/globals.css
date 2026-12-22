@@ -280,24 +280,25 @@ html[data-theme="light"] .thin-scroll::-webkit-scrollbar-thumb {
 }
 
 /* Light-mode safety overrides for dark-surface Tailwind utility classes across components */
-html[data-theme="light"] .bg-white\/5,
+html[data-theme="light"] [class*="bg-white/"],
+html[data-theme="light"] .bg-white\/\[0\.025\],
 html[data-theme="light"] .bg-white\/\[0\.03\],
-html[data-theme="light"] .bg-white\/\[0\.04\] {
-  background-color: rgba(31, 23, 39, 0.045) !important;
+html[data-theme="light"] .bg-white\/\[0\.04\],
+html[data-theme="light"] .bg-white\/\[0\.05\] {
+  background-color: rgba(31, 23, 39, 0.05) !important;
 }
 html[data-theme="light"] .bg-white\/10,
-html[data-theme="light"] .bg-white\/15 {
-  background-color: rgba(31, 23, 39, 0.1) !important;
+html[data-theme="light"] .bg-white\/15,
+html[data-theme="light"] .bg-white\/20,
+html[data-theme="light"] .bg-white\/25 {
+  background-color: rgba(31, 23, 39, 0.09) !important;
 }
 html[data-theme="light"] .hover\:bg-white\/5:hover,
 html[data-theme="light"] .hover\:bg-white\/10:hover {
-  background-color: rgba(31, 23, 39, 0.09) !important;
+  background-color: rgba(31, 23, 39, 0.1) !important;
 }
-html[data-theme="light"] .border-white\/5,
-html[data-theme="light"] .border-white\/10,
-html[data-theme="light"] .border-white\/12,
-html[data-theme="light"] .border-white\/15 {
-  border-color: rgba(31, 23, 39, 0.12) !important;
+html[data-theme="light"] [class*="border-white/"] {
+  border-color: rgba(31, 23, 39, 0.13) !important;
 }
 html[data-theme="light"] .divide-white\/5 > :not(:last-child),
 html[data-theme="light"] .divide-white\/10 > :not(:last-child) {
@@ -309,27 +310,29 @@ html[data-theme="light"] .bg-black\/40 {
   background-color: rgba(31, 23, 39, 0.05) !important;
 }
 
-/* Override hardcoded dark plum/night hex surfaces in admin, studio, and modals */
-html[data-theme="light"] .bg-\[\#171020\],
-html[data-theme="light"] .bg-\[\#17111d\],
-html[data-theme="light"] .bg-\[\#0d0a12\],
-html[data-theme="light"] .bg-\[\#0D0912\],
-html[data-theme="light"] .bg-\[\#140e19\] {
+/* Override ALL hardcoded dark plum/night hex surfaces (including /90, /95, /60 opacity modifiers) */
+html[data-theme="light"] [class*="bg-[#0D0912"],
+html[data-theme="light"] [class*="bg-[#0d0a12"],
+html[data-theme="light"] [class*="bg-[#110c16"],
+html[data-theme="light"] [class*="bg-[#140e19"],
+html[data-theme="light"] [class*="bg-[#16101c"],
+html[data-theme="light"] [class*="bg-[#171020"],
+html[data-theme="light"] [class*="bg-[#17111d"] {
   background-color: #FAF6EE !important;
   color: #1F1727 !important;
+}
+html[data-theme="light"] [class*="bg-[#2A1B37"] {
+  background-color: #FFFFFF !important;
+  color: #1F1727 !important;
+}
+html[data-theme="light"] .text-white\/15 {
+  color: rgba(31, 23, 39, 0.22) !important;
 }
 html[data-theme="light"] .text-cream,
 html[data-theme="light"] .text-cream\/90,
 html[data-theme="light"] .text-cream\/85,
 html[data-theme="light"] .text-cream\/80,
 html[data-theme="light"] .text-cream\/75 {
-  color: #1F1727 !important;
-}
-html[data-theme="light"] .bg-\[\#171020\]\/95 {
-  background-color: rgba(255, 255, 255, 0.96) !important;
-}
-html[data-theme="light"] .bg-\[\#2A1B37\] {
-  background-color: #FFFFFF !important;
   color: #1F1727 !important;
 }
 html[data-theme="light"] .text-\[\#F6EDDF\] {
