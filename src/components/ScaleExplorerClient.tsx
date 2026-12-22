@@ -82,7 +82,7 @@ const SCALES: ScaleDef[] = [
 const STRING_DEFS = [
   { id: "G", open: "G3", color: "#CFA55B" },
   { id: "D", open: "D4", color: "#5FB3A1" },
-  { id: "A", open: "A4", color: "#EED9A4" },
+  { id: "A", open: "A4", color: "#B88428" },
   { id: "E", open: "E5", color: "#C55D8A" },
 ] as const;
 
@@ -254,14 +254,15 @@ export function ScaleExplorerClient() {
       </div>
 
       {/* Interactive First-Position Fingerboard */}
-      <div className="card overflow-x-auto p-5 sm:p-6">
+      <div className="card w-full max-w-full overflow-hidden p-5 sm:p-6">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-display text-xl font-bold">
             {en ? "Violin Fingerboard (1st Position · 0–7 semitones)" : "Bản đồ thế tay số 1 trên cần đàn (4 dây G – D – A – E)"}
           </h2>
         </div>
 
-        <div className="min-w-[600px] space-y-2.5">
+        <div className="thin-scroll w-full overflow-x-auto pb-2">
+          <div className="min-w-[580px] space-y-2.5">
           {/* Finger ruler */}
           <div className="grid grid-cols-9 gap-1.5 pl-14 text-center text-[11px] text-muted">
             <div>{en ? "Open (0)" : "Buông (0)"}</div>
@@ -322,6 +323,7 @@ export function ScaleExplorerClient() {
               </div>
             );
           })}
+          </div>
         </div>
       </div>
     </div>

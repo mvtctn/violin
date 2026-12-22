@@ -42,7 +42,7 @@ export function LangToggle({ className = "", compact = false }: { className?: st
           type="button"
           onClick={() => set(l)}
           aria-pressed={lang === l}
-          className={`rounded-full ${compact ? "px-2 py-0.5" : "px-2.5 py-1"} transition ${lang === l ? "bg-amber-400 text-stone-950" : "text-stone-300 hover:text-white"}`}
+          className={`rounded-full ${compact ? "px-2 py-0.5" : "px-2.5 py-1"} transition ${lang === l ? "bg-[#CFA55B] text-[#171020]" : "text-muted hover:text-cream"}`}
         >
           {l === "vi" ? "VI" : "EN"}
         </button>

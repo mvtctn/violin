@@ -3,8 +3,9 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getT } from "@/i18n/server";
 import { LangToggle } from "@/lib/i18n-client";
+import { ThemeToggle } from "@/lib/theme-client";
 import { ViolinSvg } from "@/components/ViolinArt";
-import { ViolitLockup } from "@/components/art/ViolitLogo";
+import { ThemedViolitLockup } from "@/components/art/ThemedLogo";
 import { LoginForm } from "./login-form";
 
 export async function generateMetadata() {
@@ -31,10 +32,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <Link href="/" className="inline-flex items-center gap-2 text-muted hover:text-cream">
               {t("lg.home")}
             </Link>
-            <LangToggle compact />
+            <div className="flex items-center gap-2">
+              <ThemeToggle compact />
+              <LangToggle compact />
+            </div>
           </div>
           <div className="mb-6 flex justify-center lg:justify-start">
-            <ViolitLockup variant="stacked" className="h-36 w-auto" />
+            <ThemedViolitLockup variant="stacked" className="h-36 w-auto" />
           </div>
           <h1 className="sr-only">{t("lg.welcome")} Violit</h1>
           <p className="mb-6 text-sm text-muted">{t("lg.desc")}</p>

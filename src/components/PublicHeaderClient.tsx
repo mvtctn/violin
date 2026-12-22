@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LangToggle, useLang } from "@/lib/i18n-client";
 import { ThemeToggle } from "@/lib/theme-client";
-import { ThemedViolitLockup } from "@/components/art/ThemedLogo";
+import { ThemedViolitLockup, ThemedViolitMark } from "@/components/art/ThemedLogo";
 
 const TXT = {
   vi: {
@@ -70,8 +70,9 @@ export function PublicHeaderClient({ user = null }: { user?: { name: string } | 
         }`}
       >
         <nav className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 sm:px-8" aria-label={x.nav}>
-          <Link href="/" className="flex items-center">
-            <ThemedViolitLockup variant="header" className={scrolled ? "h-9 w-auto transition-all" : "h-10 w-auto transition-all"} />
+          <Link href="/" className="flex shrink-0 items-center">
+            <ThemedViolitMark className="h-8 w-8 sm:hidden" />
+            <ThemedViolitLockup variant="header" className={`hidden w-auto transition-all sm:inline-flex ${scrolled ? "h-9" : "h-10"}`} />
           </Link>
 
           <div className="hidden items-center gap-5 text-sm lg:flex">

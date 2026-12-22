@@ -254,12 +254,12 @@ export function PracticeMetronome({
             {Array.from({ length: beats }).map((_, i) => (
               <span
                 key={i}
-                className={`h-4 w-4 rounded-full transition-transform ${
+                className={`h-4 w-4 rounded-full border transition-transform ${
                   curBeat === i
                     ? i === 0 && accent
-                      ? "scale-125 bg-[#5FB3A1]"
-                      : "scale-110 bg-[#CFA55B]"
-                    : "bg-white/15"
+                      ? "scale-125 border-transparent bg-[#5FB3A1]"
+                      : "scale-110 border-transparent bg-[#CFA55B]"
+                    : "border-white/20 bg-white/15"
                 }`}
               />
             ))}
@@ -294,7 +294,7 @@ export function PracticeMetronome({
           }`}
         >
           <Icon name={on ? "stop" : "play"} className="h-4 w-4" />
-          {on ? t("c.stop") : t("p.start")}
+          {(on ? t("c.stop") : t("p.start")).replace(/^▶\s*/, "")}
         </button>
         <button
           type="button"
@@ -335,7 +335,7 @@ export function PracticeMetronome({
               value={beats}
               aria-label="Custom beats"
               onChange={(e) => setBeats(Math.max(1, Math.min(12, Number(e.target.value) || 4)))}
-              className="w-12 rounded-full bg-[#171020] px-2 py-1 text-center text-xs text-[#F6EDDF]"
+              className="w-14 rounded-full border border-white/15 bg-[#171020] px-2 py-1 text-center text-xs text-[#F6EDDF]"
             />
           </div>
         </div>

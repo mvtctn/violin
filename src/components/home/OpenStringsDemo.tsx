@@ -7,7 +7,7 @@ const STRINGS_INFO = [
   { note: "G3", labelVi: "Dây Sol (G3)", labelEn: "G String (G3)", hz: "196 Hz", color: "#c55d8a", w: "4px" },
   { note: "D4", labelVi: "Dây Rê (D4)", labelEn: "D String (D4)", hz: "294 Hz", color: "#e2b45b", w: "3.2px" },
   { note: "A4", labelVi: "Dây La (A4)", labelEn: "A String (A4)", hz: "440 Hz", color: "#5fb3a1", w: "2.4px" },
-  { note: "E5", labelVi: "Dây Mi (E5)", labelEn: "E String (E5)", hz: "659 Hz", color: "#f6eddf", w: "1.8px" },
+  { note: "E5", labelVi: "Dây Mi (E5)", labelEn: "E String (E5)", hz: "659 Hz", color: "#9C7432", w: "1.8px" },
 ];
 
 /** Bàn phím 4 dây buông G-D-A-E tương tác — tải âm thanh lười khi bấm. */
