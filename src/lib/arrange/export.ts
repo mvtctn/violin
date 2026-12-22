@@ -82,6 +82,21 @@ const TYPES: Record<string, [string, boolean]> = {
   "0.75": ["eighth", true], "0.5": ["eighth", false], "0.25": ["16th", false],
 };
 
+const DIV = 12; // đơn vị mỗi phách, chia hết cho cả móc kép lẫn liên ba
+type Written = { beats: number; len: number; xml: string };
+/** Tách trường độ thành các hình nốt; 1/3 và 2/3 phách viết thành liên ba. */
+function written(d: number): Written[] {
+  const third = Math.abs(d - 1 / 3) < 0.02 ? 1 : Math.abs(d - 2 / 3) < 0.02 ? 2 : 0;
+  if (third) {
+    const mod = "<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>";
+    return [{ beats: d, len: (third * DIV) / 3, xml: `<type>${third === 1 ? "eighth" : "quarter"}</type>${mod}` }];
+  }
+  return splitBeats(d).map((x) => {
+    const [type, dot] = TYPES[String(x)];
+    return { beats: x, len: x * DIV, xml: `<type>${type}</type>${dot ? "<dot/>" : ""}` };
+  });
+}
+
 type Group = { s: number; d: number; ms: number[] };
 /** Gom nốt cùng lúc thành hợp âm, cắt chồng lấn để viết được trên một khuông. */
 function groups(notes: PartNote[]): Group[] {
@@ -114,10 +129,7 @@ function voiceXml(gs: Group[], bar: number, B: number, key: MusicKey, voice: num
   let out = "";
   let cur = a;
   const rest = (d: number) => {
-    for (const x of splitBeats(d)) {
-      const [type, dot] = TYPES[String(x)];
-      out += `<note><rest/><duration>${x * 4}</duration>${tail}<type>${type}</type>${dot ? "<dot/>" : ""}${st}</note>`;
-    }
+    for (const w of written(d)) out += `<note><rest/><duration>${w.len}</duration>${tail}${w.xml}${st}</note>`;
   };
   for (const g of gs) {
     const s = Math.max(a, g.s);
@@ -125,16 +137,15 @@ function voiceXml(gs: Group[], bar: number, B: number, key: MusicKey, voice: num
     if (e - s < 1e-6) continue;
     if (s > cur) rest(s - cur);
     let p = s;
-    for (const x of splitBeats(e - s)) {
-      const [type, dot] = TYPES[String(x)];
+    for (const w of written(e - s)) {
       const stop = p > g.s + 1e-6;
-      const start = p + x < g.s + g.d - 1e-6;
+      const start = p + w.beats < g.s + g.d - 1e-6;
       const tie = `${stop ? '<tie type="stop"/>' : ""}${start ? '<tie type="start"/>' : ""}`;
       const tied = stop || start ? `<notations>${stop ? '<tied type="stop"/>' : ""}${start ? '<tied type="start"/>' : ""}</notations>` : "";
       g.ms.forEach((m, i) => {
-        out += `<note>${i ? "<chord/>" : ""}${pitchXml(m, key)}<duration>${x * 4}</duration>${tie}${tail}<type>${type}</type>${dot ? "<dot/>" : ""}${st}${tied}</note>`;
+        out += `<note>${i ? "<chord/>" : ""}${pitchXml(m, key)}<duration>${w.len}</duration>${tie}${tail}${w.xml}${st}${tied}</note>`;
       });
-      p += x;
+      p += w.beats;
     }
     cur = e;
   }
@@ -150,7 +161,7 @@ function harmonyXml(chords: string, B: number) {
       const g = /^([A-G])([#b]?)(.*)$/.exec(c);
       if (!g) return "";
       const alter = g[2] === "#" ? 1 : g[2] === "b" ? -1 : 0;
-      const off = (i * B * 4) / list.length;
+      const off = (i * B * DIV) / list.length;
       return `<harmony><root><root-step>${g[1]}</root-step>${alter ? `<root-alter>${alter}</root-alter>` : ""}</root><kind text="${g[3]}">${KIND[g[3]] ?? "major"}</kind>${off ? `<offset>${off}</offset>` : ""}</harmony>`;
     })
     .join("");
@@ -160,7 +171,7 @@ export function arrangementToMusicXML(song: Song, key: MusicKey): string {
   const B = song.beatsPerBar;
   const parts = song.parts ?? { viola: [], piano: [], cello: [] };
   const attrs = (clef: string) =>
-    `<attributes><divisions>4</divisions><key><fifths>${keyFifths(key)}</fifths><mode>${key.mode}</mode></key><time><beats>${B}</beats><beat-type>4</beat-type></time>${clef}</attributes>`;
+    `<attributes><divisions>${DIV}</divisions><key><fifths>${keyFifths(key)}</fifths><mode>${key.mode}</mode></key><time><beats>${B}</beats><beat-type>4</beat-type></time>${clef}</attributes>`;
   const clef = (sign: string, line: number, n?: number) => `<clef${n ? ` number="${n}"` : ""}><sign>${sign}</sign><line>${line}</line></clef>`;
   const tempo = `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${song.bpm}</per-minute></metronome></direction-type><sound tempo="${song.bpm}"/></direction>`;
   const last = song.measures.length - 1;
@@ -188,7 +199,7 @@ ${bars((i) => (i ? "" : attrs(clef("G", 2)) + tempo) + harmonyXml(song.measures[
 ${bars((i) => (i ? "" : attrs(clef("C", 3))) + voiceXml(va, i, B, key, 1, null))}
 </part>
 <part id="P3">
-${bars((i) => (i ? "" : attrs(`<staves>2</staves>${clef("G", 2, 1)}${clef("F", 4, 2)}`)) + voiceXml(rh, i, B, key, 1, 1) + `<backup><duration>${B * 4}</duration></backup>` + voiceXml(lh, i, B, key, 2, 2))}
+${bars((i) => (i ? "" : attrs(`<staves>2</staves>${clef("G", 2, 1)}${clef("F", 4, 2)}`)) + voiceXml(rh, i, B, key, 1, 1) + `<backup><duration>${B * DIV}</duration></backup>` + voiceXml(lh, i, B, key, 2, 2))}
 </part>
 <part id="P4">
 ${bars((i) => (i ? "" : attrs(clef("F", 4))) + voiceXml(vc, i, B, key, 1, null))}

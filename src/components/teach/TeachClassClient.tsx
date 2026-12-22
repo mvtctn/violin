@@ -153,9 +153,9 @@ export function TeachClassClient({ classId }: { classId: string }) {
 
   if (err && !data) {
     return (
-      <div className="rounded-3xl border border-white/10 bg-[#2A1B37] p-8 text-center">
+      <div className="rounded-3xl border border-white/10 bg-plum p-8 text-center">
         <p className="text-red-300">{err}</p>
-        <Link href="/teach" className="mt-4 inline-block text-sm text-[#CFA55B] hover:underline">
+        <Link href="/teach" className="mt-4 inline-block text-sm text-gold hover:underline">
           ← {t("tc.title")}
         </Link>
       </div>
@@ -202,15 +202,15 @@ export function TeachClassClient({ classId }: { classId: string }) {
 
   return (
     <div className="space-y-5">
-      <div className="overflow-hidden rounded-3xl border border-white/10" style={{ backgroundColor: cls.cover_color }}>
+      <div className="on-cover overflow-hidden rounded-3xl border border-white/10" style={{ backgroundColor: cls.cover_color }}>
         <div className="flex flex-wrap items-center justify-between gap-3 p-5">
           <div>
-            <Link href="/teach" className="text-xs text-[#EED9A4]/80 hover:underline">
+            <Link href="/teach" className="text-xs text-gold-light/80 hover:underline">
               ← {t("tc.title")}
             </Link>
-            <h1 className="font-display mt-1 text-2xl font-bold text-[#F6EDDF] sm:text-3xl">{cls.name}</h1>
+            <h1 className="font-display mt-1 text-2xl font-bold text-cream sm:text-3xl">{cls.name}</h1>
             {cls.archived_at && (
-              <span className="mt-1 inline-block rounded-full bg-black/40 px-2.5 py-0.5 text-[11px] font-semibold text-[#EED9A4]">
+              <span className="mt-1 inline-block rounded-full bg-black/40 px-2.5 py-0.5 text-[11px] font-semibold text-gold-light">
                 {t("tc.archived")}
               </span>
             )}
@@ -218,13 +218,13 @@ export function TeachClassClient({ classId }: { classId: string }) {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href={`/classes/${classId}/live`}
-              className="rounded-2xl bg-[#CFA55B] px-4 py-2 text-xs font-bold text-[#171020] shadow-lg transition hover:brightness-110"
+              className="rounded-2xl bg-gold px-4 py-2 text-xs font-bold text-night shadow-lg transition hover:brightness-110"
             >
               🎙️ Mở phòng học Live
             </Link>
             {cls.invite_code && (
-              <div className="flex items-center gap-2 rounded-2xl bg-[#171020]/90 px-4 py-2">
-                <span className="font-mono text-lg font-bold tracking-widest text-[#CFA55B]">{cls.invite_code}</span>
+              <div className="flex items-center gap-2 rounded-2xl bg-night/90 px-4 py-2">
+                <span className="font-mono text-lg font-bold tracking-widest text-gold">{cls.invite_code}</span>
                 <button
                   type="button"
                   onClick={async () => {
@@ -233,7 +233,7 @@ export function TeachClassClient({ classId }: { classId: string }) {
                     setCopied(true);
                     setTimeout(() => setCopied(false), 1800);
                   }}
-                  className="rounded-full bg-[#CFA55B] px-3 py-1 text-[11px] font-bold text-[#171020]"
+                  className="rounded-full bg-gold px-3 py-1 text-[11px] font-bold text-night"
                 >
                   {copied ? t("tc.copied") : t("tc.copyLink")}
                 </button>
@@ -251,7 +251,7 @@ export function TeachClassClient({ classId }: { classId: string }) {
             type="button"
             onClick={() => setTab(tb.id)}
             className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
-              tab === tb.id ? "border-[#CFA55B] bg-[#CFA55B] text-[#171020]" : "border-white/10 bg-[#171020] text-[#F6EDDF]/80"
+              tab === tb.id ? "border-gold bg-gold text-night" : "border-white/10 bg-night text-cream/80"
             }`}
           >
             {tb.label}
@@ -259,20 +259,20 @@ export function TeachClassClient({ classId }: { classId: string }) {
         ))}
       </div>
 
-      {msg && <p className="text-sm text-[#5FB3A1]">{msg}</p>}
+      {msg && <p className="text-sm text-teal">{msg}</p>}
       {err && <p className="text-sm text-red-300">{err}</p>}
 
-      <div className="rounded-3xl border border-white/10 bg-[#2A1B37] p-5">
+      <div className="rounded-3xl border border-white/10 bg-plum p-5">
         {tab === "overview" && (
           <div className="space-y-5">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
-                [t("tc.tabStudents"), students.length, "#F6EDDF"],
-                [t("pf.statMinutes") + " (7d Ø)", avgMin7d, "#5FB3A1"],
-                [t("tc.statPending"), data.submissions.filter((s) => s.grade === null).length, "#C55D8A"],
-                [t("tc.pendingJoins"), pendingJoins.length, "#CFA55B"],
+                [t("tc.tabStudents"), students.length, "var(--color-cream)"],
+                [t("pf.statMinutes") + " (7d Ø)", avgMin7d, "var(--color-teal)"],
+                [t("tc.statPending"), data.submissions.filter((s) => s.grade === null).length, "var(--color-rose)"],
+                [t("tc.pendingJoins"), pendingJoins.length, "var(--color-gold)"],
               ].map(([lbl, v, col]) => (
-                <div key={String(lbl)} className="rounded-2xl bg-[#171020] p-4">
+                <div key={String(lbl)} className="rounded-2xl bg-night p-4">
                   <div className="font-display text-2xl font-bold tabular-nums" style={{ color: String(col) }}>
                     {v}
                   </div>
@@ -282,15 +282,15 @@ export function TeachClassClient({ classId }: { classId: string }) {
             </div>
 
             <div>
-              <h2 className="mb-2 text-sm font-semibold text-[#EED9A4]">{t("tc.attention")}</h2>
+              <h2 className="mb-2 text-sm font-semibold text-gold-light">{t("tc.attention")}</h2>
               {attention.length === 0 ? (
                 <p className="text-xs text-muted">—</p>
               ) : (
                 <div className="space-y-2">
                   {attention.map((s) => (
-                    <div key={s.user_id} className="flex items-center justify-between rounded-xl bg-[#171020] px-4 py-2.5 text-xs">
+                    <div key={s.user_id} className="flex items-center justify-between rounded-xl bg-night px-4 py-2.5 text-xs">
                       <span>{s.nickname || s.display_name}</span>
-                      <span className="text-[#C55D8A] tabular-nums">
+                      <span className="text-rose tabular-nums">
                         7d: {s.minutes_7d}m {s.avg_grade !== null ? `· Ø ${s.avg_grade}` : ""}
                       </span>
                     </div>
@@ -304,13 +304,13 @@ export function TeachClassClient({ classId }: { classId: string }) {
         {tab === "students" && (
           <div className="space-y-4">
             {pendingJoins.length > 0 && (
-              <div className="rounded-2xl border border-[#CFA55B]/35 bg-[#171020] p-4 space-y-2">
-                <div className="text-xs font-semibold text-[#CFA55B]">{t("tc.pendingJoins")}</div>
+              <div className="rounded-2xl border border-gold/35 bg-night p-4 space-y-2">
+                <div className="text-xs font-semibold text-gold">{t("tc.pendingJoins")}</div>
                 {pendingJoins.map((m) => (
                   <div key={m.user_id} className="flex items-center justify-between gap-2 text-sm">
                     <span>{m.display_name}</span>
                     <div className="flex gap-2">
-                      <button type="button" onClick={() => void act({ action: "approveMember", userId: m.user_id })} className="rounded-full bg-[#5FB3A1] px-3 py-1 text-xs font-bold text-[#171020]">
+                      <button type="button" onClick={() => void act({ action: "approveMember", userId: m.user_id })} className="rounded-full bg-teal px-3 py-1 text-xs font-bold text-night">
                         {t("tc.approve")}
                       </button>
                       <button type="button" onClick={() => void act({ action: "rejectMember", userId: m.user_id })} className="rounded-full border border-red-400/40 px-3 py-1 text-xs text-red-300">
@@ -326,7 +326,7 @@ export function TeachClassClient({ classId }: { classId: string }) {
               value={searchSt}
               onChange={(e) => setSearchSt(e.target.value)}
               placeholder={t("e.searchPh")}
-              className="input max-w-xs bg-[#171020] text-sm"
+              className="input max-w-xs bg-night text-sm"
             />
 
             <div className="overflow-x-auto">
@@ -344,10 +344,10 @@ export function TeachClassClient({ classId }: { classId: string }) {
                 <tbody className="divide-y divide-white/5">
                   {filteredStudents.map((s) => (
                     <tr key={s.user_id}>
-                      <td className="py-2.5 pr-3 font-medium text-[#F6EDDF]">
+                      <td className="py-2.5 pr-3 font-medium text-cream">
                         {s.nickname || s.display_name}
                         {s.is_minor && (
-                          <span className="ml-2 rounded-full bg-[#CFA55B]/20 px-2 py-0.5 text-[10px] font-semibold text-[#EED9A4]">
+                          <span className="ml-2 rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-semibold text-gold-light">
                             Dưới 16 tuổi
                           </span>
                         )}
@@ -355,7 +355,7 @@ export function TeachClassClient({ classId }: { classId: string }) {
                       <td className="py-2.5 pr-3 tabular-nums">{s.lessons_done}</td>
                       <td className="py-2.5 pr-3 tabular-nums">{s.minutes_7d}</td>
                       <td className="py-2.5 pr-3 tabular-nums">{s.streak}</td>
-                      <td className="py-2.5 pr-3 tabular-nums text-[#CFA55B]">{s.avg_grade ?? "–"}</td>
+                      <td className="py-2.5 pr-3 tabular-nums text-gold">{s.avg_grade ?? "–"}</td>
                       <td className="py-2.5 text-right space-x-2">
                         <button
                           type="button"
@@ -363,7 +363,7 @@ export function TeachClassClient({ classId }: { classId: string }) {
                             const nick = prompt(t("tc.nickname"), s.nickname ?? s.display_name);
                             if (nick !== null) void act({ action: "setNickname", userId: s.user_id, nickname: nick || null });
                           }}
-                          className="text-[#EED9A4] hover:underline"
+                          className="text-gold-light hover:underline"
                         >
                           {t("tc.nickname")}
                         </button>
@@ -387,13 +387,13 @@ export function TeachClassClient({ classId }: { classId: string }) {
 
         {tab === "assignments" && (
           <div className="space-y-5">
-            <div className="grid gap-3 rounded-2xl bg-[#171020] p-4 sm:grid-cols-2">
-              <input value={asTitle} onChange={(e) => setAsTitle(e.target.value)} placeholder={t("cl.assignPh")} className="input bg-[#2A1B37] text-sm" />
+            <div className="grid gap-3 rounded-2xl bg-night p-4 sm:grid-cols-2">
+              <input value={asTitle} onChange={(e) => setAsTitle(e.target.value)} placeholder={t("cl.assignPh")} className="input bg-plum text-sm" />
               <div className="flex gap-2">
-                <input type="number" min={40} max={220} value={asBpm} onChange={(e) => setAsBpm(Number(e.target.value))} className="input w-24 bg-[#2A1B37] text-sm" placeholder="BPM" />
-                <input type="date" value={asDue} onChange={(e) => setAsDue(e.target.value)} className="input flex-1 bg-[#2A1B37] text-sm" />
+                <input type="number" min={40} max={220} value={asBpm} onChange={(e) => setAsBpm(Number(e.target.value))} className="input w-24 bg-plum text-sm" placeholder="BPM" />
+                <input type="date" value={asDue} onChange={(e) => setAsDue(e.target.value)} className="input flex-1 bg-plum text-sm" />
               </div>
-              <input value={asNote} onChange={(e) => setAsNote(e.target.value)} placeholder={t("pf.bio")} className="input bg-[#2A1B37] text-sm sm:col-span-2" />
+              <input value={asNote} onChange={(e) => setAsNote(e.target.value)} placeholder={t("pf.bio")} className="input bg-plum text-sm sm:col-span-2" />
               <button
                 type="button"
                 onClick={async () => {
@@ -408,7 +408,7 @@ export function TeachClassClient({ classId }: { classId: string }) {
                   setAsTitle("");
                   setAsNote("");
                 }}
-                className="w-fit rounded-full bg-[#CFA55B] px-5 py-2 text-xs font-bold text-[#171020]"
+                className="w-fit rounded-full bg-gold px-5 py-2 text-xs font-bold text-night"
               >
                 + {t("cl.assignBtn")}
               </button>
@@ -416,9 +416,9 @@ export function TeachClassClient({ classId }: { classId: string }) {
 
             <div className="space-y-2">
               {data.assignments.map((a) => (
-                <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#171020] px-4 py-3 text-sm">
+                <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-night px-4 py-3 text-sm">
                   <div>
-                    <div className="font-semibold text-[#F6EDDF]">{a.title}</div>
+                    <div className="font-semibold text-cream">{a.title}</div>
                     <div className="text-xs text-muted">
                       {a.target_bpm ? `${a.target_bpm} BPM` : ""} {a.due_date ? `· ${t("cl.due")}: ${a.due_date}` : ""}
                     </div>
@@ -450,18 +450,18 @@ export function TeachClassClient({ classId }: { classId: string }) {
                     type="button"
                     onClick={() => selectSub(s.id)}
                     className={`w-full rounded-2xl border p-3 text-left text-xs transition ${
-                      selSubId === s.id ? "border-[#CFA55B] bg-[#171020]" : "border-white/10 bg-[#171020]/60"
+                      selSubId === s.id ? "border-gold bg-night" : "border-white/10 bg-night/60"
                     }`}
                   >
-                    <div className="font-semibold text-[#F6EDDF]">{s.student_name}</div>
+                    <div className="font-semibold text-cream">{s.student_name}</div>
                     <div className="mt-0.5 text-muted tabular-nums">{s.grade !== null ? `${s.grade}/100` : t("cl.submitted")}</div>
                   </button>
                 ))}
               </div>
 
               {activeSub && (
-                <div className="space-y-4 rounded-2xl bg-[#171020] p-4">
-                  <div className="font-display text-xl font-bold text-[#F6EDDF]">{activeSub.student_name}</div>
+                <div className="space-y-4 rounded-2xl bg-night p-4">
+                  <div className="font-display text-xl font-bold text-cream">{activeSub.student_name}</div>
                   {activeSub.recording_id && (
                     <audio controls src={`/api/classes/submissions/${activeSub.id}/audio`} className="w-full" />
                   )}
@@ -480,12 +480,12 @@ export function TeachClassClient({ classId }: { classId: string }) {
                           max={25}
                           value={val}
                           onChange={(e) => setter(Math.max(0, Math.min(25, Number(e.target.value))))}
-                          className="input mt-1 bg-[#2A1B37] text-sm tabular-nums"
+                          className="input mt-1 bg-plum text-sm tabular-nums"
                         />
                       </label>
                     ))}
                   </div>
-                  <textarea value={rFeedback} onChange={(e) => setRFeedback(e.target.value)} rows={2} placeholder={t("tc.feedbackNote")} className="input bg-[#2A1B37] text-sm" />
+                  <textarea value={rFeedback} onChange={(e) => setRFeedback(e.target.value)} rows={2} placeholder={t("tc.feedbackNote")} className="input bg-plum text-sm" />
                   <div className="flex flex-wrap items-center gap-3">
                     <button
                       type="button"
@@ -503,7 +503,7 @@ export function TeachClassClient({ classId }: { classId: string }) {
                           t("cl.gradedOk"),
                         )
                       }
-                      className="rounded-full bg-[#CFA55B] px-5 py-2 text-xs font-bold text-[#171020]"
+                      className="rounded-full bg-gold px-5 py-2 text-xs font-bold text-night"
                     >
                       {t("tc.saveGrade")} ({rPitch + rRhythm + rTone + rPosture}/100)
                     </button>
@@ -530,7 +530,7 @@ export function TeachClassClient({ classId }: { classId: string }) {
             <div className="flex justify-end">
               <a
                 href={`/api/teach/classes/${classId}/csv`}
-                className="rounded-full border border-[#5FB3A1]/50 bg-[#5FB3A1]/15 px-4 py-1.5 text-xs font-semibold text-[#5FB3A1]"
+                className="rounded-full border border-teal/50 bg-teal/15 px-4 py-1.5 text-xs font-semibold text-teal"
               >
                 {t("tc.exportCsv")}
               </a>
@@ -548,7 +548,7 @@ export function TeachClassClient({ classId }: { classId: string }) {
                 <tbody className="divide-y divide-white/5">
                   {students.map((st) => (
                     <tr key={st.user_id}>
-                      <td className="py-2.5 pr-3 font-medium text-[#F6EDDF]">{st.nickname || st.display_name}</td>
+                      <td className="py-2.5 pr-3 font-medium text-cream">{st.nickname || st.display_name}</td>
                       {data.assignments.map((a) => {
                         const sub = subMap.get(`${st.user_id}:${a.id}`);
                         return (
@@ -556,9 +556,9 @@ export function TeachClassClient({ classId }: { classId: string }) {
                             {!sub ? (
                               <span className="text-muted">{t("cl.missing")}</span>
                             ) : sub.grade !== null ? (
-                              <span className="font-bold text-[#5FB3A1]">{sub.grade}</span>
+                              <span className="font-bold text-teal">{sub.grade}</span>
                             ) : (
-                              <span className="text-[#EED9A4]">{t("cl.submitted")}</span>
+                              <span className="text-gold-light">{t("cl.submitted")}</span>
                             )}
                           </td>
                         );
@@ -573,11 +573,11 @@ export function TeachClassClient({ classId }: { classId: string }) {
 
         {tab === "schedule" && (
           <div className="space-y-5">
-            <div className="grid gap-3 rounded-2xl bg-[#171020] p-4 sm:grid-cols-3">
-              <input value={evTitle} onChange={(e) => setEvTitle(e.target.value)} placeholder={t("tc.addEvent")} className="input bg-[#2A1B37] text-sm" />
-              <input type="datetime-local" value={evStart} onChange={(e) => setEvStart(e.target.value)} className="input bg-[#2A1B37] text-sm" />
+            <div className="grid gap-3 rounded-2xl bg-night p-4 sm:grid-cols-3">
+              <input value={evTitle} onChange={(e) => setEvTitle(e.target.value)} placeholder={t("tc.addEvent")} className="input bg-plum text-sm" />
+              <input type="datetime-local" value={evStart} onChange={(e) => setEvStart(e.target.value)} className="input bg-plum text-sm" />
               <div className="flex gap-2">
-                <input type="number" min={1} max={16} value={evWeeks} onChange={(e) => setEvWeeks(Number(e.target.value))} className="input w-20 bg-[#2A1B37] text-sm" title={t("tc.repeatWeeks")} />
+                <input type="number" min={1} max={16} value={evWeeks} onChange={(e) => setEvWeeks(Number(e.target.value))} className="input w-20 bg-plum text-sm" title={t("tc.repeatWeeks")} />
                 <button
                   type="button"
                   onClick={async () => {
@@ -585,7 +585,7 @@ export function TeachClassClient({ classId }: { classId: string }) {
                     await act({ action: "createEvent", title: evTitle, startsAt: new Date(evStart).toISOString(), repeatWeeks: evWeeks });
                     setEvTitle("");
                   }}
-                  className="flex-1 rounded-full bg-[#CFA55B] px-3 py-2 text-xs font-bold text-[#171020]"
+                  className="flex-1 rounded-full bg-gold px-3 py-2 text-xs font-bold text-night"
                 >
                   + {t("tc.addEvent")}
                 </button>
@@ -594,7 +594,7 @@ export function TeachClassClient({ classId }: { classId: string }) {
 
             <div className="space-y-3">
               {data.events.map((ev) => (
-                <div key={ev.id} className="rounded-2xl bg-[#171020] p-4 space-y-2">
+                <div key={ev.id} className="rounded-2xl bg-night p-4 space-y-2">
                   <div className="flex flex-wrap justify-between gap-2 text-sm">
                     <b>{ev.title}</b>
                     <span className="text-xs text-muted tabular-nums">{new Date(ev.starts_at).toLocaleString()}</span>
@@ -608,12 +608,12 @@ export function TeachClassClient({ classId }: { classId: string }) {
                           <select
                             value={cur}
                             onChange={(e) => void act({ action: "setAttendance", eventId: ev.id, userId: st.user_id, status: e.target.value })}
-                            className="bg-transparent text-[#CFA55B] outline-none"
+                            className="bg-transparent text-gold outline-none"
                           >
-                            <option value="present" className="bg-[#171020]">{t("tc.present")}</option>
-                            <option value="absent" className="bg-[#171020]">{t("tc.absent")}</option>
-                            <option value="late" className="bg-[#171020]">{t("tc.late")}</option>
-                            <option value="excused" className="bg-[#171020]">{t("tc.excused")}</option>
+                            <option value="present" className="bg-night">{t("tc.present")}</option>
+                            <option value="absent" className="bg-night">{t("tc.absent")}</option>
+                            <option value="late" className="bg-night">{t("tc.late")}</option>
+                            <option value="excused" className="bg-night">{t("tc.excused")}</option>
                           </select>
                         </div>
                       );
@@ -628,7 +628,7 @@ export function TeachClassClient({ classId }: { classId: string }) {
         {tab === "announcements" && (
           <div className="space-y-4">
             <div className="flex gap-2">
-              <input value={annBody} onChange={(e) => setAnnBody(e.target.value)} placeholder={t("tc.postAnn")} className="input flex-1 bg-[#171020] text-sm" />
+              <input value={annBody} onChange={(e) => setAnnBody(e.target.value)} placeholder={t("tc.postAnn")} className="input flex-1 bg-night text-sm" />
               <button
                 type="button"
                 onClick={async () => {
@@ -636,18 +636,18 @@ export function TeachClassClient({ classId }: { classId: string }) {
                   await act({ action: "postAnnouncement", body: annBody.trim() });
                   setAnnBody("");
                 }}
-                className="rounded-full bg-[#CFA55B] px-5 py-2 text-xs font-bold text-[#171020]"
+                className="rounded-full bg-gold px-5 py-2 text-xs font-bold text-night"
               >
                 {t("tc.postAnn")}
               </button>
             </div>
             <div className="space-y-2">
               {data.announcements.map((an) => (
-                <div key={an.id} className="rounded-2xl border border-white/10 bg-[#171020] p-4 text-sm">
+                <div key={an.id} className="rounded-2xl border border-white/10 bg-night p-4 text-sm">
                   <div className="flex items-center justify-between text-xs text-muted">
                     <span>{an.author_name} {an.pinned ? "· PINNED" : ""}</span>
                     <div className="space-x-2">
-                      <button type="button" onClick={() => void act({ action: "togglePinAnnouncement", announcementId: an.id, pinned: !an.pinned })} className="text-[#CFA55B]">
+                      <button type="button" onClick={() => void act({ action: "togglePinAnnouncement", announcementId: an.id, pinned: !an.pinned })} className="text-gold">
                         {t("tc.pin")}
                       </button>
                       <button type="button" onClick={() => void act({ action: "deleteAnnouncement", announcementId: an.id })} className="text-red-300">
@@ -655,7 +655,7 @@ export function TeachClassClient({ classId }: { classId: string }) {
                       </button>
                     </div>
                   </div>
-                  <p className="mt-1.5 text-[#F6EDDF]/90">{an.body}</p>
+                  <p className="mt-1.5 text-cream/90">{an.body}</p>
                 </div>
               ))}
             </div>
@@ -665,20 +665,20 @@ export function TeachClassClient({ classId }: { classId: string }) {
         {tab === "settings" && (
           <div className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
-              <input value={setName} onChange={(e) => setSetName(e.target.value)} className="input bg-[#171020] text-sm" />
-              <select value={setMode} onChange={(e) => setSetMode(e.target.value as typeof setMode)} className="input bg-[#171020] text-sm">
+              <input value={setName} onChange={(e) => setSetName(e.target.value)} className="input bg-night text-sm" />
+              <select value={setMode} onChange={(e) => setSetMode(e.target.value as typeof setMode)} className="input bg-night text-sm">
                 <option value="open">{t("tc.joinOpen")}</option>
                 <option value="approval">{t("tc.joinApproval")}</option>
                 <option value="closed">{t("tc.joinClosed")}</option>
               </select>
             </div>
-            <input value={setDesc} onChange={(e) => setSetDesc(e.target.value)} placeholder={t("pf.bio")} className="input bg-[#171020] text-sm" />
+            <input value={setDesc} onChange={(e) => setSetDesc(e.target.value)} placeholder={t("pf.bio")} className="input bg-night text-sm" />
             <div className="flex flex-wrap items-center gap-3">
-              <input type="number" min={1} max={200} value={setMax} onChange={(e) => setSetMax(Number(e.target.value))} className="input w-28 bg-[#171020] text-sm" />
+              <input type="number" min={1} max={200} value={setMax} onChange={(e) => setSetMax(Number(e.target.value))} className="input w-28 bg-night text-sm" />
               {COVER_COLORS.map((c) => (
-                <button key={c} type="button" onClick={() => setSetColor(c)} className={`h-7 w-7 rounded-full border-2 ${setColor === c ? "border-[#CFA55B]" : "border-white/20"}`} style={{ backgroundColor: c }} />
+                <button key={c} type="button" onClick={() => setSetColor(c)} className={`h-7 w-7 rounded-full border-2 ${setColor === c ? "border-gold" : "border-white/20"}`} style={{ backgroundColor: c }} />
               ))}
-              <button type="button" onClick={() => void act({ action: "settings", name: setName, description: setDesc || null, joinMode: setMode, maxStudents: setMax, coverColor: setColor }, t("pr.saved"))} className="rounded-full bg-[#CFA55B] px-5 py-2 text-xs font-bold text-[#171020]">
+              <button type="button" onClick={() => void act({ action: "settings", name: setName, description: setDesc || null, joinMode: setMode, maxStudents: setMax, coverColor: setColor }, t("pr.saved"))} className="rounded-full bg-gold px-5 py-2 text-xs font-bold text-night">
                 {t("pr.save")}
               </button>
             </div>
@@ -698,9 +698,9 @@ export function TeachClassClient({ classId }: { classId: string }) {
             </div>
 
             {cls.co_teacher_code && (
-              <div className="rounded-2xl bg-[#171020] p-3 text-xs">
+              <div className="rounded-2xl bg-night p-3 text-xs">
                 <span className="text-muted">{t("tc.coTeacherCode")}: </span>
-                <b className="font-mono tracking-widest text-[#CFA55B]">{cls.co_teacher_code}</b>
+                <b className="font-mono tracking-widest text-gold">{cls.co_teacher_code}</b>
               </div>
             )}
           </div>
@@ -709,9 +709,9 @@ export function TeachClassClient({ classId }: { classId: string }) {
         {tab === "audit" && (
           <div className="space-y-1.5 text-xs">
             {data.audit.map((a) => (
-              <div key={a.id} className="flex items-center justify-between rounded-xl bg-[#171020] px-3 py-2">
+              <div key={a.id} className="flex items-center justify-between rounded-xl bg-night px-3 py-2">
                 <span>
-                  <b className="text-[#CFA55B]">{a.actor_name}</b> · {a.action}
+                  <b className="text-gold">{a.actor_name}</b> · {a.action}
                 </span>
                 <span className="text-muted tabular-nums">{new Date(a.at).toLocaleString()}</span>
               </div>

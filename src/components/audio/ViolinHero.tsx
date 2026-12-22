@@ -44,7 +44,6 @@ export function ViolinHero({ songs }: { songs: Song[] }) {
 
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
-  const [maxCombo, setMaxCombo] = useState(0);
   const [counts, setCounts] = useState({ perfect: 0, good: 0, miss: 0 });
   const [feedback, setFeedback] = useState<{ text: string; color: string } | null>(null);
   const [heard, setHeard] = useState<string | null>(null);
@@ -63,7 +62,7 @@ export function ViolinHero({ songs }: { songs: Song[] }) {
     setTempo(song.bpm);
   }, [song]);
 
-  useEffect(() => () => stop(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => stop(), []);  
 
   function stop() {
     cancelAnimationFrame(rafRef.current);
@@ -124,7 +123,6 @@ export function ViolinHero({ songs }: { songs: Song[] }) {
     statsRef.current = { score: 0, combo: 0, maxCombo: 0, perfect: 0, good: 0, miss: 0 };
     setScore(0);
     setCombo(0);
-    setMaxCombo(0);
     setCounts({ perfect: 0, good: 0, miss: 0 });
     setFeedback(null);
     setPlaying(true);
@@ -184,7 +182,6 @@ export function ViolinHero({ songs }: { songs: Song[] }) {
               st[kind]++;
               setScore(st.score);
               setCombo(st.combo);
-              setMaxCombo(st.maxCombo);
               setCounts({ perfect: st.perfect, good: st.good, miss: st.miss });
               setFeedback({ text: kind === "perfect" ? "PERFECT!" : "GOOD!", color: kind === "perfect" ? "#5fb3a1" : "#e2b45b" });
               spawnParticles(n.lane * laneW + laneW / 2, strikeY, LANE_COLORS[n.lane]);
@@ -201,7 +198,6 @@ export function ViolinHero({ songs }: { songs: Song[] }) {
             st[kind]++;
             setScore(st.score);
             setCombo(st.combo);
-            setMaxCombo(st.maxCombo);
             setCounts({ perfect: st.perfect, good: st.good, miss: st.miss });
             setFeedback({ text: kind === "perfect" ? "PERFECT!" : "GOOD!", color: kind === "perfect" ? "#5fb3a1" : "#e2b45b" });
             spawnParticles(n.lane * laneW + laneW / 2, strikeY, LANE_COLORS[n.lane]);

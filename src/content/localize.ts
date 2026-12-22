@@ -40,10 +40,31 @@ export const allLessonsFor = (lang: Lang) => levelsFor(lang).flatMap((l) => l.le
 export const lessonFor = (id: string, lang: Lang) => allLessonsFor(lang).find((l) => l.id === id);
 export const levelFor = (id: string, lang: Lang) => levelsFor(lang).find((l) => l.id === id);
 
+const COMPOSER_EN: [string, string][] = [
+  ["Dân ca Pháp", "French folk song"], ["Dân ca Mỹ", "American folk song"], ["Dân ca Anh", "English folk song"],
+  ["Dân ca Đức", "German folk song"], ["Dân ca Scotland", "Scottish folk song"], ["Dân ca Ireland", "Irish folk song"],
+  ["Dân ca Nhật Bản", "Japanese folk song"], ["Dân ca Appalachian", "Appalachian folk song"],
+  ["Dân ca Phục hưng Anh", "English Renaissance song"], ["Dân ca Quan họ Bắc Ninh", "Quan Họ folk song, Bắc Ninh"],
+  ["Dân ca Nam Bộ", "Southern Vietnamese folk song"], ["Dân ca Bắc Bộ", "Northern Vietnamese folk song"],
+  ["Dân ca Đồng bằng Bắc Bộ", "Red River Delta folk song"], ["Dân ca Trung Bộ", "Central Vietnamese folk song"],
+  ["Dân ca Miền Trung", "Central Vietnamese folk song"], ["Dân ca Việt Nam", "Vietnamese folk song"], ["Dân ca ", "Folk song, "],
+  ["Cổ nhạc Huế (Công cộng)", "Traditional Huế music (public domain)"], ["Ca Huế cổ truyền", "Traditional ca Huế"],
+  ["Tài tử cổ truyền", "Traditional đờn ca tài tử"], ["Âm hưởng Tây Nguyên", "In the style of the Central Highlands"],
+  ["Bài tập gam", "Scale study"], ["Bài tập nhịp 3/4", "3/4 time study"], ["Bài tập chuyển dây", "String-crossing study"],
+  ["Bài tập Violit", "Violit study"], ["Thánh ca cổ điển", "Traditional hymn"], ["Giao hưởng số", "Symphony No."],
+  ["Sổ tay Anna Magdalena", "Notebook for Anna Magdalena"], ["Rút gọn", "Abridged"], ["Lễ hội Muông thú", "Carnival of the Animals"],
+];
+const byLength = [...COMPOSER_EN].sort((a, b) => b[0].length - a[0].length);
+
+/** Tên nguồn bài: tên riêng giữ nguyên, phần mô tả tiếng Việt được dịch. */
+export function composerFor(composer: string, lang: Lang): string {
+  return lang === "vi" ? composer : byLength.reduce((s, [vi, en]) => s.replace(vi, en), composer);
+}
+
 export function songFor(s: Song, lang: Lang): Song {
   if (lang === "vi") return s;
   const tr = REPERTOIRE_EN[s.id];
-  return tr ? ({ ...s, ...tr } as Song) : s;
+  return Object.assign({ ...s, composer: composerFor(s.composer, lang) }, tr);
 }
 export const songsFor = (lang: Lang) => SONGS.map((s) => songFor(s, lang));
 

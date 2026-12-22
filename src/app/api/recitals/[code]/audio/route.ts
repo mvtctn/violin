@@ -1,10 +1,11 @@
+import { audioResponse } from "@/lib/audio-response";
 import { getCurrentUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { isFeatureEnabled } from "@/lib/flags";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_req: Request, { params }: { params: Promise<{ code: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   const user = await getCurrentUser().catch(() => null);
   const [row] = await sql()<{ data: Buffer; mime: string; is_public: boolean; owner_id: string }[]>`
@@ -17,12 +18,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ code: s
   const isPublic = row.is_public && (await isFeatureEnabled("virtual_recitals"));
   if (!isPublic && row.owner_id !== user?.id) return new Response("Forbidden", { status: 403 });
 
-  return new Response(new Uint8Array(row.data), {
-    status: 200,
-    headers: {
-      "Content-Type": row.mime || "audio/webm",
-      // Ngắn, để gỡ công khai có hiệu lực nhanh cả với bản đã lưu ở máy trung gian
-      "Cache-Control": isPublic ? "public, max-age=60" : "private, no-store",
-    },
-  });
+  // Ngắn, để gỡ công khai có hiệu lực nhanh cả với bản đã lưu ở máy trung gian
+  return audioResponse(req, row.data, row.mime, { "Cache-Control": isPublic ? "public, max-age=60" : "private, no-store" });
 }

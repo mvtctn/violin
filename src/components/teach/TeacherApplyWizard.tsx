@@ -283,14 +283,14 @@ export function TeacherApplyWizard() {
 
   if (state.teacherStatus === "approved") {
     return (
-      <div className="mx-auto max-w-xl rounded-3xl border border-[#5FB3A1]/40 bg-[#2A1B37] p-8 text-center space-y-4">
-        <div className="inline-block rounded-full bg-[#5FB3A1] px-4 py-1 text-xs font-bold text-[#171020]">
+      <div className="mx-auto max-w-xl rounded-3xl border border-teal/40 bg-plum p-8 text-center space-y-4">
+        <div className="inline-block rounded-full bg-teal px-4 py-1 text-xs font-bold text-night">
           ✓ {en ? "Approved Teacher" : "Giáo viên đã được duyệt"}
         </div>
-        <h1 className="font-display text-2xl font-bold text-[#F6EDDF]">
+        <h1 className="font-display text-2xl font-bold text-cream">
           {en ? "Your teaching workspace is open!" : "Khu giáo viên của bạn đã sẵn sàng!"}
         </h1>
-        <Link href="/teach" className="inline-block rounded-full bg-[#CFA55B] px-6 py-2.5 text-sm font-bold text-[#171020]">
+        <Link href="/teach" className="inline-block rounded-full bg-gold px-6 py-2.5 text-sm font-bold text-night">
           {en ? "Go to Teach Dashboard" : "Vào khu Dạy học"}
         </Link>
       </div>
@@ -299,8 +299,8 @@ export function TeacherApplyWizard() {
 
   if (state.isMinor) {
     return (
-      <div className="mx-auto max-w-xl rounded-3xl border border-white/10 bg-[#2A1B37] p-8 text-center space-y-3">
-        <h1 className="font-display text-2xl font-bold text-[#F6EDDF]">
+      <div className="mx-auto max-w-xl rounded-3xl border border-white/10 bg-plum p-8 text-center space-y-3">
+        <h1 className="font-display text-2xl font-bold text-cream">
           {en ? "Adults only" : "Chỉ dành cho người từ 16 tuổi trở lên"}
         </h1>
         <p className="text-sm text-muted">
@@ -312,11 +312,11 @@ export function TeacherApplyWizard() {
 
   if (state.openApp?.status === "submitted") {
     return (
-      <div className="mx-auto max-w-xl rounded-3xl border border-[#CFA55B]/40 bg-[#2A1B37] p-8 text-center space-y-4">
-        <div className="inline-block rounded-full bg-[#CFA55B] px-4 py-1 text-xs font-bold text-[#171020]">
+      <div className="mx-auto max-w-xl rounded-3xl border border-gold/40 bg-plum p-8 text-center space-y-4">
+        <div className="inline-block rounded-full bg-gold px-4 py-1 text-xs font-bold text-night">
           {en ? "Under Review" : "Đang chờ duyệt"}
         </div>
-        <h1 className="font-display text-2xl font-bold text-[#F6EDDF]">
+        <h1 className="font-display text-2xl font-bold text-cream">
           {en ? "Application submitted" : "Đã gửi đơn đăng ký giáo viên"}
         </h1>
         <p className="text-sm text-muted">
@@ -325,19 +325,19 @@ export function TeacherApplyWizard() {
             : "Đơn thường được xử lý trong 1–3 ngày làm việc. Bạn vẫn có thể học như học viên trong lúc chờ duyệt."}
         </p>
         {state.openApp.submitted_at && (
-          <div className="text-xs text-[#EED9A4] tabular-nums">
+          <div className="text-xs text-gold-light tabular-nums">
             {en ? "Submitted at:" : "Thời điểm gửi:"} {new Date(state.openApp.submitted_at).toLocaleString()}
           </div>
         )}
         <div className="flex justify-center gap-3 pt-2">
-          <Link href="/learn" className="rounded-full bg-[#CFA55B] px-5 py-2 text-xs font-bold text-[#171020]">
+          <Link href="/learn" className="rounded-full bg-gold px-5 py-2 text-xs font-bold text-night">
             {en ? "Continue learning" : "Tiếp tục học"}
           </Link>
           <button
             type="button"
             disabled={busy}
             onClick={() => void withdraw()}
-            className="rounded-full border border-white/20 px-5 py-2 text-xs text-muted hover:text-[#F6EDDF]"
+            className="rounded-full border border-white/20 px-5 py-2 text-xs text-muted hover:text-cream"
           >
             {en ? "Withdraw application" : "Rút đơn"}
           </button>
@@ -348,11 +348,11 @@ export function TeacherApplyWizard() {
 
   if (!editable && state.ineligibleReason === "not_onboarded") {
     return (
-      <div className="mx-auto max-w-xl rounded-3xl border border-white/10 bg-[#2A1B37] p-8 text-center space-y-4">
-        <h1 className="font-display text-2xl font-bold text-[#F6EDDF]">
+      <div className="mx-auto max-w-xl rounded-3xl border border-white/10 bg-plum p-8 text-center space-y-4">
+        <h1 className="font-display text-2xl font-bold text-cream">
           {en ? "Complete onboarding first" : "Hoàn tất thiết lập ban đầu trước"}
         </h1>
-        <Link href="/welcome" className="inline-block rounded-full bg-[#CFA55B] px-6 py-2.5 text-sm font-bold text-[#171020]">
+        <Link href="/welcome" className="inline-block rounded-full bg-gold px-6 py-2.5 text-sm font-bold text-night">
           {en ? "Go to onboarding" : "Tới trang /welcome"}
         </Link>
       </div>
@@ -361,8 +361,8 @@ export function TeacherApplyWizard() {
 
   if (!editable) {
     return (
-      <div className="mx-auto max-w-xl rounded-3xl border border-white/10 bg-[#2A1B37] p-8 text-center space-y-3">
-        <h1 className="font-display text-2xl font-bold text-[#F6EDDF]">
+      <div className="mx-auto max-w-xl rounded-3xl border border-white/10 bg-plum p-8 text-center space-y-3">
+        <h1 className="font-display text-2xl font-bold text-cream">
           {en ? "Cannot apply right now" : "Chưa thể nộp đơn lúc này"}
         </h1>
         <p className="text-sm text-muted">
@@ -379,7 +379,7 @@ export function TeacherApplyWizard() {
                 : "Tài khoản của bạn hiện không đủ điều kiện nộp đơn."}
         </p>
         {state.lastClosedApp?.decision_reason && (
-          <div className="rounded-2xl bg-[#171020] p-3 text-left text-xs text-[#F6EDDF]/85">
+          <div className="rounded-2xl bg-night p-3 text-left text-xs text-cream/85">
             <b>{en ? "Reason:" : "Lý do:"}</b> {state.lastClosedApp.decision_reason}
           </div>
         )}
@@ -395,7 +395,7 @@ export function TeacherApplyWizard() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="font-display text-3xl font-bold text-[#F6EDDF]">
+          <h1 className="font-display text-3xl font-bold text-cream">
             {en ? "Teacher Application" : "Đơn đăng ký làm giáo viên"}
           </h1>
           <p className="mt-1 text-sm text-muted">
@@ -410,7 +410,7 @@ export function TeacherApplyWizard() {
       </div>
 
       {state.openApp?.status === "needs_info" && (
-        <div className="rounded-2xl border border-[#CFA55B] bg-[#2A1B37] p-4 text-sm text-[#EED9A4]">
+        <div className="rounded-2xl border border-gold bg-plum p-4 text-sm text-gold-light">
           <b>{en ? "Additional info requested:" : "Admin yêu cầu bổ sung:"}</b>{" "}
           {state.openApp.decision_reason || (en ? "Please update and resubmit." : "Vui lòng cập nhật và gửi lại.")}
         </div>
@@ -425,10 +425,10 @@ export function TeacherApplyWizard() {
             onClick={() => setStep(idx)}
             className={`rounded-full px-2 py-1.5 text-xs font-semibold transition ${
               step === idx
-                ? "bg-[#CFA55B] text-[#171020]"
+                ? "bg-gold text-night"
                 : idx < step
-                  ? "bg-[#5FB3A1]/25 text-[#5FB3A1]"
-                  : "bg-[#2A1B37] text-muted"
+                  ? "bg-teal/25 text-teal"
+                  : "bg-plum text-muted"
             }`}
           >
             {idx + 1}. {lbl}
@@ -437,28 +437,28 @@ export function TeacherApplyWizard() {
       </div>
 
       {err && <div className="rounded-2xl border border-red-400/40 bg-red-950/30 p-3 text-sm text-red-200">{err}</div>}
-      {msg && <div className="rounded-2xl border border-[#5FB3A1]/40 bg-[#5FB3A1]/10 p-3 text-sm text-[#5FB3A1]">{msg}</div>}
+      {msg && <div className="rounded-2xl border border-teal/40 bg-teal/10 p-3 text-sm text-teal">{msg}</div>}
 
-      <div className="space-y-4 rounded-3xl border border-white/10 bg-[#2A1B37] p-6">
+      <div className="space-y-4 rounded-3xl border border-white/10 bg-plum p-6">
         {step === 0 && (
           <div className="space-y-4">
-            <h2 className="font-display text-xl font-bold text-[#F6EDDF]">{en ? "1. Personal information" : "1. Thông tin cá nhân"}</h2>
+            <h2 className="font-display text-xl font-bold text-cream">{en ? "1. Personal information" : "1. Thông tin cá nhân"}</h2>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block space-y-1 text-xs text-muted">
                 <span>{en ? "Full legal name (admin-only)" : "Họ và tên (chỉ admin thấy)"} *</span>
-                <input value={form.fullName} onChange={(e) => patch("fullName", e.target.value)} className="input bg-[#171020] text-sm" />
+                <input value={form.fullName} onChange={(e) => patch("fullName", e.target.value)} className="input bg-night text-sm" />
               </label>
               <label className="block space-y-1 text-xs text-muted">
                 <span>{en ? "Public teaching name" : "Tên hiển thị khi dạy"} *</span>
-                <input value={form.displayName} onChange={(e) => patch("displayName", e.target.value)} className="input bg-[#171020] text-sm" />
+                <input value={form.displayName} onChange={(e) => patch("displayName", e.target.value)} className="input bg-night text-sm" />
               </label>
               <label className="block space-y-1 text-xs text-muted">
                 <span>{en ? "City / Province" : "Thành phố / Tỉnh"} *</span>
-                <input value={form.city} onChange={(e) => patch("city", e.target.value)} className="input bg-[#171020] text-sm" />
+                <input value={form.city} onChange={(e) => patch("city", e.target.value)} className="input bg-night text-sm" />
               </label>
               <label className="block space-y-1 text-xs text-muted">
                 <span>{en ? "Phone (optional, admin-only)" : "Số điện thoại (tuỳ chọn, chỉ admin thấy)"}</span>
-                <input value={form.phone} onChange={(e) => patch("phone", e.target.value)} className="input bg-[#171020] text-sm" />
+                <input value={form.phone} onChange={(e) => patch("phone", e.target.value)} className="input bg-night text-sm" />
               </label>
             </div>
             <div className="space-y-1.5">
@@ -469,7 +469,7 @@ export function TeacherApplyWizard() {
                     key={k}
                     type="button"
                     onClick={() => toggleArr("languages", k)}
-                    className={`rounded-full px-4 py-1.5 text-xs font-semibold ${form.languages.includes(k) ? "bg-[#CFA55B] text-[#171020]" : "bg-[#171020] text-muted"}`}
+                    className={`rounded-full px-4 py-1.5 text-xs font-semibold ${form.languages.includes(k) ? "bg-gold text-night" : "bg-night text-muted"}`}
                   >
                     {lbl}
                   </button>
@@ -481,50 +481,50 @@ export function TeacherApplyWizard() {
 
         {step === 1 && (
           <div className="space-y-4">
-            <h2 className="font-display text-xl font-bold text-[#F6EDDF]">{en ? "2. Musical education" : "2. Trình độ chuyên môn"}</h2>
+            <h2 className="font-display text-xl font-bold text-cream">{en ? "2. Musical education" : "2. Trình độ chuyên môn"}</h2>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block space-y-1 text-xs text-muted">
                 <span>{en ? "School / Conservatory" : "Trường / Nhạc viện"} *</span>
-                <input value={form.school} onChange={(e) => patch("school", e.target.value)} className="input bg-[#171020] text-sm" />
+                <input value={form.school} onChange={(e) => patch("school", e.target.value)} className="input bg-night text-sm" />
               </label>
               <label className="block space-y-1 text-xs text-muted">
                 <span>{en ? "Primary violin teacher" : "Thầy/cô đã dạy"}</span>
-                <input value={form.teacherName} onChange={(e) => patch("teacherName", e.target.value)} className="input bg-[#171020] text-sm" />
+                <input value={form.teacherName} onChange={(e) => patch("teacherName", e.target.value)} className="input bg-night text-sm" />
               </label>
               <label className="block space-y-1 text-xs text-muted">
                 <span>{en ? "Years studying violin" : "Số năm học violin"} *</span>
-                <input type="number" min={0} max={60} value={form.studyYears} onChange={(e) => patch("studyYears", Number(e.target.value) || 0)} className="input bg-[#171020] text-sm" />
+                <input type="number" min={0} max={60} value={form.studyYears} onChange={(e) => patch("studyYears", Number(e.target.value) || 0)} className="input bg-night text-sm" />
               </label>
             </div>
             <label className="block space-y-1 text-xs text-muted">
               <span>{en ? "Degrees / certificates" : "Bằng cấp / chứng chỉ (nếu có)"}</span>
-              <textarea rows={2} value={form.degrees} onChange={(e) => patch("degrees", e.target.value)} className="input bg-[#171020] text-sm" />
+              <textarea rows={2} value={form.degrees} onChange={(e) => patch("degrees", e.target.value)} className="input bg-night text-sm" />
             </label>
             <label className="block space-y-1 text-xs text-muted">
               <span>{en ? "Performance experience / awards" : "Thành tích / kinh nghiệm biểu diễn"}</span>
-              <textarea rows={3} value={form.achievements} onChange={(e) => patch("achievements", e.target.value)} className="input bg-[#171020] text-sm" />
+              <textarea rows={3} value={form.achievements} onChange={(e) => patch("achievements", e.target.value)} className="input bg-night text-sm" />
             </label>
           </div>
         )}
 
         {step === 2 && (
           <div className="space-y-4">
-            <h2 className="font-display text-xl font-bold text-[#F6EDDF]">{en ? "3. Teaching experience" : "3. Kinh nghiệm giảng dạy"}</h2>
+            <h2 className="font-display text-xl font-bold text-cream">{en ? "3. Teaching experience" : "3. Kinh nghiệm giảng dạy"}</h2>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block space-y-1 text-xs text-muted">
                 <span>{en ? "Years teaching" : "Số năm dạy"} *</span>
-                <input type="number" min={0} max={60} value={form.teachingYears} onChange={(e) => patch("teachingYears", Number(e.target.value) || 0)} className="input bg-[#171020] text-sm" />
+                <input type="number" min={0} max={60} value={form.teachingYears} onChange={(e) => patch("teachingYears", Number(e.target.value) || 0)} className="input bg-night text-sm" />
               </label>
               <label className="block space-y-1 text-xs text-muted">
                 <span>{en ? "Where you teach / taught" : "Nơi đã hoặc đang dạy"} *</span>
-                <input value={form.workplace} onChange={(e) => patch("workplace", e.target.value)} className="input bg-[#171020] text-sm" />
+                <input value={form.workplace} onChange={(e) => patch("workplace", e.target.value)} className="input bg-night text-sm" />
               </label>
             </div>
             <div className="space-y-1.5">
               <div className="text-xs text-muted">{en ? "Age groups" : "Đối tượng dạy"} *</div>
               <div className="flex flex-wrap gap-2">
                 {[["kids", en ? "Kids" : "Trẻ em"], ["teens", en ? "Teens" : "Thiếu niên"], ["adults", en ? "Adults" : "Người lớn"]].map(([k, lbl]) => (
-                  <button key={k} type="button" onClick={() => toggleArr("audiences", k)} className={`rounded-full px-4 py-1.5 text-xs font-semibold ${form.audiences.includes(k) ? "bg-[#CFA55B] text-[#171020]" : "bg-[#171020] text-muted"}`}>
+                  <button key={k} type="button" onClick={() => toggleArr("audiences", k)} className={`rounded-full px-4 py-1.5 text-xs font-semibold ${form.audiences.includes(k) ? "bg-gold text-night" : "bg-night text-muted"}`}>
                     {lbl}
                   </button>
                 ))}
@@ -534,7 +534,7 @@ export function TeacherApplyWizard() {
               <div className="text-xs text-muted">{en ? "Violit levels (1–8)" : "Trình độ dạy (cấp 1–8)"} *</div>
               <div className="flex flex-wrap gap-2">
                 {ALL_LEVELS.map((lv) => (
-                  <button key={lv} type="button" onClick={() => toggleArr("levels", lv)} className={`rounded-full px-3 py-1 text-xs font-semibold uppercase ${form.levels.includes(lv) ? "bg-[#5FB3A1] text-[#171020]" : "bg-[#171020] text-muted"}`}>
+                  <button key={lv} type="button" onClick={() => toggleArr("levels", lv)} className={`rounded-full px-3 py-1 text-xs font-semibold uppercase ${form.levels.includes(lv) ? "bg-teal text-night" : "bg-night text-muted"}`}>
                     {lv}
                   </button>
                 ))}
@@ -544,7 +544,7 @@ export function TeacherApplyWizard() {
               <div className="text-xs text-muted">{en ? "Format" : "Hình thức"} *</div>
               <div className="flex flex-wrap gap-2">
                 {[["online", "Online"], ["in_person", en ? "In-person" : "Trực tiếp"]].map(([k, lbl]) => (
-                  <button key={k} type="button" onClick={() => toggleArr("formats", k)} className={`rounded-full px-4 py-1.5 text-xs font-semibold ${form.formats.includes(k) ? "bg-[#CFA55B] text-[#171020]" : "bg-[#171020] text-muted"}`}>
+                  <button key={k} type="button" onClick={() => toggleArr("formats", k)} className={`rounded-full px-4 py-1.5 text-xs font-semibold ${form.formats.includes(k) ? "bg-gold text-night" : "bg-night text-muted"}`}>
                     {lbl}
                   </button>
                 ))}
@@ -552,8 +552,8 @@ export function TeacherApplyWizard() {
             </div>
             <label className="block space-y-1 text-xs text-muted">
               <span>{en ? "Teaching method (200–1000 characters)" : "Giới thiệu phương pháp dạy (200–1000 ký tự)"} *</span>
-              <textarea rows={5} maxLength={1000} value={form.methodBio} onChange={(e) => patch("methodBio", e.target.value)} className="input bg-[#171020] text-sm" />
-              <span className={`tabular-nums ${form.methodBio.trim().length < 200 ? "text-[#C55D8A]" : "text-[#5FB3A1]"}`}>
+              <textarea rows={5} maxLength={1000} value={form.methodBio} onChange={(e) => patch("methodBio", e.target.value)} className="input bg-night text-sm" />
+              <span className={`tabular-nums ${form.methodBio.trim().length < 200 ? "text-rose" : "text-teal"}`}>
                 {form.methodBio.trim().length} / 1000
               </span>
             </label>
@@ -562,28 +562,28 @@ export function TeacherApplyWizard() {
 
         {step === 3 && (
           <div className="space-y-4">
-            <h2 className="font-display text-xl font-bold text-[#F6EDDF]">{en ? "4. Verification evidence" : "4. Minh chứng chuyên môn"}</h2>
-            <div className="rounded-2xl border border-[#C55D8A]/50 bg-[#C55D8A]/10 p-3 text-xs font-semibold text-[#F6EDDF]">
+            <h2 className="font-display text-xl font-bold text-cream">{en ? "4. Verification evidence" : "4. Minh chứng chuyên môn"}</h2>
+            <div className="rounded-2xl border border-rose/50 bg-rose/10 p-3 text-xs font-semibold text-cream">
               {en
                 ? "DO NOT upload national ID cards, passports, or government ID documents."
                 : "KHÔNG tải lên CMND/CCCD, hộ chiếu hay giấy tờ tuỳ thân."}
             </div>
             <label className="block space-y-1 text-xs text-muted">
               <span>{en ? "Video link playing or teaching (YouTube, Drive...)" : "Link video tự chơi hoặc dạy (YouTube, Drive…)"}</span>
-              <input value={form.videoUrl} onChange={(e) => patch("videoUrl", e.target.value)} placeholder="https://..." className="input bg-[#171020] text-sm" />
+              <input value={form.videoUrl} onChange={(e) => patch("videoUrl", e.target.value)} placeholder="https://..." className="input bg-night text-sm" />
             </label>
-            <div className="space-y-2 rounded-2xl bg-[#171020] p-4">
+            <div className="space-y-2 rounded-2xl bg-night p-4">
               <div className="text-xs text-muted">
                 {en ? "Upload certificates/degrees (max 3 files, PDF/JPG/PNG/WebP, ≤ 2 MB each)" : "Tải lên chứng chỉ/bằng cấp (tối đa 3 file, PDF/JPG/PNG/WebP, ≤ 2 MB/file)"}
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <select value={uploadKind} onChange={(e) => setUploadKind(e.target.value as typeof uploadKind)} className="input w-auto bg-[#2A1B37] text-xs">
+                <select value={uploadKind} onChange={(e) => setUploadKind(e.target.value as typeof uploadKind)} className="input w-auto bg-plum text-xs">
                   <option value="certificate">{en ? "Certificate" : "Chứng chỉ"}</option>
                   <option value="degree">{en ? "Degree" : "Bằng cấp"}</option>
                   <option value="workplace">{en ? "Workplace letter" : "Xác nhận nơi dạy"}</option>
                   <option value="other">{en ? "Other" : "Khác"}</option>
                 </select>
-                <label className="cursor-pointer rounded-full bg-[#CFA55B] px-4 py-1.5 text-xs font-bold text-[#171020]">
+                <label className="cursor-pointer rounded-full bg-gold px-4 py-1.5 text-xs font-bold text-night">
                   {en ? "Choose file" : "Chọn file"}
                   <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" className="hidden" disabled={busy || files.length >= 3} onChange={(e) => void uploadFile(e)} />
                 </label>
@@ -591,7 +591,7 @@ export function TeacherApplyWizard() {
               {files.length > 0 && (
                 <div className="space-y-1.5 pt-2">
                   {files.map((f) => (
-                    <div key={f.id} className="flex items-center justify-between rounded-xl bg-[#2A1B37] px-3 py-2 text-xs">
+                    <div key={f.id} className="flex items-center justify-between rounded-xl bg-plum px-3 py-2 text-xs">
                       <span>{f.kind} · {f.mime} · {(f.size_bytes / 1024).toFixed(0)} KB</span>
                       <button type="button" onClick={() => void removeFile(f.id)} className="text-red-300 hover:underline">
                         {en ? "Remove" : "Xoá"}
@@ -606,20 +606,20 @@ export function TeacherApplyWizard() {
 
         {step === 4 && (
           <div className="space-y-4">
-            <h2 className="font-display text-xl font-bold text-[#F6EDDF]">{code.title}</h2>
-            <p className="text-xs text-[#EED9A4]">{code.draftNote}</p>
-            <ul className="space-y-2 rounded-2xl bg-[#171020] p-4 text-xs text-[#F6EDDF]/85 list-disc pl-8">
+            <h2 className="font-display text-xl font-bold text-cream">{code.title}</h2>
+            <p className="text-xs text-gold-light">{code.draftNote}</p>
+            <ul className="space-y-2 rounded-2xl bg-night p-4 text-xs text-cream/85 list-disc pl-8">
               {code.items.map((item) => <li key={item}>{item}</li>)}
             </ul>
-            <label className="flex items-start gap-2 text-sm text-[#F6EDDF]">
+            <label className="flex items-start gap-2 text-sm text-cream">
               <input type="checkbox" checked={form.commitTruth} onChange={(e) => patch("commitTruth", e.target.checked)} className="mt-1" />
               <span>{en ? "I confirm all information submitted is truthful and accurate." : "Tôi cam kết mọi thông tin khai báo là đúng sự thật."}</span>
             </label>
-            <label className="flex items-start gap-2 text-sm text-[#F6EDDF]">
+            <label className="flex items-start gap-2 text-sm text-cream">
               <input type="checkbox" checked={form.commitCodeOfConduct} onChange={(e) => patch("commitCodeOfConduct", e.target.checked)} className="mt-1" />
               <span>{en ? "I agree to follow the Violit Teacher Code of Conduct, including child safety rules." : "Tôi tuân thủ Quy tắc ứng xử giáo viên Violit, gồm cả an toàn cho học viên dưới 16 tuổi."}</span>
             </label>
-            <label className="flex items-start gap-2 text-sm text-[#F6EDDF]">
+            <label className="flex items-start gap-2 text-sm text-cream">
               <input type="checkbox" checked={form.commitReviewConsent} onChange={(e) => patch("commitReviewConsent", e.target.checked)} className="mt-1" />
               <span>{en ? "I consent to Violit admins reviewing my application and contacting me for verification." : "Tôi đồng ý để admin xem hồ sơ và liên hệ xác minh."}</span>
             </label>
@@ -627,9 +627,9 @@ export function TeacherApplyWizard() {
         )}
 
         {step === 5 && (
-          <div className="space-y-3 text-sm text-[#F6EDDF]/90">
-            <h2 className="font-display text-xl font-bold text-[#F6EDDF]">{en ? "6. Review & Submit" : "6. Xem lại & Gửi"}</h2>
-            <div className="grid gap-2 rounded-2xl bg-[#171020] p-4 text-xs sm:grid-cols-2">
+          <div className="space-y-3 text-sm text-cream/90">
+            <h2 className="font-display text-xl font-bold text-cream">{en ? "6. Review & Submit" : "6. Xem lại & Gửi"}</h2>
+            <div className="grid gap-2 rounded-2xl bg-night p-4 text-xs sm:grid-cols-2">
               <div><b>{en ? "Full name:" : "Họ tên:"}</b> {form.fullName || "—"}</div>
               <div><b>{en ? "Display name:" : "Tên hiển thị:"}</b> {form.displayName || "—"}</div>
               <div><b>{en ? "City:" : "Thành phố:"}</b> {form.city || "—"}</div>
@@ -660,7 +660,7 @@ export function TeacherApplyWizard() {
             <button
               type="button"
               onClick={() => setStep((s) => Math.min(5, s + 1))}
-              className="rounded-full bg-[#CFA55B] px-6 py-2 text-xs font-bold text-[#171020]"
+              className="rounded-full bg-gold px-6 py-2 text-xs font-bold text-night"
             >
               {en ? "Next" : "Tiếp tục"} →
             </button>
@@ -669,7 +669,7 @@ export function TeacherApplyWizard() {
               type="button"
               disabled={busy}
               onClick={() => void submitApp()}
-              className="rounded-full bg-[#5FB3A1] px-6 py-2 text-xs font-bold text-[#171020]"
+              className="rounded-full bg-teal px-6 py-2 text-xs font-bold text-night"
             >
               {busy ? "..." : en ? "Submit application" : "Gửi đơn đăng ký"}
             </button>

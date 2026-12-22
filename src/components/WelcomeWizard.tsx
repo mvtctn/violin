@@ -2,19 +2,11 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/client";
+import { TIMEZONES } from "@/lib/timezones";
 import { useLang, useT } from "@/lib/i18n-client";
 import { AvatarPicker } from "./AvatarPicker";
 import { Icon } from "./art/Icons";
 
-const TIMEZONES = [
-  "Asia/Ho_Chi_Minh",
-  "Asia/Bangkok",
-  "Asia/Tokyo",
-  "Europe/London",
-  "Europe/Paris",
-  "America/New_York",
-  "America/Los_Angeles",
-];
 
 const GOALS = [
   { id: "hobby", key: "ob.goalHobby" },
@@ -36,7 +28,8 @@ export function WelcomeWizard({
   const lang = useLang();
   const router = useRouter();
   const params = useSearchParams();
-  const nextUrl = params.get("next");
+  const rawNext = params.get("next");
+  const nextUrl = rawNext && /^\/(?![/\\])/.test(rawNext) ? rawNext : null;
 
   const [step, setStep] = useState(1);
   const [role, setRole] = useState<"student" | "teacher">(initialRole === "teacher" ? "teacher" : "student");
@@ -92,7 +85,7 @@ export function WelcomeWizard({
       }
 
       if (skip) {
-        router.replace(nextUrl && nextUrl.startsWith("/") ? nextUrl : "/dashboard");
+        router.replace(nextUrl ?? "/dashboard");
         router.refresh();
         return;
       }

@@ -300,7 +300,8 @@ export async function sendMail(
     const errBody = await resp.json().catch(() => ({})) as { message?: string; name?: string };
     const safeMsg = (errBody.message ?? `HTTP ${resp.status}`).slice(0, 180);
 
-    if (resp.status === 401 || resp.status === 403) {
+    // 403 còn dùng cho tên miền hoặc người nhận không được phép: chỉ tắt email khi đúng là khóa hỏng
+    if (resp.status === 401 || (resp.status === 403 && errBody.name === "invalid_api_key")) {
       await disableEmailOnCriticalError(cfg.providerId, cfg.config, `HTTP_${resp.status}`, "API key rejected or revoked");
       await logEmail({ to: msg.to, template, subject: msg.subject, status: "failed", errorCode: `http_${resp.status}`, errorDetail: "key_rejected" });
       return { sent: false, mode: "provider", errorCode: `http_${resp.status}` };

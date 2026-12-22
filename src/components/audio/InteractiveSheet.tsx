@@ -102,7 +102,7 @@ export function InteractiveSheet({ songs, publicMode = false }: { songs: Song[];
         .catch(() => undefined);
     }
     return () => stopAll();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [publicMode]);
 
   useEffect(() => {
@@ -214,7 +214,7 @@ export function InteractiveSheet({ songs, publicMode = false }: { songs: Song[];
   const badCount = Object.values(noteStatus).filter((v) => v === "bad").length;
 
   return (
-    <div className="space-y-6">
+    <div className="touch-area space-y-6">
       {/* Quick Guide */}
       <div className="rounded-2xl border border-gold/25 bg-gold/5 p-4 text-xs leading-relaxed">
         <div className="mb-1.5 font-semibold text-gold">
@@ -398,7 +398,7 @@ export function InteractiveSheet({ songs, publicMode = false }: { songs: Song[];
                   }}
                   className={`flex w-14 flex-col items-center rounded-xl border px-2 py-2.5 text-center transition ${
                     isCur
-                      ? "scale-105 border-gold bg-gold/25 text-white shadow-[0_0_16px_rgba(207,165,91,0.35)]"
+                      ? "scale-105 border-gold bg-gold/25 text-cream shadow-[0_0_16px_rgba(207,165,91,0.35)]"
                       : st === "ok"
                         ? "border-teal/50 bg-teal/15 text-teal"
                         : st === "bad"
@@ -408,8 +408,8 @@ export function InteractiveSheet({ songs, publicMode = false }: { songs: Song[];
                 >
                   {showFingers && <span className="text-[10px] text-gold">{n.bow}</span>}
                   <span className="font-display text-lg font-bold">{noteName(n.note, lang)}</span>
-                  {showFingers && <span className="text-[10px] text-white/60">f{n.finger}</span>}
-                  <span className="mt-0.5 text-[10px] text-white/50">#{n.mi + loopA + 1}</span>
+                  {showFingers && <span className="text-[10px] text-muted">f{n.finger}</span>}
+                  <span className="mt-0.5 text-[10px] text-muted">#{n.mi + loopA + 1}</span>
                 </div>
               );
             })}

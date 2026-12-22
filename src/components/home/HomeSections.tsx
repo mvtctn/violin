@@ -231,7 +231,7 @@ export function CurriculumTimeline({ levels, en }: { levels: Level[]; en: boolea
         {levels.map((l) => (
           <div key={l.id} className="card p-5">
             <div className="flex items-center justify-between">
-              <span className="font-display text-2xl font-bold" style={{ color: l.color }}>
+              <span className="font-display text-2xl font-bold" style={{ color: `color-mix(in srgb, ${l.color} 55%, var(--color-cream))` }}>
                 0{l.order}
               </span>
               <span className="chip !px-2 !py-0.5 text-[10px]">

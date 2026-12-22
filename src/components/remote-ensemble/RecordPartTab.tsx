@@ -1,9 +1,9 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Ensemble } from "@/lib/audio/engine";
+import { audio, Ensemble } from "@/lib/audio/engine";
 import { songById } from "@/content/songs";
 import { computePeaks } from "@/lib/ensemble-dsp";
-import { uploadTakeChunked, type PendingTake } from "@/lib/audio/upload-queue";
+import { uploadTakeChunked, type PendingTake, savedLatencyMs, saveLatencyMs } from "@/lib/audio/upload-queue";
 import { TakeQueuePanel, takeErrorText, useTakeQueue } from "./TakeQueue";
 import { useLang } from "@/lib/i18n-client";
 import { Fingerboard, Staff } from "@/components/MusicArt";
@@ -11,7 +11,6 @@ import { parseSeq } from "@/lib/music";
 import { Icon } from "@/components/art/Icons";
 import type { PartItem, TakeItem } from "./types";
 
-const LATENCY_STORE = "violit_device_latency_ms";
 
 function pickMime(): string {
   if (typeof MediaRecorder === "undefined") return "";
@@ -68,17 +67,12 @@ export function RecordPartTab({
   const timerRef = useRef(0);
   const rafRef = useRef(0);
   const t0Ref = useRef(0);
-  const audioCtxRef = useRef<AudioContext | null>(null);
+  const srcRef = useRef<MediaStreamAudioSourceNode | null>(null);
 
   const recTempo = Math.max(40, Math.round((defaultTempo * tempoPct) / 100));
 
   useEffect(() => {
-    try {
-      const v = Number(localStorage.getItem(LATENCY_STORE));
-      if (Number.isFinite(v) && v >= 0 && v <= 500) setLatencyMs(v);
-    } catch {
-      /* ignore */
-    }
+    setLatencyMs(savedLatencyMs());
   }, []);
 
   const stopAll = useCallback(() => {
@@ -87,10 +81,8 @@ export function RecordPartTab({
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     ensRef.current?.stop();
-    if (audioCtxRef.current) {
-      void audioCtxRef.current.close().catch(() => undefined);
-      audioCtxRef.current = null;
-    }
+    srcRef.current?.disconnect();
+    srcRef.current = null;
   }, []);
 
   useEffect(() => () => stopAll(), [stopAll]);
@@ -110,11 +102,12 @@ export function RecordPartTab({
       });
       streamRef.current = stream;
 
-      const ctx = new AudioContext();
-      audioCtxRef.current = ctx;
+      const ctx = audio();
       const an = ctx.createAnalyser();
       an.fftSize = 512;
-      ctx.createMediaStreamSource(stream).connect(an);
+      const src = ctx.createMediaStreamSource(stream);
+      src.connect(an);
+      srcRef.current = src;
       const buf = new Float32Array(an.fftSize);
       const drawVu = () => {
         an.getFloatTimeDomainData(buf);
@@ -140,11 +133,9 @@ export function RecordPartTab({
         // Compute waveform peaks on client (0 server CPU!)
         let peaks: number[] = [];
         try {
-          const decCtx = new AudioContext();
           const ab = await blob.arrayBuffer();
-          const decoded = await decCtx.decodeAudioData(ab);
+          const decoded = await audio().decodeAudioData(ab);
           peaks = computePeaks(decoded.getChannelData(0), 600);
-          void decCtx.close();
         } catch {
           /* ignore */
         }
@@ -268,11 +259,7 @@ export function RecordPartTab({
       const median = sorted[Math.floor(sorted.length / 2)];
       const est = Math.max(0, Math.min(350, Math.round(median)));
       setLatencyMs(est);
-      try {
-        localStorage.setItem(LATENCY_STORE, String(est));
-      } catch {
-        /* ignore */
-      }
+      saveLatencyMs(est);
       window.clearTimeout(calTimerRef.current);
       calClickTimes.current = [];
       setCalActive(false);

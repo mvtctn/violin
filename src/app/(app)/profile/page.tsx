@@ -10,7 +10,7 @@ export async function generateMetadata() {
 }
 
 export default async function ProfilePage() {
-  const [user, { t }] = await Promise.all([requireUser(), getT()]);
+  const user = await requireUser();
   const p = await ensureProfile(user.id, user.email, user.name);
   const db = sql();
 

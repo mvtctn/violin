@@ -44,6 +44,16 @@ export function detectPitch(buf: Float32Array, sampleRate: number): PitchReading
   return { freq: sampleRate / T0, clarity, rms };
 }
 
+/** Phát khi micro nghe thấy tiếng đàn, để đồng hồ luyện tập biết người học vẫn đang tập. */
+export const PLAYING_EVENT = "violit:playing";
+let lastPlaying = 0;
+function announcePlaying() {
+  const now = Date.now();
+  if (now - lastPlaying < 10_000) return;
+  lastPlaying = now;
+  window.dispatchEvent(new Event(PLAYING_EVENT));
+}
+
 export class Mic {
   private stream: MediaStream | null = null;
   private src: MediaStreamAudioSourceNode | null = null;
@@ -71,6 +81,7 @@ export class Mic {
           if (e.data.pitch) {
             this.lastPitch = e.data.pitch;
             this.lastTime = performance.now();
+            announcePlaying();
           } else if (performance.now() - this.lastTime > 120) {
             this.lastPitch = null;
           }
@@ -103,6 +114,7 @@ export class Mic {
     let s = 0;
     for (let i = 0; i < this.buf.length; i += 8) s += this.buf[i] * this.buf[i];
     this.level = Math.min(1, Math.sqrt(s / (this.buf.length / 8)) * 6);
+    if (r) announcePlaying();
     return r;
   }
 

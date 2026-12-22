@@ -775,7 +775,7 @@ export class Ensemble {
       });
     }
 
-    const useSf = (mixKey: keyof Mix, sfKey: SfKey, defaultGain: number): SfEntry | null => {
+    const pickSf = (mixKey: keyof Mix, sfKey: SfKey, defaultGain: number): SfEntry | null => {
       if (!useSamples) return null;
       const e = sfBank[sfKey];
       if (!e?.ready) return null;
@@ -833,7 +833,7 @@ export class Ensemble {
         return { nt: Math.max(now + 0.01, t0 + t), dur: Math.max(0.05, dur * ratio) };
       };
 
-      const sfViolin = this.sfActive.violin ?? useSf("violin", "violin", 0.85);
+      const sfViolin = this.sfActive.violin ?? pickSf("violin", "violin", 0.85);
       while (iViolin < tl.violin.length && t0 + tl.violin[iViolin].t <= horizon) {
         const n = tl.violin[iViolin];
         const win = n.tied ? null : clampNote(n.t, n.ring ?? n.dur, 0.97);
@@ -850,7 +850,7 @@ export class Ensemble {
         iViolin++;
       }
 
-      const sfViola = this.sfActive.viola ?? useSf("viola", "viola", 0.55);
+      const sfViola = this.sfActive.viola ?? pickSf("viola", "viola", 0.55);
       while (iViola < tl.viola.length && t0 + tl.viola[iViola].t <= horizon) {
         const n = tl.viola[iViola];
         const win = clampNote(n.t, n.dur, 0.96);
@@ -867,7 +867,7 @@ export class Ensemble {
         iViola++;
       }
 
-      const sfCello = this.sfActive.cello ?? useSf("cello", "cello", 0.78);
+      const sfCello = this.sfActive.cello ?? pickSf("cello", "cello", 0.78);
       while (iCello < tl.cello.length && t0 + tl.cello[iCello].t <= horizon) {
         const n = tl.cello[iCello];
         const win = clampNote(n.t, n.dur, 0.95);
@@ -884,7 +884,7 @@ export class Ensemble {
         iCello++;
       }
 
-      const sfKeys = this.sfActive.piano ?? useSf("piano", keySfName, song.piano === "harpsichord" ? 0.62 : 0.72);
+      const sfKeys = this.sfActive.piano ?? pickSf("piano", keySfName, song.piano === "harpsichord" ? 0.62 : 0.72);
       while (iPiano < tl.piano.length && t0 + tl.piano[iPiano].t <= horizon) {
         const n = tl.piano[iPiano];
         const win = clampNote(n.t, n.dur, 1.0);

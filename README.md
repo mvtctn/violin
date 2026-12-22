@@ -13,7 +13,7 @@ Violit là nền tảng học và luyện tập violin trực tuyến song ngữ
 
 ## Tính năng chính
 - **Giáo trình 8 cấp độ** từ vỡ lòng đến biểu diễn & étude (Wohlfahrt, Kayser, Hřímalý, Ševčík, Kreutzer).
-- **Kho 135 bản nhạc hòa tấu mẫu thật** (Baroque, Cổ điển, Lãng mạn, Opera & Dân ca Việt Nam) kèm đệm Piano, Viola, Cello.
+- **Kho 200 bản nhạc hòa tấu mẫu thật** (Baroque, Cổ điển, Lãng mạn, Opera & Dân ca Việt Nam) kèm đệm Piano, Viola, Cello.
 - **Phòng luyện tập & Tuner AudioWorklet YIN**, Drone cao độ, Bản nhạc tương tác (MusicXML), Huấn luyện tư thế MediaPipe chạy 100% cục bộ trên trình duyệt.
 - **Lớp học Giáo viên – Học viên** (nộp bản ghi âm, chấm điểm, nhận xét theo mốc giây) & **Phòng thu Hòa tấu từ xa** (WebRTC + Timeline + LUFS BS.1770-4).
 - **Chứng chỉ PDF có mã QR xác minh** & **Chế độ Nền sáng / Nền tối**.

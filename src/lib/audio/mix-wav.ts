@@ -1,4 +1,6 @@
 "use client";
+import { audio } from "./engine";
+
 /**
  * Trộn nhiều bè âm thanh trên trình duyệt bằng OfflineAudioContext + vang phòng hòa nhạc (OpenAIR IR)
  * và xuất file WAV 16-bit PCM để tải về.
@@ -48,7 +50,7 @@ export function encodeWav(buffer: AudioBuffer): Blob {
 }
 
 export async function mixTracksToWav(tracks: MixTrackSpec[], reverbMix = 0.22): Promise<Blob> {
-  const tmpCtx = new AudioContext();
+  const tmpCtx = audio();
   const decoded: { buf: AudioBuffer; spec: MixTrackSpec }[] = [];
   for (const spec of tracks) {
     const res = await fetch(spec.url);
@@ -58,7 +60,6 @@ export async function mixTracksToWav(tracks: MixTrackSpec[], reverbMix = 0.22): 
     decoded.push({ buf, spec });
   }
   if (!decoded.length) {
-    void tmpCtx.close();
     throw new Error("No tracks available to mix");
   }
 
@@ -71,7 +72,6 @@ export async function mixTracksToWav(tracks: MixTrackSpec[], reverbMix = 0.22): 
   }
   const sr = 44100;
   const maxDur = Math.max(...decoded.map((d) => d.buf.duration + Math.max(0, d.spec.offsetMs / 1000))) + 1.5;
-  void tmpCtx.close();
 
   const off = new OfflineAudioContext(2, Math.ceil(maxDur * sr), sr);
   const master = off.createGain();

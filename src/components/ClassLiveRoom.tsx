@@ -1,4 +1,5 @@
 "use client";
+import { audio } from "@/lib/audio/engine";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang } from "@/lib/i18n-client";
@@ -70,7 +71,6 @@ export function ClassLiveRoom({ classId, currentUserId }: { classId: string; cur
   const lastSignalRef = useRef(0);
   const localStreamRef = useRef<MediaStream | null>(null);
   const audioElsRef = useRef<Map<string, HTMLAudioElement>>(new Map());
-  const audioCtxRef = useRef<AudioContext | null>(null);
   const iceServersRef = useRef<RTCIceServer[]>([]);
   const sessionIdRef = useRef<string | null>(null);
 
@@ -111,8 +111,7 @@ export function ClassLiveRoom({ classId, currentUserId }: { classId: string; cur
 
   /** Đo mức tiếng của một luồng, trả hàm dừng đo. */
   const meter = useCallback((stream: MediaStream, onLevel: (v: number) => void) => {
-    const ctx = (audioCtxRef.current ??= new AudioContext());
-    void ctx.resume().catch(() => undefined);
+    const ctx = audio();
     const src = ctx.createMediaStreamSource(stream);
     const an = ctx.createAnalyser();
     an.fftSize = 2048;

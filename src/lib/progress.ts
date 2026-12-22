@@ -85,7 +85,7 @@ export async function ensureProfile(userId: string, email: string | null, name: 
 
 export type LearnerState = {
   profile: Profile;
-  completed: Map<string, { best_score: number }>;
+  completed: Map<string, { best_score: number; self: boolean }>;
   passedTests: Set<string>;
   bestTest: Map<string, number>;
   badges: Map<string, string>;
@@ -96,7 +96,7 @@ export async function getState(userId: string, email: string | null, name: strin
   // Bản sao: hồ sơ trong cache dùng chung cho mọi yêu cầu, không được sửa trực tiếp
   const profile = { ...(await ensureProfile(userId, email, name)) };
   const [lp, tests, badges] = await Promise.all([
-    db<{ lesson_id: string; best_score: number }[]>`SELECT lesson_id, best_score FROM lesson_progress WHERE user_id = ${userId} AND status = 'completed'`,
+    db<{ lesson_id: string; best_score: number; self_reported: boolean }[]>`SELECT lesson_id, best_score, self_reported FROM lesson_progress WHERE user_id = ${userId} AND status = 'completed'`,
     db<{ level_id: string; best: number; passed: boolean }[]>`
       SELECT level_id, max(round(score * 100.0 / total))::int AS best, bool_or(passed) AS passed
       FROM test_attempts WHERE user_id = ${userId} GROUP BY level_id`,
@@ -106,7 +106,7 @@ export async function getState(userId: string, email: string | null, name: strin
   if (profile.last_practice_date && dayDiff(vnToday(), profile.last_practice_date) > 1) profile.streak = 0;
   return {
     profile,
-    completed: new Map(lp.map((r) => [r.lesson_id, { best_score: r.best_score }])),
+    completed: new Map(lp.map((r) => [r.lesson_id, { best_score: r.best_score, self: r.self_reported }])),
     passedTests: new Set(tests.filter((t) => t.passed).map((t) => t.level_id)),
     bestTest: new Map(tests.map((t) => [t.level_id, t.best])),
     badges: new Map(badges.map((b) => [b.badge_id, b.earned_at.toISOString()])),

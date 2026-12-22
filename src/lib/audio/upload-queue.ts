@@ -131,3 +131,25 @@ export async function uploadTakeChunked(
     return { ok: false, error: "network_error" };
   }
 }
+
+const LATENCY_STORE = "violit_device_latency_ms";
+const DEFAULT_LATENCY_MS = 40;
+
+/** Độ trễ thiết bị đã đo ở tab Thu bè (nghe tiếng gõ → chạm), dùng chung cho mọi cách thu. */
+export function savedLatencyMs(): number {
+  try {
+    const raw = localStorage.getItem(LATENCY_STORE);
+    const v = Number(raw);
+    return raw !== null && Number.isFinite(v) && v >= 0 && v <= 500 ? v : DEFAULT_LATENCY_MS;
+  } catch {
+    return DEFAULT_LATENCY_MS;
+  }
+}
+
+export function saveLatencyMs(ms: number) {
+  try {
+    localStorage.setItem(LATENCY_STORE, String(ms));
+  } catch {
+    /* trình duyệt chặn lưu trữ */
+  }
+}

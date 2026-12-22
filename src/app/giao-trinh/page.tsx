@@ -75,7 +75,7 @@ export default async function Syllabus() {
         {levels.map((l) => (
           <section key={l.id} className="mt-12" aria-labelledby={l.id}>
             <h2 id={l.id} className="font-display text-3xl">
-              <span style={{ color: l.color }}>{en ? `Level ${l.order}` : `Cấp ${l.order}`}</span> – {l.title} <span className="text-base text-muted">({l.tier})</span>
+              <span style={{ color: `color-mix(in srgb, ${l.color} 55%, var(--color-cream))` }}>{en ? `Level ${l.order}` : `Cấp ${l.order}`}</span> – {l.title} <span className="text-base text-muted">({l.tier})</span>
             </h2>
             <p className="mt-2 text-muted">{l.description}</p>
             <ol className="mt-4 space-y-4">

@@ -11,7 +11,7 @@ import { ViolinParts } from "./ViolinArt";
 import { BowAnimation, BowHoldArt, NoteValues, PostureArt } from "./MusicArt";
 import { ListenBlock } from "./audio/ListenBlock";
 import { PlayAlong } from "./audio/PlayAlong";
-import { EarExercise, PitchExercise, QuizExercise, RhythmExercise } from "./audio/Exercises";
+import { EarExercise, PitchExercise, QuizExercise, RhythmExercise, type ScoreExtra } from "./audio/Exercises";
 import { Recorder } from "./audio/Recorder";
 import { Icon, IconTile } from "./art/Icons";
 
@@ -116,25 +116,25 @@ export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLab
   const lang = useLang();
   const total = lesson.steps.length + 1;
   const [i, setI] = useState(0);
-  const [result, setResult] = useState<{ passed: boolean; xp: number; score: number } | null>(null);
+  const [result, setResult] = useState<{ passed: boolean; xp: number; score: number; self?: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const onExercise = i === lesson.steps.length;
 
-  async function submit(score: number) {
+  async function submit(score: number, extra: ScoreExtra = {}) {
     if (guestMode) {
       const passed = score >= 70;
-      setResult({ passed, xp: passed ? 25 : 0, score });
+      setResult({ passed, xp: passed ? 25 : 0, score, self: extra.self });
       return;
     }
     setSaving(true);
     setErr(null);
     try {
-      const r = await api<{ passed: boolean; xp: number }>("/api/progress/lesson", "POST", { lessonId: lesson.id, score });
-      setResult({ ...r, score });
+      const r = await api<{ passed: boolean; xp: number; score: number; self: boolean }>("/api/progress/lesson", "POST", { lessonId: lesson.id, score, ...extra });
+      setResult(r);
       router.refresh();
-    } catch {
-      setErr(t("c.errSave"));
+    } catch (e) {
+      setErr(t(e instanceof Error && e.message === "recording_too_short" ? "l.recTooShort" : "c.errSave"));
     } finally {
       setSaving(false);
     }
@@ -180,11 +180,12 @@ export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLab
                 <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-gold/20 text-gold">
                   <Icon name={result.passed ? "sparkle" : "target"} className="h-8 w-8" />
                 </div>
-                <h3 className="mt-3 font-display text-3xl">{result.passed ? t("l.doneTitle") : t("l.almostTitle")}</h3>
+                <h3 className="mt-3 font-display text-3xl">{result.passed ? t(result.self ? "l.practisedTitle" : "l.doneTitle") : t("l.almostTitle")}</h3>
                 <p className="mt-2 text-muted">
-                  {t("l.score", { s: result.score, xp: result.xp })}
+                  {result.self && result.passed ? t("l.practisedXp", { xp: result.xp }) : t("l.score", { s: result.score, xp: result.xp })}
                   {result.passed ? "" : t("l.needPass")}
                 </p>
+                {result.self && result.passed && ex.type !== "record" && <p className="mx-auto mt-1 max-w-md text-sm text-muted">{t("l.practisedHint")}</p>}
                 <div className="mt-6 flex flex-wrap justify-center gap-3">
                   <button onClick={() => setResult(null)} className="btn btn-ghost">
                     {t("c.retry")}
@@ -221,7 +222,7 @@ export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLab
             ) : (
               <div className="space-y-3">
                 <p className="text-lg">{ex.prompt}</p>
-                <Recorder lessonId={lesson.id} songId={ex.songId} defaultTitle={lesson.title} onSaved={() => submit(100)} />
+                <Recorder lessonId={lesson.id} songId={ex.songId} defaultTitle={lesson.title} onSaved={(id) => submit(100, { self: true, recordingId: id })} />
               </div>
             )}
             {err && <p className="mt-3 rounded-xl bg-red-500/15 px-4 py-2 text-sm text-red-200">{err}</p>}

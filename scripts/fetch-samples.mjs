@@ -3,9 +3,8 @@
  * Tải bộ mẫu FluidR3_GM (MIT) từ gleitz/midi-js-soundfonts về public/samples/fluidr3/
  * để tự host 100% cục bộ cho smplr (không gọi CDN ngoài khi chạy app).
  */
-import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { pipeline } from "node:stream/promises";
 import { gzipSync } from "node:zlib";
 
 const ROOT = resolve(process.cwd());

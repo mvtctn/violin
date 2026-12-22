@@ -91,7 +91,7 @@ export function AdminTeachersClient() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div>
-        <h1 className="font-display text-3xl font-bold text-[#F6EDDF]">
+        <h1 className="font-display text-3xl font-bold text-cream">
           {en ? "Teacher Applications" : "Duyệt đơn giáo viên"}
         </h1>
         <p className="mt-1 text-sm text-muted">
@@ -101,12 +101,12 @@ export function AdminTeachersClient() {
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          [en ? "Pending" : "Chờ duyệt", stats.pending, "#CFA55B"],
-          [en ? "> 3 days" : "Chờ > 3 ngày", stats.overdue, "#C55D8A"],
-          [en ? "Needs info" : "Cần bổ sung", stats.needsInfo, "#EED9A4"],
-          [en ? "Approved" : "Đã duyệt", stats.approved, "#5FB3A1"],
+          [en ? "Pending" : "Chờ duyệt", stats.pending, "var(--color-gold)"],
+          [en ? "> 3 days" : "Chờ > 3 ngày", stats.overdue, "var(--color-rose)"],
+          [en ? "Needs info" : "Cần bổ sung", stats.needsInfo, "var(--color-gold-light)"],
+          [en ? "Approved" : "Đã duyệt", stats.approved, "var(--color-teal)"],
         ].map(([lbl, val, col]) => (
-          <div key={String(lbl)} className="rounded-2xl border border-white/10 bg-[#2A1B37] p-4">
+          <div key={String(lbl)} className="rounded-2xl border border-white/10 bg-plum p-4">
             <div className="font-display text-2xl font-bold tabular-nums" style={{ color: String(col) }}>{val}</div>
             <div className="text-xs text-muted">{lbl}</div>
           </div>
@@ -119,27 +119,27 @@ export function AdminTeachersClient() {
             key={st}
             type="button"
             onClick={() => setFilter(st)}
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold ${filter === st ? "bg-[#CFA55B] text-[#171020]" : "bg-[#2A1B37] text-muted"}`}
+            className={`rounded-full px-4 py-1.5 text-xs font-semibold ${filter === st ? "bg-gold text-night" : "bg-plum text-muted"}`}
           >
             {st}
           </button>
         ))}
       </div>
 
-      {msg && <p className="text-sm text-[#5FB3A1]">{msg}</p>}
+      {msg && <p className="text-sm text-teal">{msg}</p>}
       {err && <p className="text-sm text-red-300">{err}</p>}
 
       <div className="space-y-4">
         {items.length === 0 ? (
-          <div className="rounded-3xl border border-white/10 bg-[#2A1B37] p-8 text-center text-sm text-muted">
+          <div className="rounded-3xl border border-white/10 bg-plum p-8 text-center text-sm text-muted">
             {en ? "No applications in this queue." : "Chưa có đơn nào trong mục này."}
           </div>
         ) : (
           items.map((it) => (
-            <div key={it.id} className="space-y-4 rounded-3xl border border-white/10 bg-[#2A1B37] p-5">
+            <div key={it.id} className="space-y-4 rounded-3xl border border-white/10 bg-plum p-5">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <div className="font-display text-xl font-bold text-[#F6EDDF]">
+                  <div className="font-display text-xl font-bold text-cream">
                     {it.teacher_name} <span className="text-xs font-normal text-muted">v{it.version}</span>
                   </div>
                   <div className="text-xs text-muted">
@@ -148,17 +148,17 @@ export function AdminTeachersClient() {
                 </div>
                 <div className="flex items-center gap-2">
                   {it.isOverdue && (
-                    <span className="rounded-full bg-[#C55D8A] px-2.5 py-1 text-[10px] font-bold text-white">
+                    <span className="rounded-full bg-rose px-2.5 py-1 text-[10px] font-bold text-white">
                       {en ? `Waiting ${it.waitDays}d` : `Chờ ${it.waitDays} ngày`}
                     </span>
                   )}
-                  <span className={`rounded-full px-3 py-1 text-xs font-bold ${it.status === "approved" ? "bg-[#5FB3A1] text-[#171020]" : "bg-[#171020] text-[#EED9A4]"}`}>
+                  <span className={`rounded-full px-3 py-1 text-xs font-bold ${it.status === "approved" ? "bg-teal text-night" : "bg-night text-gold-light"}`}>
                     {it.status} ({it.teacher_status})
                   </span>
                 </div>
               </div>
 
-              <div className="grid gap-2 rounded-2xl bg-[#171020] p-4 text-xs sm:grid-cols-2">
+              <div className="grid gap-2 rounded-2xl bg-night p-4 text-xs sm:grid-cols-2">
                 <div><b>{en ? "School:" : "Trường:"}</b> {str(it.form, "school")}</div>
                 <div><b>{en ? "Teacher:" : "Thầy dạy:"}</b> {str(it.form, "teacherName")}</div>
                 <div><b>{en ? "Degrees:" : "Bằng cấp:"}</b> {str(it.form, "degrees")}</div>
@@ -169,14 +169,14 @@ export function AdminTeachersClient() {
                 <div>
                   <b>Video:</b>{" "}
                   {typeof it.form?.videoUrl === "string" && /^https?:\/\//i.test(it.form.videoUrl) ? (
-                    <a href={it.form.videoUrl} target="_blank" rel="noreferrer" className="text-[#CFA55B] underline">
+                    <a href={it.form.videoUrl} target="_blank" rel="noreferrer" className="text-gold underline">
                       {it.form.videoUrl}
                     </a>
                   ) : "—"}
                 </div>
               </div>
 
-              <p className="rounded-2xl bg-[#171020] p-3 text-xs text-[#F6EDDF]/85 whitespace-pre-wrap">
+              <p className="rounded-2xl bg-night p-3 text-xs text-cream/85 whitespace-pre-wrap">
                 {str(it.form, "methodBio")}
               </p>
 
@@ -188,7 +188,7 @@ export function AdminTeachersClient() {
                       href={`/api/admin/teachers/files/${f.id}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="rounded-full border border-[#CFA55B]/40 bg-[#171020] px-3 py-1 text-xs text-[#EED9A4] hover:border-[#CFA55B]"
+                      className="rounded-full border border-gold/40 bg-night px-3 py-1 text-xs text-gold-light hover:border-gold"
                     >
                       📎 {f.kind} ({(f.size_bytes / 1024).toFixed(0)} KB)
                     </a>
@@ -204,9 +204,9 @@ export function AdminTeachersClient() {
                       value={adminNotes[it.id] ?? ""}
                       onChange={(e) => setAdminNotes((p) => ({ ...p, [it.id]: e.target.value }))}
                       placeholder={en ? "Identity OK, evidence OK, no risk..." : "Danh tính khớp, minh chứng hợp lệ, không rủi ro..."}
-                      className="input bg-[#171020] text-xs"
+                      className="input bg-night text-xs"
                     />
-                    <button type="button" onClick={() => void saveNote(it.id)} className="rounded-full border border-white/20 px-3 text-xs text-[#F6EDDF]">
+                    <button type="button" onClick={() => void saveNote(it.id)} className="rounded-full border border-white/20 px-3 text-xs text-cream">
                       {en ? "Save" : "Lưu"}
                     </button>
                   </div>
@@ -217,16 +217,16 @@ export function AdminTeachersClient() {
                     value={notes[it.id] ?? ""}
                     onChange={(e) => setNotes((p) => ({ ...p, [it.id]: e.target.value }))}
                     placeholder={en ? "Required for needs_info, reject, revoke" : "Bắt buộc khi yêu cầu bổ sung, từ chối, thu hồi"}
-                    className="input bg-[#171020] text-xs"
+                    className="input bg-night text-xs"
                   />
                 </div>
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => void decide(it.id, "approved")} className="rounded-full bg-[#5FB3A1] px-4 py-1.5 text-xs font-bold text-[#171020]">
+                <button type="button" onClick={() => void decide(it.id, "approved")} className="rounded-full bg-teal px-4 py-1.5 text-xs font-bold text-night">
                   ✓ {en ? "Approve" : "Duyệt"}
                 </button>
-                <button type="button" onClick={() => void decide(it.id, "needs_info")} className="rounded-full bg-[#CFA55B] px-4 py-1.5 text-xs font-bold text-[#171020]">
+                <button type="button" onClick={() => void decide(it.id, "needs_info")} className="rounded-full bg-gold px-4 py-1.5 text-xs font-bold text-night">
                   {en ? "Request info" : "Yêu cầu bổ sung"}
                 </button>
                 <button type="button" onClick={() => void decide(it.id, "rejected")} className="rounded-full border border-red-400/40 px-4 py-1.5 text-xs text-red-300">
@@ -249,11 +249,11 @@ export function AdminTeachersClient() {
       </div>
 
       {audit.length > 0 && (
-        <div className="rounded-3xl border border-white/10 bg-[#2A1B37] p-5">
-          <h2 className="mb-3 font-semibold text-[#EED9A4]">admin_audit</h2>
+        <div className="rounded-3xl border border-white/10 bg-plum p-5">
+          <h2 className="mb-3 font-semibold text-gold-light">admin_audit</h2>
           <div className="space-y-1.5 text-xs">
             {audit.map((a) => (
-              <div key={a.id} className="flex justify-between rounded-xl bg-[#171020] px-3 py-2">
+              <div key={a.id} className="flex justify-between rounded-xl bg-night px-3 py-2">
                 <span><b>{a.actor_name}</b> · {a.action}</span>
                 <span className="text-muted tabular-nums">{new Date(a.at).toLocaleString()}</span>
               </div>

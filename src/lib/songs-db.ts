@@ -1,3 +1,4 @@
+import { composerFor } from "@/content/localize";
 import "server-only";
 import { sql } from "./db";
 import { BoundedTtlCache, cached } from "./cache";
@@ -63,7 +64,7 @@ function mapRow(r: DbSongRow, lang: Lang): Song & { origin: "vn" | "world" } {
   const base: Song = {
     id: r.id,
     title: lang === "en" && r.title_en ? r.title_en : r.title,
-    composer: r.composer,
+    composer: composerFor(r.composer, lang),
     difficulty: r.difficulty,
     bpm: r.bpm,
     beatsPerBar: r.beats_per_bar,

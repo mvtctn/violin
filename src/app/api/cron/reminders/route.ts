@@ -1,16 +1,23 @@
 import { after } from "next/server";
-import { getVapid } from "@/lib/app-secrets";
 import { resumeBroadcasts } from "@/lib/broadcast";
-import { sendPush } from "@/lib/push";
+import { sendDueReminders } from "@/lib/reminders";
 import { json } from "@/lib/api";
 import { sql } from "@/lib/db";
 import { vnToday } from "@/lib/progress";
 import { isMailerConfigured, hashEmail, sendMail } from "@/lib/mailer";
-import { buildPracticeReminderEmail, buildReengagementEmail, buildWeeklySummaryEmail } from "@/lib/email-templates";
+import { buildReengagementEmail, buildWeeklySummaryEmail } from "@/lib/email-templates";
 
 export const dynamic = "force-dynamic";
 
 const MAX_PER_RUN = 200;
+
+async function notRecentlyMailed<T extends { email: string }>(template: string, days: number, rows: readonly T[]): Promise<T[]> {
+  const recent = await sql()<{ h: string }[]>`
+    SELECT DISTINCT recipient_hash AS h FROM email_log
+    WHERE template = ${template} AND created_at >= now() - make_interval(days => ${days})`;
+  const seen = new Set(recent.map((x) => x.h));
+  return rows.filter((r) => !seen.has(hashEmail(r.email))).slice(0, MAX_PER_RUN);
+}
 
 async function handleReminders(req: Request) {
   const secret = process.env.CRON_SECRET;
@@ -19,89 +26,19 @@ async function handleReminders(req: Request) {
     return json({ error: "unauthorized" }, 401);
   }
   after(() => resumeBroadcasts(50_000));
-  const vapid = await getVapid();
-  const pushEnabled = Boolean(vapid);
-  const mailEnabled = await isMailerConfigured();
-  if (!pushEnabled && !mailEnabled) {
-    return json({ enabled: false, sent: 0, emailsSent: 0, cleaned: 0 }, 200);
-  }
-
-  const target = new Date(Date.now() + 10 * 60 * 1000);
-  const fmt = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Ho_Chi_Minh",
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(target);
-  const map: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-  const wk = map[fmt.find((p) => p.type === "weekday")?.value ?? "Sun"] ?? 0;
-  const hh = fmt.find((p) => p.type === "hour")?.value ?? "00";
-  const mm = fmt.find((p) => p.type === "minute")?.value ?? "00";
-  const hhmm = `${hh}:${mm}`;
+  const wk = new Date(`${vnToday()}T00:00:00Z`).getUTCDay();
 
   const url = new URL(req.url);
   const task = url.searchParams.get("task") ?? "all"; // all | reminders | reengage | weekly
   const forceWeekly = url.searchParams.get("force") === "1";
 
   const db = sql();
-  let sent = 0;
-  let cleaned = 0;
-  if (vapid && (task === "all" || task === "reminders")) {
-    const rows = await db<{ endpoint: string; p256dh: string; auth: string; lang: string; focus: string; minutes: number }[]>`
-      SELECT ps.endpoint, ps.p256dh, ps.auth, ps.lang, s.focus, s.minutes
-      FROM schedules s
-      JOIN push_subscriptions ps ON ps.user_id = s.user_id
-      WHERE s.weekday = ${wk} AND s.time_of_day = ${hhmm}
-      LIMIT ${MAX_PER_RUN}`;
-
-    for (const r of rows) {
-      const en = r.lang === "en";
-      const payload = {
-        title: en ? "Time to practice violin!" : "Sắp đến giờ tập violin!",
-        body: en
-          ? `${r.minutes} min session in 10 minutes${r.focus ? `: ${r.focus}` : ""}.`
-          : `Còn 10 phút nữa tới buổi tập ${r.minutes} phút${r.focus ? `: ${r.focus}` : ""}.`,
-        url: "/practice",
-      };
-      const res = await sendPush(vapid, r, payload);
-      if (res === "sent") sent++;
-      else if (res === "gone") cleaned++;
-    }
-  }
-
-  let emailsSent = 0;
-  if (mailEnabled && (task === "all" || task === "reminders")) {
-    const emailRows = await db<{ email: string; display_name: string | null; locale: string | null; focus: string; minutes: number }[]>`
-      SELECT DISTINCT ON (p.user_id) p.email, p.display_name, p.locale, s.focus, s.minutes
-      FROM schedules s
-      JOIN profiles p ON p.user_id = s.user_id
-      WHERE s.weekday = ${wk}
-        AND s.time_of_day = ${hhmm}
-        AND p.practice_reminder = true
-        AND p.suspended_at IS NULL
-        AND p.email IS NOT NULL
-        AND p.email <> ''
-      LIMIT ${MAX_PER_RUN}`;
-
-    for (const r of emailRows) {
-      const res = await sendMail(
-        buildPracticeReminderEmail({
-          to: r.email,
-          name: r.display_name,
-          minutes: r.minutes,
-          focus: r.focus,
-          en: r.locale === "en",
-        }),
-        { template: "practice_reminder" },
-      );
-      if (res.sent) emailsSent++;
-    }
-  }
+  const due = task === "all" || task === "reminders" ? await sendDueReminders() : { sent: 0, emailsSent: 0, cleaned: 0, due: 0 };
+  const mailEnabled = task !== "reminders" && (await isMailerConfigured());
 
   let reengageSent = 0;
   if (mailEnabled && (task === "all" || task === "reengage")) {
-    const inactiveRows = await db<{ email: string; display_name: string | null; locale: string | null }[]>`
+    const inactiveRows = await notRecentlyMailed("reengage_d2", 14, await db<{ email: string; display_name: string | null; locale: string | null }[]>`
       SELECT p.email, p.display_name, p.locale
       FROM profiles p
       WHERE p.user_id <> '__deleted_user__'
@@ -114,15 +51,9 @@ async function handleReminders(req: Request) {
           (p.last_practice_date BETWEEN ${vnToday()}::date - 7 AND ${vnToday()}::date - 2)
           OR (p.last_practice_date IS NULL AND p.created_at BETWEEN now() - interval '7 days' AND now() - interval '2 days')
         )
-      LIMIT ${MAX_PER_RUN}`;
+      ORDER BY p.user_id`);
 
     for (const r of inactiveRows) {
-      const h = hashEmail(r.email);
-      const [recent] = await db<{ id: string }[]>`
-        SELECT id FROM email_log
-        WHERE recipient_hash = ${h} AND template = 'reengage_d2' AND created_at >= now() - interval '14 days'
-        LIMIT 1`;
-      if (recent) continue;
       const res = await sendMail(
         buildReengagementEmail({ to: r.email, name: r.display_name, en: r.locale === "en" }),
         { template: "reengage_d2" },
@@ -134,7 +65,7 @@ async function handleReminders(req: Request) {
   let weeklySent = 0;
   const isSunday = wk === 0;
   if (mailEnabled && ((task === "all" && isSunday) || task === "weekly") && (isSunday || forceWeekly)) {
-    const weeklyRows = await db<{
+    const weeklyRows = await notRecentlyMailed("weekly_summary", 6, await db<{
       email: string;
       display_name: string | null;
       locale: string | null;
@@ -153,15 +84,9 @@ async function handleReminders(req: Request) {
         AND p.suspended_at IS NULL
         AND p.email IS NOT NULL
         AND p.email <> ''
-      LIMIT ${MAX_PER_RUN}`;
+      ORDER BY p.user_id`);
 
     for (const r of weeklyRows) {
-      const h = hashEmail(r.email);
-      const [recent] = await db<{ id: string }[]>`
-        SELECT id FROM email_log
-        WHERE recipient_hash = ${h} AND template = 'weekly_summary' AND created_at >= now() - interval '6 days'
-        LIMIT 1`;
-      if (recent) continue;
       const res = await sendMail(
         buildWeeklySummaryEmail({
           to: r.email,
@@ -177,7 +102,7 @@ async function handleReminders(req: Request) {
     }
   }
 
-  return json({ ok: true, checkedTime: hhmm, weekday: wk, sent, emailsSent, reengageSent, weeklySent, cappedAt: MAX_PER_RUN });
+  return json({ ok: true, ...due, reengageSent, weeklySent, cappedAt: MAX_PER_RUN });
 }
 
 export async function GET(req: Request) {

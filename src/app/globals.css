@@ -247,13 +247,13 @@ html[data-theme="light"] {
   --color-plum: #F1E9DC;
   --color-cream: #1F1727;
   --color-muted: #5F5347;
-  --color-gold: #A37524;
+  --color-gold: #875E19;
   --color-gold-deep: #7B5614;
-  --color-gold-light: #8C621B;
+  --color-gold-light: #7B5614;
   --color-amber: #A66E1B;
   --color-wood: #8C411C;
   --color-rose: #A63A69;
-  --color-teal: #1D7A69;
+  --color-teal: #1A6F5F;
 }
 
 html[data-theme="light"] body {
@@ -387,7 +387,7 @@ html[data-theme="light"] [class*="text-[#EED9A4]"] {
   color: #7B5614 !important;
 }
 html[data-theme="light"] [class*="text-[#CFA55B]"] {
-  color: #9A6D1F !important;
+  color: var(--color-gold) !important;
 }
 /* Intentional dark stage (e.g. Violin Hero musical highway) stays dark with crisp cream text in Light Mode */
 html[data-theme="light"] [data-dark-stage="true"] {
@@ -419,15 +419,15 @@ html[data-theme="light"] [data-dark-stage="true"] .btn-ghost {
   color: #F6EDDF !important;
 }
 html[data-theme="light"] .bg-\[\#CFA55B\] {
-  background-color: #A37524 !important;
+  background-color: var(--color-gold) !important;
   color: #FFFFFF !important;
 }
 html[data-theme="light"] .bg-\[\#5FB3A1\] {
-  background-color: #1D7A69 !important;
+  background-color: var(--color-teal) !important;
   color: #FFFFFF !important;
 }
 html[data-theme="light"] .text-\[\#5FB3A1\] {
-  color: #1D7A69 !important;
+  color: var(--color-teal) !important;
 }
 html[data-theme="light"] .text-red-200,
 html[data-theme="light"] .text-red-300 {
@@ -492,4 +492,36 @@ html[data-theme="light"] .violet-glass-card {
   height: 1px;
   background: linear-gradient(90deg, transparent 0%, rgba(68, 147, 240, 0.7) 35%, rgba(146, 92, 255, 0.95) 50%, rgba(68, 147, 240, 0.7) 65%, transparent 100%);
   box-shadow: 0 0 28px 2px rgba(125, 77, 229, 0.55);
+}
+
+/* Vùng chạm tối thiểu 40px trên màn hình cảm ứng */
+@media (pointer: coarse) {
+  .touch-area :is(button, select, summary, a.btn),
+  .touch-area input:not([type="checkbox"], [type="radio"], [type="range"]) {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  .touch-area label:has(input) {
+    min-height: 40px;
+  }
+  .touch-area input[type="range"] {
+    height: 40px;
+  }
+}
+
+/* Nội dung nằm trên màu bìa lớp (luôn tối) giữ bảng màu nền tối */
+html[data-theme="light"] .on-cover {
+  --color-night: #171020;
+  --color-cream: #F6EDDF;
+  --color-muted: #B8AB9B;
+  --color-gold: #CFA55B;
+  --color-gold-light: #EED9A4;
+  --color-teal: #5FB3A1;
+}
+html[data-theme="light"] .on-cover [class*="text-cream"],
+html[data-theme="light"] .on-cover [class*="text-[#F6EDDF]"] {
+  color: #F6EDDF !important;
+}
+html[data-theme="light"] .on-cover [class*="text-[#EED9A4]"] {
+  color: #EED9A4 !important;
 }

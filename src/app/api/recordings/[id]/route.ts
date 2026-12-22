@@ -1,3 +1,4 @@
+import { audioResponse } from "@/lib/audio-response";
 import { z } from "zod";
 import { guard } from "@/lib/api";
 import { sql } from "@/lib/db";
@@ -13,9 +14,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   if (!UUID.test(id)) return new Response("not found", { status: 404 });
   const rows = await sql()<{ mime: string; data: Buffer }[]>`SELECT mime, data FROM recordings WHERE id = ${id} AND user_id = ${user.id}`;
   if (!rows.length) return new Response("not found", { status: 404 });
-  return new Response(new Uint8Array(rows[0].data), {
-    headers: { "Content-Type": rows[0].mime, "Cache-Control": "private, max-age=3600" },
-  });
+  return audioResponse(req, rows[0].data, rows[0].mime, { "Cache-Control": "private, max-age=3600" });
 }
 
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {

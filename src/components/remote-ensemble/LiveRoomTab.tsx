@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { audio, click, makeBus } from "@/lib/audio/engine";
+import { audio, click, getAudioLatency, makeBus } from "@/lib/audio/engine";
 import { computePeaks } from "@/lib/ensemble-dsp";
-import { uploadTakeChunked, type PendingTake } from "@/lib/audio/upload-queue";
+import { uploadTakeChunked, type PendingTake, savedLatencyMs } from "@/lib/audio/upload-queue";
 import { TakeQueuePanel, takeErrorText, useTakeQueue } from "./TakeQueue";
 import { useLang } from "@/lib/i18n-client";
 import type { PartItem } from "./types";
@@ -73,21 +73,25 @@ export function LiveRoomTab({
   const iceRef = useRef<RTCIceServer[]>([{ urls: ["stun:stun.l.google.com:19302"] }]);
   const pcsRef = useRef<Map<string, RTCPeerConnection>>(new Map());
   const audioElsRef = useRef<Map<string, HTMLAudioElement>>(new Map());
-  const metersRef = useRef<Map<string, { ctx: AudioContext; raf: number }>>(new Map());
+  const metersRef = useRef<Map<string, { src: MediaStreamAudioSourceNode; raf: number }>>(new Map());
   const recRef = useRef<MediaRecorder | null>(null);
   const recChunksRef = useRef<Blob[]>([]);
   const recStartedAtRef = useRef<number>(0);
   const metroRef = useRef<number>(0);
-  const metroTimeoutRef = useRef<number>(0);
+  const metroRunRef = useRef(0);
+  const metroNodesRef = useRef<{ stop: (t?: number) => void }[]>([]);
+  /** Giờ máy này lúc hết ô nhịp đếm vào, để đặt bản thu đúng chỗ trên dòng thời gian. */
+  const musicStartRef = useRef<number | null>(null);
   const serverOffsetRef = useRef<number>(0);
   const lastEventIdRef = useRef<string>("");
   const seenIdsRef = useRef<Set<string>>(new Set());
 
   const stopMetro = useCallback(() => {
-    window.clearTimeout(metroTimeoutRef.current);
+    metroRunRef.current++;
     window.clearInterval(metroRef.current);
-    metroTimeoutRef.current = 0;
     metroRef.current = 0;
+    for (const n of metroNodesRef.current) n.stop();
+    metroNodesRef.current = [];
   }, []);
 
   const act = useCallback(
@@ -97,9 +101,11 @@ export function LiveRoomTab({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      return r.json().catch(() => ({}));
+      const j = await r.json().catch(() => ({}));
+      if (j.error === "room_full") setMsg(en ? "The room is full. Remove someone first." : "Phòng đã đủ người. Hãy cho một người rời phòng trước.");
+      return j;
     },
-    [projectId],
+    [projectId, en],
   );
 
   const closePeer = useCallback((peerId: string) => {
@@ -120,7 +126,7 @@ export function LiveRoomTab({
     const meter = metersRef.current.get(peerId);
     if (meter) {
       cancelAnimationFrame(meter.raf);
-      void meter.ctx.close().catch(() => undefined);
+      meter.src.disconnect();
       metersRef.current.delete(peerId);
     }
     setPeerStates((p) => {
@@ -154,6 +160,10 @@ export function LiveRoomTab({
         const mr = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 128000 } : undefined);
         recChunksRef.current = [];
         recStartedAtRef.current = Date.now();
+        musicStartRef.current = null;
+        mr.onstart = () => {
+          recStartedAtRef.current = Date.now();
+        };
         mr.ondataavailable = (e) => {
           if (e.data.size > 0) recChunksRef.current.push(e.data);
         };
@@ -166,10 +176,8 @@ export function LiveRoomTab({
           const blob = new Blob(chunks, { type: cleanMime });
           let peaks: number[] = [];
           try {
-            const dec = new AudioContext();
-            const decoded = await dec.decodeAudioData(await blob.arrayBuffer());
+            const decoded = await audio().decodeAudioData(await blob.arrayBuffer());
             peaks = computePeaks(decoded.getChannelData(0), 600);
-            void dec.close();
           } catch {
             /* ignore */
           }
@@ -180,7 +188,8 @@ export function LiveRoomTab({
             mime: cleanMime,
             durationMs: durMs,
             tempoBpm: defaultTempo,
-            latencyMs: 0,
+            latencyMs: savedLatencyMs(),
+            countInMs: Math.max(0, Math.round((musicStartRef.current ?? recStartedAtRef.current) - recStartedAtRef.current)),
             peaks,
             note: "Live HQ",
             blob,
@@ -219,10 +228,11 @@ export function LiveRoomTab({
 
     if (!metersRef.current.has(peerId)) {
       try {
-        const ctx = new AudioContext();
+        const ctx = audio();
         const an = ctx.createAnalyser();
         an.fftSize = 256;
-        ctx.createMediaStreamSource(stream).connect(an);
+        const src = ctx.createMediaStreamSource(stream);
+        src.connect(an);
         const buf = new Float32Array(an.fftSize);
         let raf = 0;
         const tick = () => {
@@ -231,9 +241,11 @@ export function LiveRoomTab({
           for (const v of buf) peak = Math.max(peak, Math.abs(v));
           setPeerLevels((prev) => ({ ...prev, [peerId]: Math.min(1, peak * 2) }));
           raf = requestAnimationFrame(tick);
+          const m = metersRef.current.get(peerId);
+          if (m) m.raf = raf;
         };
         raf = requestAnimationFrame(tick);
-        metersRef.current.set(peerId, { ctx, raf });
+        metersRef.current.set(peerId, { src, raf });
       } catch {
         /* ignore meter init error */
       }
@@ -357,20 +369,28 @@ export function LiveRoomTab({
   const scheduleSyncedMetro = useCallback(
     (startAtMs: number, bpm: number) => {
       stopMetro();
-      const estServerNow = Date.now() + serverOffsetRef.current;
-      const delay = Math.max(0, startAtMs - estServerNow);
       setMsg(en ? `Starting synced count-in at ${bpm} BPM...` : `Đếm vào đồng bộ ở ${bpm} BPM...`);
-      metroTimeoutRef.current = window.setTimeout(() => {
-        const c = audio();
-        void c.resume().catch(() => undefined);
+      const run = metroRunRef.current;
+      const spb = 60 / Math.max(40, bpm);
+      const localStart = startAtMs - serverOffsetRef.current;
+      musicStartRef.current = localStart + 4 * spb * 1000;
+      const c = audio();
+      // Hẹn từng tiếng gõ theo đồng hồ âm thanh: bộ hẹn giờ của trình duyệt trôi và bị bóp khi chuyển tab
+      void c.resume().then(() => {
+        if (metroRunRef.current !== run) return;
         const bus = makeBus(0.75, 0, undefined, 0);
-        let beat = 0;
-        const intervalMs = 60_000 / Math.max(40, bpm);
-        metroRef.current = window.setInterval(() => {
-          click(bus, c.currentTime + 0.02, beat % 4 === 0);
-          beat++;
-        }, intervalMs);
-      }, delay);
+        const t0 = c.currentTime + (localStart - Date.now()) / 1000 - getAudioLatency();
+        let beat = Math.max(0, Math.ceil((c.currentTime - t0) / spb));
+        const fill = () => {
+          for (; t0 + beat * spb < c.currentTime + 1.5; beat++) {
+            const at = t0 + beat * spb;
+            if (at >= c.currentTime) click(bus, at, beat % 4 === 0, metroNodesRef.current);
+          }
+          metroNodesRef.current.splice(0, metroNodesRef.current.length - 16);
+        };
+        fill();
+        metroRef.current = window.setInterval(fill, 250);
+      }, () => undefined);
     },
     [en, stopMetro],
   );

@@ -2,7 +2,9 @@ import { z } from "zod";
 import { guard, json } from "@/lib/api";
 import { sql } from "@/lib/db";
 import { cleanText } from "@/lib/invite";
-import { canEditMix, getEnsembleAccess } from "@/lib/ensemble-auth";
+import { sniffAudio } from "@/lib/audio-response";
+import { takeRateLimit } from "@/lib/class-auth";
+import { canEditMix, getEnsembleAccess, getEnsembleLimits } from "@/lib/ensemble-auth";
 import { readBodyLimited } from "@/lib/read-body-limited";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +27,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ projectI
       SELECT data, mime, label, format FROM ensemble_exports WHERE id = ${exportId} AND project_id = ${projectId}`;
     if (!row || !row.data) return json({ error: "not_found" }, 404);
     const safeName = row.label.replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 40) || "export";
-    const ext = row.format.includes("webm") ? "webm" : row.format.includes("mp4") ? "m4a" : "wav";
+    const ext = row.mime.includes("webm") ? "webm" : row.mime.includes("mp4") ? "m4a" : row.mime.includes("mpeg") ? "mp3" : row.mime.includes("ogg") ? "ogg" : "wav";
     return new Response(new Uint8Array(row.data), {
       status: 200,
       headers: {
@@ -55,14 +57,26 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
   const format = (url.searchParams.get("format") ?? "wav-16").slice(0, 24);
   const label = cleanText(url.searchParams.get("label") ?? "Mix", 60);
   const durationMs = Math.max(0, Math.min(3_600_000, Number(url.searchParams.get("durationMs") ?? 0) | 0));
-  const mime = (req.headers.get("content-type") ?? "audio/wav").split(";")[0].trim();
 
+  if (!(await takeRateLimit(user.id, "ensemble_export", 30, 60))) return json({ error: "rate_limited" }, 429);
   const buf = await readBodyLimited(req, MAX_EXPORT_BYTES);
   if (!buf || !buf.length) return json({ error: buf === null ? "too_large" : "empty" }, buf === null ? 413 : 400);
 
-  const [row] = await sql()<{ id: string }[]>`
+  // Tin nội dung tệp, không tin loại tệp do trình duyệt khai
+  const mime = sniffAudio(buf);
+  if (!mime) return json({ error: "unsupported_media_type" }, 415);
+
+  const { projectMaxBytes } = await getEnsembleLimits();
+  const row = await sql().begin(async (tx) => {
+    await tx`SELECT 1 FROM ensemble_projects WHERE id = ${projectId} FOR UPDATE`;
+    const [used] = await tx<{ total: string }[]>`SELECT COALESCE(sum(size_bytes), 0) AS total FROM ensemble_exports WHERE project_id = ${projectId}`;
+    if (Number(used.total) + buf.length > projectMaxBytes) return null;
+    const [r] = await tx<{ id: string }[]>`
     INSERT INTO ensemble_exports (project_id, format, label, mime, size_bytes, data, duration_ms, created_by)
     VALUES (${projectId}, ${format}, ${label}, ${mime}, ${buf.length}, ${buf}, ${durationMs}, ${user.id})
     RETURNING id`;
+    return r;
+  });
+  if (!row) return json({ error: "project_quota_exceeded" }, 409);
   return json({ ok: true, id: row.id });
 }

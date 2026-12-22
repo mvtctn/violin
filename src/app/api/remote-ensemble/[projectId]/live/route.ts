@@ -133,7 +133,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
       SELECT
         count(*) FILTER (WHERE role = 'performer' AND status = 'active')::int AS performers,
         count(*) FILTER (WHERE role = 'listener' AND status = 'active')::int AS listeners
-      FROM ensemble_live_participants WHERE session_id = ${sess.id}`;
+      FROM ensemble_live_participants WHERE session_id = ${sess.id} AND user_id <> ${user.id}`;
     if (reqRole === "performer" && (counts?.performers ?? 0) >= MAX_PERFORMERS) {
       return json({ error: "performers_full" }, 409);
     }
@@ -180,7 +180,20 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
   if (!isHost) return json({ error: "forbidden" }, 403);
 
   if (d.action === "approve") {
-    await db`UPDATE ensemble_live_participants SET status = 'active', last_seen_at = now() WHERE session_id = ${sess.id} AND user_id = ${d.userId} AND status = 'pending'`;
+    // Khóa phòng để hai lượt duyệt cùng lúc không vượt giới hạn chỗ
+    const res = await db.begin(async (tx) => {
+      await tx`SELECT 1 FROM ensemble_live_sessions WHERE id = ${sess.id} FOR UPDATE`;
+      const [p] = await tx<{ role: string }[]>`
+        SELECT role FROM ensemble_live_participants WHERE session_id = ${sess.id} AND user_id = ${d.userId} AND status = 'pending'`;
+      if (!p) return "none";
+      const [c] = await tx<{ n: number }[]>`
+        SELECT count(*)::int AS n FROM ensemble_live_participants WHERE session_id = ${sess.id} AND role = ${p.role} AND status = 'active'`;
+      if (c.n >= (p.role === "performer" ? MAX_PERFORMERS : MAX_LISTENERS)) return "full";
+      await tx`UPDATE ensemble_live_participants SET status = 'active', last_seen_at = now() WHERE session_id = ${sess.id} AND user_id = ${d.userId}`;
+      return p.role;
+    });
+    if (res === "full") return json({ error: "room_full" }, 409);
+    if (res === "none") return json({ ok: true });
     await db`INSERT INTO ensemble_live_events (session_id, user_id, event) VALUES (${sess.id}, ${d.userId}, 'approved')`;
     return json({ ok: true });
   }

@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { requireUser, displayName } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { BoundedTtlCache, cached } from "@/lib/cache";
@@ -33,6 +34,7 @@ const FEATURE_LINKS: [FlagKey, string][] = [
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const [user, lang] = await Promise.all([requireUser(), getLang()]);
   const p = await ensureProfile(user.id, user.email, user.name);
+  if (!p.onboarded) redirect("/welcome");
   const streakAlive = p.last_practice_date && (Date.parse(vnToday()) - Date.parse(p.last_practice_date)) / 86400000 <= 1;
 
   const inGrace =

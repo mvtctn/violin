@@ -154,6 +154,22 @@ export async function recordRateLimit(userId: string, action: string) {
   }
 }
 
+/** Kiểm tra và ghi nhận trong một bước có khóa, để loạt yêu cầu gửi cùng lúc không vượt giới hạn. */
+export async function takeRateLimit(userId: string, action: string, maxCount: number, windowMinutes: number): Promise<boolean> {
+  return sql().begin(async (tx) => {
+    await tx`SELECT pg_advisory_xact_lock(hashtext(${`${action}:${userId}`}))`;
+    const rows = await tx`
+      INSERT INTO action_rate_limits (user_id, action)
+      SELECT ${userId}, ${action}
+      WHERE (
+        SELECT count(*) FROM action_rate_limits
+        WHERE user_id = ${userId} AND action = ${action} AND at >= now() - (${windowMinutes}::int * interval '1 minute')
+      ) < ${maxCount}
+      RETURNING 1`;
+    return rows.length > 0;
+  });
+}
+
 /** Thoát ô CSV an toàn (chống Excel formula injection) + UTF-8 BOM ở đầu file. */
 export function csvCell(v: string | number | null | undefined): string {
   const raw = v === null || v === undefined ? "" : String(v);

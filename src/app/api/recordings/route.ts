@@ -1,5 +1,6 @@
 import { guard, json } from "@/lib/api";
 import { sql } from "@/lib/db";
+import { takeRateLimit } from "@/lib/class-auth";
 import { getLimits } from "@/lib/flags";
 import { award, touchPractice } from "@/lib/progress";
 
@@ -85,7 +86,10 @@ export async function POST(req: Request) {
     INSERT INTO recordings (user_id, lesson_id, song_id, title, mime, duration_ms, size_bytes, data)
     VALUES (${user.id}, ${lessonId}, ${songId}, ${title}, ${mime}, ${duration}, ${buf.length}, ${buf})
     RETURNING id, created_at`;
-  await touchPractice(user.id, 20, 0);
+  // Tối đa 5 bản ghi được cộng điểm mỗi ngày, kể cả khi xóa rồi ghi lại
+  if (await takeRateLimit(user.id, "recording_xp", 5, 1440)) {
+    await touchPractice(user.id, 20, 0);
+  }
   const newBadges = await award(user.id, ["recorder"]);
   return json({ ok: true, id: row.id, newBadges });
 }

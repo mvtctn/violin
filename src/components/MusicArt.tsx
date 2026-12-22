@@ -256,7 +256,6 @@ export function Fingerboard({
   const lightStringColors = ["#8C621B", "#A63A69", "#1D7A69", "#1F1727"];
   const f = note ? fingeringFor(note) : null;
   const nf = nextNote ? fingeringFor(nextNote) : null;
-  const t = useT();
   const lang = useLang();
   const en = lang === "en";
   const rows = [3, 2, 1, 0]; // Mi trên cùng

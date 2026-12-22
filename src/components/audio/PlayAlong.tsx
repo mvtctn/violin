@@ -9,7 +9,7 @@ import { Icon } from "../art/Icons";
 import { INSTR, usePlayAlong } from "./usePlayAlong";
 
 /** Hòa tấu gọn dùng trong trang bài học (chế độ `compact` hoặc đầy đủ). */
-export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (score: number) => void; compact?: boolean }) {
+export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (score: number, extra?: { self?: boolean }) => void; compact?: boolean }) {
   const t = useT();
   const lang = useLang();
   const staffWrap = useRef<HTMLDivElement>(null);
@@ -187,22 +187,23 @@ export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (s
                     <span
                       key={i}
                       title={pa.notes[i]?.note ?? ""}
-                      className={`h-3 w-3 rounded-sm ${h === null ? "bg-white/20" : h ? "bg-teal" : "bg-red-400/60"}`}
+                      className={`h-3 w-3 rounded-sm ${h === null ? "bg-white/20" : h ? "bg-teal" : pa.octaveMiss[i] ? "bg-amber" : "bg-red-400/60"}`}
                     />
                   ))}
                 </div>
+                {pa.octaveMiss.some(Boolean) && <p className="mt-2 text-sm text-amber">{t("pa.octave", { n: pa.octaveMiss.filter(Boolean).length })}</p>}
               </>
             ) : onScore ? (
               <div>
                 <p className="mb-3">{t("pa.self")}</p>
                 <div className="flex flex-wrap gap-2">
-                  <button className="btn btn-gold" onClick={() => onScore(90)}>
+                  <button className="btn btn-gold" onClick={() => onScore(90, { self: true })}>
                     {t("pa.well")}
                   </button>
-                  <button className="btn btn-ghost" onClick={() => onScore(70)}>
+                  <button className="btn btn-ghost" onClick={() => onScore(70, { self: true })}>
                     {t("pa.ok")}
                   </button>
-                  <button className="btn btn-ghost" onClick={() => onScore(40)}>
+                  <button className="btn btn-ghost" onClick={() => onScore(40, { self: true })}>
                     {t("pa.more")}
                   </button>
                 </div>

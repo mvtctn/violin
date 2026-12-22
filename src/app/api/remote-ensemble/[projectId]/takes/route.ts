@@ -17,14 +17,14 @@ const initSchema = z.object({
   durationMs: z.number().int().min(100).max(600_000),
   sizeBytes: z.number().int().min(1),
   tempoBpm: z.number().int().min(30).max(240).optional(),
-  countInMs: z.number().int().min(0).max(30_000).optional(),
+  countInMs: z.number().int().min(0).max(3_600_000).optional(),
   latencyMs: z.number().int().min(-500).max(1000).optional(),
   peaks: z.array(z.number().min(0).max(100)).max(4000).optional(),
   note: z.string().max(200).optional(),
 });
 
 const patchSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("finish"), takeId: z.string().uuid(), countInMs: z.number().int().min(0).max(30_000).optional() }),
+  z.object({ action: z.literal("finish"), takeId: z.string().uuid(), countInMs: z.number().int().min(0).max(3_600_000).optional() }),
   z.object({ action: z.literal("select"), takeId: z.string().uuid() }),
   z.object({ action: z.literal("note"), takeId: z.string().uuid(), note: z.string().max(200) }),
   z.object({ action: z.literal("delete"), takeId: z.string().uuid() }),

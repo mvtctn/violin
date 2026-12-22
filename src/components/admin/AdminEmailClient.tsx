@@ -156,7 +156,7 @@ export function AdminEmailClient() {
   const masterOk = data.masterKeyState === "ok";
   const keyDecryptFailed = data.key.status === "decrypt_failed";
   const stepBadge = (ok: boolean) => (
-    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${ok ? "bg-[#5FB3A1] text-[#171020]" : "bg-[#171020] text-[#EED9A4]"}`}>
+    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${ok ? "bg-teal text-night" : "bg-night text-gold-light"}`}>
       {ok ? "✓" : "✗"}
     </span>
   );
@@ -165,44 +165,44 @@ export function AdminEmailClient() {
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-bold text-[#F6EDDF]">Email (Resend)</h1>
+          <h1 className="font-display text-3xl font-bold text-cream">Email (Resend)</h1>
           <p className="mt-1 text-sm text-muted">
-            Nguồn cấu hình duy nhất: mã hoá AES-256-GCM trong bảng <code className="text-[#EED9A4]">secrets</code> (không đọc biến môi trường Resend/MAIL_*).
+            Nguồn cấu hình duy nhất: mã hoá AES-256-GCM trong bảng <code className="text-gold-light">secrets</code> (không đọc biến môi trường Resend/MAIL_*).
           </p>
         </div>
-        <span className={`rounded-full px-3 py-1 text-xs font-bold ${data.enabled ? "bg-[#5FB3A1] text-[#171020]" : "bg-[#2A1B37] text-[#EED9A4]"}`}>
+        <span className={`rounded-full px-3 py-1 text-xs font-bold ${data.enabled ? "bg-teal text-night" : "bg-plum text-gold-light"}`}>
           {data.enabled ? "Đang bật" : "Đang tắt"}
         </span>
       </div>
 
       {!canEdit && (
-        <div className="rounded-2xl border border-[#CFA55B]/40 bg-[#2A1B37] p-3 text-xs text-[#EED9A4]">
+        <div className="rounded-2xl border border-gold/40 bg-plum p-3 text-xs text-gold-light">
           Chế độ chỉ xem: chỉ vai trò <b>owner</b> mới được lưu key, đổi domain, gửi thử hoặc bật gửi email.
         </div>
       )}
 
       {/* Master key warning */}
       {!masterOk && (
-        <div className="space-y-3 rounded-3xl border border-[#C55D8A] bg-[#2A1B37] p-5">
-          <div className="font-display text-lg font-bold text-[#F6EDDF]">
+        <div className="space-y-3 rounded-3xl border border-rose bg-plum p-5">
+          <div className="font-display text-lg font-bold text-cream">
             Chưa có khóa chủ để mã hoá key ({data.masterKeyState === "invalid" ? "APP_SECRETS_KEY sai độ dài" : "thiếu APP_SECRETS_KEY"})
           </div>
-          <p className="text-xs text-[#F6EDDF]/80">
+          <p className="text-xs text-cream/80">
             Biến môi trường <code>APP_SECRETS_KEY</code> phải giải mã base64 ra đúng 32 byte. Form nạp key đang tạm khoá; hệ thống email tự tắt êm (không lỗi 500).
           </p>
-          <div className="space-y-2 rounded-2xl bg-[#171020] p-3 font-mono text-[11px] text-[#EED9A4]">
+          <div className="space-y-2 rounded-2xl bg-night p-3 font-mono text-[11px] text-gold-light">
             <div className="break-all">{PS_KEY_CMD}</div>
             <div className="text-muted"># Sau đó đặt trên Vigebit Dashboard hoặc CLI:</div>
             <div>vgit env set APP_SECRETS_KEY &lt;chuỗi_44_ký_tự&gt;</div>
           </div>
-          <button type="button" onClick={() => void copy(PS_KEY_CMD, "Đã chép lệnh PowerShell!")} className="rounded-full bg-[#CFA55B] px-4 py-1.5 text-xs font-bold text-[#171020]">
+          <button type="button" onClick={() => void copy(PS_KEY_CMD, "Đã chép lệnh PowerShell!")} className="rounded-full bg-gold px-4 py-1.5 text-xs font-bold text-night">
             Sao chép lệnh tạo khóa
           </button>
         </div>
       )}
 
       {keyDecryptFailed && (
-        <div className="rounded-2xl border border-[#C55D8A] bg-[#2A1B37] p-4 text-sm text-[#F6EDDF]">
+        <div className="rounded-2xl border border-rose bg-plum p-4 text-sm text-cream">
           <b>Key đã lưu không giải mã được (khóa chủ đã thay đổi). Hãy nạp lại key.</b>
         </div>
       )}
@@ -214,7 +214,7 @@ export function AdminEmailClient() {
       )}
 
       {msg && (
-        <div className="fixed right-4 bottom-4 z-50 flex max-w-md items-center gap-3 rounded-2xl border border-[#5FB3A1]/60 bg-[#171020]/95 px-4 py-3 text-sm text-[#5FB3A1] shadow-2xl backdrop-blur">
+        <div className="fixed right-4 bottom-4 z-50 flex max-w-md items-center gap-3 rounded-2xl border border-teal/60 bg-night/95 px-4 py-3 text-sm text-teal shadow-2xl backdrop-blur">
           <span>{msg}</span>
           <button type="button" onClick={() => setMsg(null)} className="text-xs text-muted hover:text-cream" aria-label="Đóng">✕</button>
         </div>
@@ -229,12 +229,12 @@ export function AdminEmailClient() {
       {/* Stats 7d / 30d */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          ["Đã gửi (7d / 30d)", `${data.stats.d7.sent} / ${data.stats.d30.sent}`, "#CFA55B"],
-          ["Đã giao (7d / 30d)", `${data.stats.d7.delivered} / ${data.stats.d30.delivered}`, "#5FB3A1"],
-          ["Trả lại (7d / 30d)", `${data.stats.d7.bounced} / ${data.stats.d30.bounced}`, "#C55D8A"],
-          ["Spam (7d / 30d)", `${data.stats.d7.complained} / ${data.stats.d30.complained}`, "#EED9A4"],
+          ["Đã gửi (7d / 30d)", `${data.stats.d7.sent} / ${data.stats.d30.sent}`, "var(--color-gold)"],
+          ["Đã giao (7d / 30d)", `${data.stats.d7.delivered} / ${data.stats.d30.delivered}`, "var(--color-teal)"],
+          ["Trả lại (7d / 30d)", `${data.stats.d7.bounced} / ${data.stats.d30.bounced}`, "var(--color-rose)"],
+          ["Spam (7d / 30d)", `${data.stats.d7.complained} / ${data.stats.d30.complained}`, "var(--color-gold-light)"],
         ].map(([lbl, val, col]) => (
-          <div key={lbl} className="rounded-2xl border border-white/10 bg-[#2A1B37] p-4">
+          <div key={lbl} className="rounded-2xl border border-white/10 bg-plum p-4">
             <div className="font-display text-xl font-bold tabular-nums" style={{ color: col }}>{val}</div>
             <div className="text-[11px] text-muted">{lbl}</div>
           </div>
@@ -252,7 +252,7 @@ export function AdminEmailClient() {
             key={k}
             type="button"
             onClick={() => setTab(k as typeof tab)}
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold ${tab === k ? "bg-[#CFA55B] text-[#171020]" : "bg-[#2A1B37] text-muted"}`}
+            className={`rounded-full px-4 py-1.5 text-xs font-semibold ${tab === k ? "bg-gold text-night" : "bg-plum text-muted"}`}
           >
             {lbl}
           </button>
@@ -262,17 +262,17 @@ export function AdminEmailClient() {
       {tab === "wizard" && (
         <div className="space-y-5">
           {/* Step 1: API Key */}
-          <section className="space-y-3 rounded-3xl border border-white/10 bg-[#2A1B37] p-5">
+          <section className="space-y-3 rounded-3xl border border-white/10 bg-plum p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-xl font-bold">1. Nạp API Key Resend</h2>
               {stepBadge(data.steps.step1)}
             </div>
             {data.key.present && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#171020] px-4 py-3 text-xs">
-                <span className="font-mono text-[#EED9A4]">{data.key.masked}</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-night px-4 py-3 text-xs">
+                <span className="font-mono text-gold-light">{data.key.masked}</span>
                 <span className="text-muted">
                   Quyền:{" "}
-                  <b className="text-[#F6EDDF]">
+                  <b className="text-cream">
                     {data.key.scope === "full" ? "Đầy đủ (tự kiểm tra domain)" : data.key.scope === "send_only" ? "Chỉ gửi (kiểm tra domain thủ công)" : "—"}
                   </b>
                 </span>
@@ -287,7 +287,7 @@ export function AdminEmailClient() {
                     onChange={(e) => setApiKeyInput(e.target.value)}
                     disabled={!masterOk || busy}
                     placeholder="re_..."
-                    className="input bg-[#171020] text-sm"
+                    className="input bg-night text-sm"
                   />
                   <button
                     type="button"
@@ -296,7 +296,7 @@ export function AdminEmailClient() {
                       const res = await act({ action: "saveKey", apiKey: apiKeyInput.trim() }, "Đã kiểm tra & lưu API key Resend!");
                       if (res) setApiKeyInput("");
                     }}
-                    className="shrink-0 rounded-full bg-[#CFA55B] px-5 py-2 text-xs font-bold text-[#171020] disabled:opacity-40"
+                    className="shrink-0 rounded-full bg-gold px-5 py-2 text-xs font-bold text-night disabled:opacity-40"
                   >
                     {data.key.present ? "Thay key" : "Lưu và kiểm tra"}
                   </button>
@@ -307,7 +307,7 @@ export function AdminEmailClient() {
                       value={deleteConfirm}
                       onChange={(e) => setDeleteConfirm(e.target.value)}
                       placeholder='Gõ "RESEND" để xoá key'
-                      className="input w-52 bg-[#171020] text-xs"
+                      className="input w-52 bg-night text-xs"
                     />
                     <button
                       type="button"
@@ -327,7 +327,7 @@ export function AdminEmailClient() {
           </section>
 
           {/* Step 2: Domain */}
-          <section className="space-y-3 rounded-3xl border border-white/10 bg-[#2A1B37] p-5">
+          <section className="space-y-3 rounded-3xl border border-white/10 bg-plum p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-xl font-bold">2. Domain gửi thư</h2>
               {stepBadge(data.steps.step2)}
@@ -338,43 +338,43 @@ export function AdminEmailClient() {
                 onChange={(e) => setDomainInput(e.target.value)}
                 disabled={!canEdit || busy}
                 placeholder="mail.violit.app"
-                className="input bg-[#171020] text-sm"
+                className="input bg-night text-sm"
               />
               {canEdit && (
                 <button
                   type="button"
                   disabled={busy || !domainInput.trim()}
                   onClick={() => void act({ action: "saveDomain", domain: domainInput.trim() }, "Đã lưu domain gửi thư.")}
-                  className="shrink-0 rounded-full bg-[#CFA55B] px-5 py-2 text-xs font-bold text-[#171020] disabled:opacity-40"
+                  className="shrink-0 rounded-full bg-gold px-5 py-2 text-xs font-bold text-night disabled:opacity-40"
                 >
                   Lưu domain
                 </button>
               )}
             </div>
             <div className="text-xs text-muted">
-              Trạng thái: <b className="text-[#EED9A4]">{data.config.domainStatus}</b>
-              {data.config.domainManualVerified && <span className="ml-2 text-[#5FB3A1]">(Đã xác minh thủ công)</span>}
+              Trạng thái: <b className="text-gold-light">{data.config.domainStatus}</b>
+              {data.config.domainManualVerified && <span className="ml-2 text-teal">(Đã xác minh thủ công)</span>}
             </div>
 
             {canEdit && data.steps.step1 && data.config.domain && data.config.keyScope !== "send_only" && (
               <div className="space-y-3">
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" disabled={busy} onClick={() => void act({ action: "checkDomain" }, "Đã kiểm tra trạng thái domain trên Resend.")} className="rounded-full border border-[#CFA55B]/50 px-4 py-1.5 text-xs font-semibold text-[#EED9A4]">
+                  <button type="button" disabled={busy} onClick={() => void act({ action: "checkDomain" }, "Đã kiểm tra trạng thái domain trên Resend.")} className="rounded-full border border-gold/50 px-4 py-1.5 text-xs font-semibold text-gold-light">
                     Kiểm tra domain
                   </button>
                   {data.config.domainId && data.config.domainStatus !== "verified" && (
-                    <button type="button" disabled={busy} onClick={() => void act({ action: "verifyDomain" }, "Đã yêu cầu Resend kiểm tra lại DNS.")} className="rounded-full bg-[#5FB3A1] px-4 py-1.5 text-xs font-bold text-[#171020]">
+                    <button type="button" disabled={busy} onClick={() => void act({ action: "verifyDomain" }, "Đã yêu cầu Resend kiểm tra lại DNS.")} className="rounded-full bg-teal px-4 py-1.5 text-xs font-bold text-night">
                       Yêu cầu Resend kiểm tra lại
                     </button>
                   )}
                 </div>
                 {!data.config.domainId && (
-                  <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-[#171020] p-3">
+                  <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-night p-3">
                     <input
                       value={addDomainConfirm}
                       onChange={(e) => setAddDomainConfirm(e.target.value)}
                       placeholder={`Gõ "${data.config.domain}" để thêm vào Resend`}
-                      className="input flex-1 bg-[#2A1B37] text-xs"
+                      className="input flex-1 bg-plum text-xs"
                     />
                     <button
                       type="button"
@@ -383,14 +383,14 @@ export function AdminEmailClient() {
                         const res = await act({ action: "addDomain", confirm: addDomainConfirm }, "Đã thêm domain vào Resend!");
                         if (res) setAddDomainConfirm("");
                       }}
-                      className="rounded-full bg-[#CFA55B] px-4 py-1.5 text-xs font-bold text-[#171020] disabled:opacity-40"
+                      className="rounded-full bg-gold px-4 py-1.5 text-xs font-bold text-night disabled:opacity-40"
                     >
                       Thêm domain vào Resend
                     </button>
                   </div>
                 )}
                 {data.config.domainRecords.length > 0 && (
-                  <div className="overflow-x-auto rounded-2xl bg-[#171020] p-3">
+                  <div className="overflow-x-auto rounded-2xl bg-night p-3">
                     <table className="w-full text-left text-[11px]">
                       <thead className="text-muted">
                         <tr>
@@ -404,12 +404,12 @@ export function AdminEmailClient() {
                       <tbody className="divide-y divide-white/5">
                         {data.config.domainRecords.map((r, i) => (
                           <tr key={`${r.type}-${r.name}-${i}`}>
-                            <td className="py-2 pr-3 font-mono text-[#CFA55B]">{r.type}</td>
+                            <td className="py-2 pr-3 font-mono text-gold">{r.type}</td>
                             <td className="py-2 pr-3 font-mono break-all">{r.name}</td>
                             <td className="py-2 pr-3 font-mono break-all max-w-[260px]">{r.value}</td>
                             <td className="py-2 pr-3 text-muted">{r.ttl ?? "Auto"}</td>
                             <td className="py-2">
-                              <button type="button" onClick={() => void copy(r.value, "Đã chép giá trị DNS!")} className="text-[#5FB3A1] underline">
+                              <button type="button" onClick={() => void copy(r.value, "Đã chép giá trị DNS!")} className="text-teal underline">
                                 Chép
                               </button>
                             </td>
@@ -423,8 +423,8 @@ export function AdminEmailClient() {
             )}
 
             {canEdit && data.steps.step1 && data.config.domain && data.config.keyScope !== "full" && (
-              <div className="space-y-2 rounded-2xl bg-[#171020] p-4 text-xs">
-                <p className="text-[#EED9A4]">
+              <div className="space-y-2 rounded-2xl bg-night p-4 text-xs">
+                <p className="text-gold-light">
                   Key chỉ có quyền gửi — hãy thêm domain <b>{data.config.domain}</b> và bản ghi DNS trực tiếp trong trang quản trị Resend, sau đó đánh dấu thủ công:
                 </p>
                 <label className="flex items-center gap-2">
@@ -440,7 +440,7 @@ export function AdminEmailClient() {
           </section>
 
           {/* Step 3: Sender */}
-          <section className="space-y-3 rounded-3xl border border-white/10 bg-[#2A1B37] p-5">
+          <section className="space-y-3 rounded-3xl border border-white/10 bg-plum p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-xl font-bold">3. Người gửi</h2>
               {stepBadge(data.steps.step3)}
@@ -448,18 +448,18 @@ export function AdminEmailClient() {
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="block space-y-1 text-xs text-muted">
                 <span>Tên người gửi</span>
-                <input value={fromName} onChange={(e) => setFromName(e.target.value)} disabled={!canEdit || busy} className="input bg-[#171020] text-sm" />
+                <input value={fromName} onChange={(e) => setFromName(e.target.value)} disabled={!canEdit || busy} className="input bg-night text-sm" />
               </label>
               <label className="block space-y-1 text-xs text-muted">
                 <span>Địa chỉ trước @</span>
-                <input value={fromLocal} onChange={(e) => setFromLocal(e.target.value)} disabled={!canEdit || busy} placeholder="no-reply" className="input bg-[#171020] text-sm" />
+                <input value={fromLocal} onChange={(e) => setFromLocal(e.target.value)} disabled={!canEdit || busy} placeholder="no-reply" className="input bg-night text-sm" />
               </label>
               <label className="block space-y-1 text-xs text-muted">
                 <span>Reply-to (tuỳ chọn)</span>
-                <input value={replyTo} onChange={(e) => setReplyTo(e.target.value)} disabled={!canEdit || busy} placeholder="support@..." className="input bg-[#171020] text-sm" />
+                <input value={replyTo} onChange={(e) => setReplyTo(e.target.value)} disabled={!canEdit || busy} placeholder="support@..." className="input bg-night text-sm" />
               </label>
             </div>
-            <div className="rounded-2xl bg-[#171020] px-4 py-2 font-mono text-xs text-[#EED9A4]">
+            <div className="rounded-2xl bg-night px-4 py-2 font-mono text-xs text-gold-light">
               From: {fromName || "Violit"} &lt;{fromLocal || "no-reply"}@{data.config.domain || "example.com"}&gt;
             </div>
             {canEdit && (
@@ -467,7 +467,7 @@ export function AdminEmailClient() {
                 type="button"
                 disabled={busy || !data.config.domain}
                 onClick={() => void act({ action: "saveSender", fromName, fromLocal, replyTo }, "Đã lưu thông tin người gửi.")}
-                className="rounded-full bg-[#CFA55B] px-5 py-2 text-xs font-bold text-[#171020] disabled:opacity-40"
+                className="rounded-full bg-gold px-5 py-2 text-xs font-bold text-night disabled:opacity-40"
               >
                 Lưu người gửi
               </button>
@@ -475,7 +475,7 @@ export function AdminEmailClient() {
           </section>
 
           {/* Step 4: Test & Enable */}
-          <section className="space-y-3 rounded-3xl border border-white/10 bg-[#2A1B37] p-5">
+          <section className="space-y-3 rounded-3xl border border-white/10 bg-plum p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-xl font-bold">4. Gửi thử và bật</h2>
               {stepBadge(data.steps.step4)}
@@ -484,8 +484,8 @@ export function AdminEmailClient() {
               Email thử CHỈ gửi tới chính email tài khoản owner đang đăng nhập ({data.ownerEmailHint ?? "—"}).
             </p>
             {data.config.lastTestOkAt && (
-              <div className="rounded-2xl bg-[#171020] px-4 py-2 text-xs text-[#5FB3A1] tabular-nums">
-                ✓ Gửi thử thành công lúc {new Date(data.config.lastTestOkAt).toLocaleString()} · provider_id: <code className="text-[#EED9A4]">{data.config.lastTestProviderId ?? "—"}</code>
+              <div className="rounded-2xl bg-night px-4 py-2 text-xs text-teal tabular-nums">
+                ✓ Gửi thử thành công lúc {new Date(data.config.lastTestOkAt).toLocaleString()} · provider_id: <code className="text-gold-light">{data.config.lastTestProviderId ?? "—"}</code>
               </div>
             )}
             {canEdit && (
@@ -494,7 +494,7 @@ export function AdminEmailClient() {
                   type="button"
                   disabled={busy || !data.steps.step1 || !data.steps.step2 || !data.steps.step3}
                   onClick={() => void act({ action: "sendTest" }, "Đã gửi email thử tới email của bạn!")}
-                  className="rounded-full bg-[#CFA55B] px-5 py-2 text-xs font-bold text-[#171020] disabled:opacity-40"
+                  className="rounded-full bg-gold px-5 py-2 text-xs font-bold text-night disabled:opacity-40"
                 >
                   Gửi email thử
                 </button>
@@ -502,7 +502,7 @@ export function AdminEmailClient() {
                   type="button"
                   disabled={busy || (!data.enabled && !data.steps.step4)}
                   onClick={() => void act({ action: "toggleEnabled", enabled: !data.enabled }, data.enabled ? "Đã tắt gửi email ngay lập tức." : "Đã bật gửi email!")}
-                  className={`rounded-full px-5 py-2 text-xs font-bold disabled:opacity-40 ${data.enabled ? "border border-red-400/50 text-red-200" : "bg-[#5FB3A1] text-[#171020]"}`}
+                  className={`rounded-full px-5 py-2 text-xs font-bold disabled:opacity-40 ${data.enabled ? "border border-red-400/50 text-red-200" : "bg-teal text-night"}`}
                 >
                   {data.enabled ? "Tắt gửi email" : "Bật gửi email"}
                 </button>
@@ -511,11 +511,11 @@ export function AdminEmailClient() {
           </section>
 
           {/* Webhook (optional) */}
-          <section className="space-y-3 rounded-3xl border border-white/10 bg-[#2A1B37] p-5">
+          <section className="space-y-3 rounded-3xl border border-white/10 bg-plum p-5">
             <h2 className="font-display text-xl font-bold">Webhook Resend (tuỳ chọn)</h2>
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#171020] px-4 py-2 text-xs">
-              <code className="break-all text-[#EED9A4]">{data.webhook.url}</code>
-              <button type="button" onClick={() => void copy(data.webhook.url, "Đã chép URL webhook!")} className="text-[#5FB3A1] underline">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-night px-4 py-2 text-xs">
+              <code className="break-all text-gold-light">{data.webhook.url}</code>
+              <button type="button" onClick={() => void copy(data.webhook.url, "Đã chép URL webhook!")} className="text-teal underline">
                 Sao chép
               </button>
             </div>
@@ -526,7 +526,7 @@ export function AdminEmailClient() {
               Lần nhận gần nhất: {data.webhook.lastEventAt ? new Date(data.webhook.lastEventAt).toLocaleString() : "Chưa có"} · 24h qua: <b>{data.webhook.events24h}</b> sự kiện
             </div>
             {data.webhook.secretPresent && (
-              <div className="font-mono text-xs text-[#EED9A4]">Signing secret: {data.webhook.secretMasked}</div>
+              <div className="font-mono text-xs text-gold-light">Signing secret: {data.webhook.secretMasked}</div>
             )}
             {canEdit && (
               <div className="flex flex-col gap-2 sm:flex-row">
@@ -536,7 +536,7 @@ export function AdminEmailClient() {
                   onChange={(e) => setWhSecret(e.target.value)}
                   disabled={!masterOk || busy}
                   placeholder="whsec_..."
-                  className="input bg-[#171020] text-sm"
+                  className="input bg-night text-sm"
                 />
                 <button
                   type="button"
@@ -545,7 +545,7 @@ export function AdminEmailClient() {
                     const res = await act({ action: "saveWebhookSecret", secret: whSecret.trim() }, "Đã lưu Signing secret webhook.");
                     if (res) setWhSecret("");
                   }}
-                  className="shrink-0 rounded-full bg-[#CFA55B] px-5 py-2 text-xs font-bold text-[#171020] disabled:opacity-40"
+                  className="shrink-0 rounded-full bg-gold px-5 py-2 text-xs font-bold text-night disabled:opacity-40"
                 >
                   Lưu secret
                 </button>
@@ -561,7 +561,7 @@ export function AdminEmailClient() {
       )}
 
       {tab === "logs" && (
-        <div className="overflow-x-auto rounded-3xl border border-white/10 bg-[#2A1B37] p-4">
+        <div className="overflow-x-auto rounded-3xl border border-white/10 bg-plum p-4">
           {data.recentLogs.length === 0 ? (
             <div className="p-6 text-center text-sm text-muted">Chưa có nhật ký gửi email nào.</div>
           ) : (
@@ -581,7 +581,7 @@ export function AdminEmailClient() {
                     <td className="py-2 pr-3 text-muted tabular-nums whitespace-nowrap">{new Date(l.created_at).toLocaleString()}</td>
                     <td className="py-2 pr-3 font-mono">{l.recipient_hint}</td>
                     <td className="py-2 pr-3">{l.template}</td>
-                    <td className="py-2 pr-3 font-semibold text-[#EED9A4]">{l.status}</td>
+                    <td className="py-2 pr-3 font-semibold text-gold-light">{l.status}</td>
                     <td className="py-2 font-mono text-[11px] text-muted">{l.error_code ?? l.provider_id ?? "—"}</td>
                   </tr>
                 ))}
@@ -592,14 +592,14 @@ export function AdminEmailClient() {
       )}
 
       {tab === "suppressions" && (
-        <div className="space-y-2 rounded-3xl border border-white/10 bg-[#2A1B37] p-4">
+        <div className="space-y-2 rounded-3xl border border-white/10 bg-plum p-4">
           {data.suppressions.length === 0 ? (
             <div className="p-6 text-center text-sm text-muted">Danh sách chặn đang trống.</div>
           ) : (
             data.suppressions.map((s) => (
-              <div key={s.email_hash} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#171020] px-4 py-2 text-xs">
+              <div key={s.email_hash} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-night px-4 py-2 text-xs">
                 <div>
-                  <span className="font-mono text-[#EED9A4]">{s.email_hint}</span>
+                  <span className="font-mono text-gold-light">{s.email_hint}</span>
                   <span className="ml-2 text-muted">· {s.reason} · {new Date(s.created_at).toLocaleDateString()}</span>
                 </div>
                 {canEdit && (

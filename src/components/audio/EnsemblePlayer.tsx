@@ -7,7 +7,7 @@ import { useLang, useT } from "@/lib/i18n-client";
 import { beatToStaffX, computeStaffLayout, Fingerboard, Staff } from "../MusicArt";
 import { Icon } from "../art/Icons";
 import { EnsembleSeekBar } from "./EnsembleSeekBar";
-import { formatTime, INSTR, usePlayAlong } from "./usePlayAlong";
+import { INSTR, usePlayAlong } from "./usePlayAlong";
 
 export type LoopMode = "off" | "one" | "all";
 
@@ -713,6 +713,7 @@ export function EnsemblePlayer({
             <button
               type="button"
               onClick={onOpenMobileList}
+              aria-label={t("e.playlist")}
               className="inline-flex h-11 items-center gap-1.5 rounded-full border border-white/12 bg-white/5 px-3 text-xs font-medium text-cream md:hidden"
             >
               <Icon name="list" className="h-4 w-4" />

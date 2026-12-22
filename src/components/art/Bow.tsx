@@ -6,7 +6,8 @@ import { useId } from "react";
  * Cán gỗ pernambuco, quấn bạc + da, khóa vĩ gỗ mun với mắt xà cừ, đai bạc, ốc chỉnh lông.
  */
 export function BowShape({ id: idProp }: { id?: string }) {
-  const uid = (idProp ?? useId()).replace(/:/g, "");
+  const autoId = useId();
+  const uid = (idProp ?? autoId).replace(/:/g, "");
   const u = (s: string) => `${s}-${uid}`;
   const url = (s: string) => `url(#${u(s)})`;
   return (

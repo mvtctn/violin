@@ -1,3 +1,4 @@
+import { audioResponse } from "@/lib/audio-response";
 import { z } from "zod";
 import { guard, json } from "@/lib/api";
 import { sql } from "@/lib/db";
@@ -34,11 +35,5 @@ export async function GET(req: Request, { params }: { params: Promise<{ submissi
     return json({ error: "teacher_not_approved" }, 403);
   }
 
-  return new Response(new Uint8Array(row.data), {
-    status: 200,
-    headers: {
-      "Content-Type": row.mime || "audio/webm",
-      "Cache-Control": "private, no-store",
-    },
-  });
+  return audioResponse(req, row.data, row.mime, { "Cache-Control": "private, no-store" });
 }

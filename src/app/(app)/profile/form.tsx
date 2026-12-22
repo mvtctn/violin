@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/client";
+import { TIMEZONES } from "@/lib/timezones";
 import { signOutEverywhere } from "@/lib/vibeauth-client";
 import { LangToggle, useT } from "@/lib/i18n-client";
 import { AvatarPicker } from "@/components/AvatarPicker";
@@ -59,7 +60,7 @@ export function ProfileForm({
   const [bio, setBio] = useState(profile.bio || "");
   const [city, setCity] = useState(profile.city || "");
   const [skillLevel, setSkillLevel] = useState<string>(profile.skill_level || "new");
-  const [goals, setGoals] = useState<string[]>(profile.goals || []);
+  const [goals] = useState<string[]>(profile.goals || []);
   const [instrumentSize, setInstrumentSize] = useState<string>(profile.instrument_size || "4/4");
 
   // Settings
@@ -186,22 +187,22 @@ export function ProfileForm({
   return (
     <div className="space-y-5">
       {/* Header identity card */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-white/10 bg-[#2A1B37] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-white/10 bg-plum p-5">
         <div className="flex items-center gap-4">
-          <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-[#CFA55B] bg-[#171020]">
+          <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-gold bg-night">
             {avatarData ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={avatarData} alt={displayName} className="h-full w-full object-cover" />
             ) : (
-              <span className="font-display text-xl font-bold text-[#CFA55B]">
+              <span className="font-display text-xl font-bold text-gold">
                 {(displayName || "V").slice(0, 1).toUpperCase()}
               </span>
             )}
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-display text-2xl font-bold text-[#F6EDDF]">{displayName || t("pr.title")}</h1>
-              <span className="rounded-full bg-[#CFA55B]/20 px-2.5 py-0.5 text-[11px] font-semibold text-[#EED9A4]">
+              <h1 className="font-display text-2xl font-bold text-cream">{displayName || t("pr.title")}</h1>
+              <span className="rounded-full bg-gold/20 px-2.5 py-0.5 text-[11px] font-semibold text-gold-light">
                 {teacherApproved ? t("nav.roleTeacher") : t("nav.roleStudent")}
               </span>
             </div>
@@ -229,8 +230,8 @@ export function ProfileForm({
             onClick={() => setTab(tb.id)}
             className={`shrink-0 rounded-full border px-4 py-2 text-xs font-semibold transition ${
               tab === tb.id
-                ? "border-[#CFA55B] bg-[#CFA55B] text-[#171020]"
-                : "border-white/10 bg-[#171020] text-[#F6EDDF]/80 hover:border-white/25"
+                ? "border-gold bg-gold text-night"
+                : "border-white/10 bg-night text-cream/80 hover:border-white/25"
             }`}
           >
             {tb.label}
@@ -239,7 +240,7 @@ export function ProfileForm({
       </div>
 
       {/* Body */}
-      <div className="rounded-3xl border border-white/10 bg-[#2A1B37] p-5 sm:p-6">
+      <div className="rounded-3xl border border-white/10 bg-plum p-5 sm:p-6">
         {tab === "profile" && (
           <div className="space-y-6">
             <AvatarPicker value={avatarData} displayName={displayName} onChange={setAvatarData} />
@@ -253,7 +254,7 @@ export function ProfileForm({
                 [t("lb.colBadges"), badgesCount, "var(--color-rose)"],
                 [t("pf.statCerts"), certsCount, "var(--color-teal)"],
               ].map(([lbl, val, col]) => (
-                <div key={String(lbl)} className="rounded-2xl bg-[#171020] p-3 text-center">
+                <div key={String(lbl)} className="rounded-2xl bg-night p-3 text-center">
                   <div className="font-display text-xl font-bold tabular-nums" style={{ color: String(col) }}>
                     {val}
                   </div>
@@ -265,23 +266,23 @@ export function ProfileForm({
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block">
                 <span className="text-xs text-muted">{t("pr.name")}</span>
-                <input value={displayName} onChange={(e) => setDisplayName(e.target.value.slice(0, 60))} className="input mt-1 bg-[#171020]" />
+                <input value={displayName} onChange={(e) => setDisplayName(e.target.value.slice(0, 60))} className="input mt-1 bg-night" />
               </label>
               <label className="block">
                 <span className="text-xs text-muted">{t("pf.city")}</span>
-                <input value={city} onChange={(e) => setCity(e.target.value.slice(0, 60))} className="input mt-1 bg-[#171020]" />
+                <input value={city} onChange={(e) => setCity(e.target.value.slice(0, 60))} className="input mt-1 bg-night" />
               </label>
             </div>
 
             <label className="block">
               <span className="text-xs text-muted">{t("pf.bio")}</span>
-              <textarea value={bio} onChange={(e) => setBio(e.target.value.slice(0, 280))} rows={3} className="input mt-1 bg-[#171020] text-sm" />
+              <textarea value={bio} onChange={(e) => setBio(e.target.value.slice(0, 280))} rows={3} className="input mt-1 bg-night text-sm" />
             </label>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block">
                 <span className="text-xs text-muted">{t("ob.skillLabel")}</span>
-                <select value={skillLevel} onChange={(e) => setSkillLevel(e.target.value)} className="input mt-1 bg-[#171020] text-sm">
+                <select value={skillLevel} onChange={(e) => setSkillLevel(e.target.value)} className="input mt-1 bg-night text-sm">
                   <option value="new">{t("ob.skillNew")}</option>
                   <option value="beginner">{t("ob.skillBeginner")}</option>
                   <option value="intermediate">{t("ob.skillInter")}</option>
@@ -290,7 +291,7 @@ export function ProfileForm({
               </label>
               <label className="block">
                 <span className="text-xs text-muted">{t("ob.sizeLabel")}</span>
-                <select value={instrumentSize} onChange={(e) => setInstrumentSize(e.target.value)} className="input mt-1 bg-[#171020] text-sm">
+                <select value={instrumentSize} onChange={(e) => setInstrumentSize(e.target.value)} className="input mt-1 bg-night text-sm">
                   {["4/4", "3/4", "1/2", "1/4", "unknown"].map((s) => (
                     <option key={s} value={s}>{s}</option>
                   ))}
@@ -323,7 +324,7 @@ export function ProfileForm({
               </div>
             </div>
 
-            <button disabled={busy} onClick={() => void saveAll()} className="rounded-full bg-[#CFA55B] px-6 py-2 text-sm font-bold text-[#171020]">
+            <button disabled={busy} onClick={() => void saveAll()} className="rounded-full bg-gold px-6 py-2 text-sm font-bold text-night">
               {t("pr.save")}
             </button>
           </div>
@@ -334,15 +335,15 @@ export function ProfileForm({
             {studentClasses.length === 0 ? (
               <div className="py-8 text-center text-sm text-muted">
                 <p>{t("pf.noClasses")}</p>
-                <Link href="/classes" className="mt-3 inline-block rounded-full bg-[#CFA55B] px-5 py-2 text-xs font-bold text-[#171020]">
+                <Link href="/classes" className="mt-3 inline-block rounded-full bg-gold px-5 py-2 text-xs font-bold text-night">
                   {t("ob.enterCode")}
                 </Link>
               </div>
             ) : (
               studentClasses.map((c) => (
-                <div key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#171020] p-4">
+                <div key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-night p-4">
                   <div>
-                    <Link href={`/classes/${c.id}`} className="font-semibold text-[#F6EDDF] hover:text-[#CFA55B]">
+                    <Link href={`/classes/${c.id}`} className="font-semibold text-cream hover:text-gold">
                       {c.name}
                     </Link>
                     <div className="mt-0.5 text-xs text-muted">
@@ -368,30 +369,30 @@ export function ProfileForm({
         {tab === "teacher" && teacherApproved && (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="rounded-full border border-white/15 bg-[#171020] px-3 py-1 text-xs text-muted">
+              <span className="rounded-full border border-white/15 bg-night px-3 py-1 text-xs text-muted">
                 {teacherProfile?.verified ? t("pf.verified") : t("pf.unverified")}
               </span>
               {pubProf && handle && (
-                <Link href={`/u/${handle}`} className="text-xs font-semibold text-[#CFA55B] hover:underline">
+                <Link href={`/u/${handle}`} className="text-xs font-semibold text-gold hover:underline">
                   {t("pf.viewPublic")} →
                 </Link>
               )}
             </div>
             <label className="block">
               <span className="text-xs text-muted">{t("pf.headline")}</span>
-              <input value={headline} onChange={(e) => setHeadline(e.target.value.slice(0, 120))} className="input mt-1 bg-[#171020]" />
+              <input value={headline} onChange={(e) => setHeadline(e.target.value.slice(0, 120))} className="input mt-1 bg-night" />
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block">
                 <span className="text-xs text-muted">{t("pf.expYears")}</span>
-                <input type="number" min={0} max={70} value={expYears} onChange={(e) => setExpYears(Number(e.target.value))} className="input mt-1 bg-[#171020]" />
+                <input type="number" min={0} max={70} value={expYears} onChange={(e) => setExpYears(Number(e.target.value))} className="input mt-1 bg-night" />
               </label>
               <label className="block">
                 <span className="text-xs text-muted">{t("pf.languages")}</span>
                 <input
                   value={languages.join(", ")}
                   onChange={(e) => setLanguages(e.target.value.split(",").map((x) => x.trim()).filter(Boolean))}
-                  className="input mt-1 bg-[#171020]"
+                  className="input mt-1 bg-night"
                 />
               </label>
             </div>
@@ -404,7 +405,7 @@ export function ProfileForm({
                     type="button"
                     onClick={() => setTeachingLevels((cur) => (cur.includes(lv) ? cur.filter((x) => x !== lv) : [...cur, lv]))}
                     className={`rounded-full border px-3 py-1 text-xs font-semibold ${
-                      teachingLevels.includes(lv) ? "border-[#CFA55B] bg-[#CFA55B] text-[#171020]" : "border-white/15 bg-[#171020] text-cream"
+                      teachingLevels.includes(lv) ? "border-gold bg-gold text-night" : "border-white/15 bg-night text-cream"
                     }`}
                   >
                     {t(`tier.${lv}`)}
@@ -414,9 +415,9 @@ export function ProfileForm({
             </div>
             <label className="block">
               <span className="text-xs text-muted">{t("pf.contactNote")}</span>
-              <input value={contactNote} onChange={(e) => setContactNote(e.target.value.slice(0, 240))} className="input mt-1 bg-[#171020]" />
+              <input value={contactNote} onChange={(e) => setContactNote(e.target.value.slice(0, 240))} className="input mt-1 bg-night" />
             </label>
-            <button disabled={busy} onClick={() => void saveAll()} className="rounded-full bg-[#CFA55B] px-6 py-2 text-sm font-bold text-[#171020]">
+            <button disabled={busy} onClick={() => void saveAll()} className="rounded-full bg-gold px-6 py-2 text-sm font-bold text-night">
               {t("pr.save")}
             </button>
           </div>
@@ -424,31 +425,35 @@ export function ProfileForm({
 
         {tab === "settings" && (
           <div className="space-y-5">
-            <div className="flex items-center justify-between rounded-2xl bg-[#171020] px-4 py-3">
+            <div className="flex items-center justify-between rounded-2xl bg-night px-4 py-3">
               <span className="text-sm">{t("c.lang")}</span>
               <LangToggle compact />
             </div>
 
             <label className="block">
               <span className="text-xs text-muted">{t("pr.goal", { n: dailyGoal })}</span>
-              <input type="range" min={5} max={180} step={5} value={dailyGoal} onChange={(e) => setDailyGoal(Number(e.target.value))} className="mt-2 w-full accent-[#CFA55B]" />
+              <input type="range" min={5} max={180} step={5} value={dailyGoal} onChange={(e) => setDailyGoal(Number(e.target.value))} className="mt-2 w-full accent-gold" />
             </label>
 
             <label className="block">
               <span className="text-xs text-muted">{t("ob.timezone")}</span>
-              <input value={timezone} onChange={(e) => setTimezone(e.target.value)} className="input mt-1 bg-[#171020]" />
+              <select value={timezone} onChange={(e) => setTimezone(e.target.value)} className="input mt-1 bg-night">
+                {[...new Set([timezone, ...TIMEZONES])].map((tz) => (
+                  <option key={tz} value={tz}>{tz}</option>
+                ))}
+              </select>
             </label>
 
-            <label className="flex cursor-pointer items-center justify-between rounded-2xl bg-[#171020] px-4 py-3">
+            <label className="flex cursor-pointer items-center justify-between rounded-2xl bg-night px-4 py-3">
               <span className="text-sm">{t("pf.reminder")}</span>
-              <input type="checkbox" checked={reminder} onChange={(e) => setReminder(e.target.checked)} className="h-5 w-5 accent-[#CFA55B]" />
+              <input type="checkbox" checked={reminder} onChange={(e) => setReminder(e.target.checked)} className="h-5 w-5 accent-gold" />
             </label>
 
-            <div className="rounded-2xl border border-white/10 bg-[#171020] p-4">
+            <div className="rounded-2xl border border-white/10 bg-night p-4">
               <div className="mb-2 text-sm font-semibold">{t("pf.roleSwitch")}</div>
               <div className="flex flex-wrap gap-2">
                 {!teacherApproved ? (
-                  <Link href="/teach/apply" className="rounded-full bg-[#CFA55B] px-4 py-1.5 text-xs font-bold text-[#171020]">
+                  <Link href="/teach/apply" className="rounded-full bg-gold px-4 py-1.5 text-xs font-bold text-night">
                     {t("pf.switchTeacher")}
                   </Link>
                 ) : (
@@ -462,7 +467,7 @@ export function ProfileForm({
               )}
             </div>
 
-            <button disabled={busy} onClick={() => void saveAll()} className="rounded-full bg-[#CFA55B] px-6 py-2 text-sm font-bold text-[#171020]">
+            <button disabled={busy} onClick={() => void saveAll()} className="rounded-full bg-gold px-6 py-2 text-sm font-bold text-night">
               {t("pr.save")}
             </button>
           </div>
@@ -471,28 +476,28 @@ export function ProfileForm({
         {tab === "privacy" && (
           <div className="space-y-4">
             {isMinor && (
-              <div className="rounded-2xl border border-[#CFA55B]/40 bg-[#CFA55B]/10 p-3.5 text-xs text-[#EED9A4]">
+              <div className="rounded-2xl border border-gold/40 bg-gold/10 p-3.5 text-xs text-gold-light">
                 {t("pf.minorLocked")}
               </div>
             )}
-            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl bg-[#171020] px-4 py-3">
+            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl bg-night px-4 py-3">
               <span className="text-sm">{t("pr.showLb")}</span>
-              <input type="checkbox" disabled={isMinor} checked={isMinor ? false : showLb} onChange={(e) => setShowLb(e.target.checked)} className="h-5 w-5 accent-[#CFA55B]" />
+              <input type="checkbox" disabled={isMinor} checked={isMinor ? false : showLb} onChange={(e) => setShowLb(e.target.checked)} className="h-5 w-5 accent-gold" />
             </label>
-            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl bg-[#171020] px-4 py-3">
+            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl bg-night px-4 py-3">
               <span className="text-sm">{t("pf.publicProfile")}</span>
-              <input type="checkbox" disabled={isMinor} checked={isMinor ? false : pubProf} onChange={(e) => setPubProf(e.target.checked)} className="h-5 w-5 accent-[#CFA55B]" />
+              <input type="checkbox" disabled={isMinor} checked={isMinor ? false : pubProf} onChange={(e) => setPubProf(e.target.checked)} className="h-5 w-5 accent-gold" />
             </label>
             <label className="block">
               <span className="text-xs text-muted">{t("pf.handle")}</span>
-              <input value={handle} onChange={(e) => setHandle(e.target.value.slice(0, 32))} disabled={isMinor} placeholder="my-violin" className="input mt-1 bg-[#171020]" />
+              <input value={handle} onChange={(e) => setHandle(e.target.value.slice(0, 32))} disabled={isMinor} placeholder="my-violin" className="input mt-1 bg-night" />
               <span className="mt-1 block text-[11px] text-muted">{t("pf.handleHint")}</span>
             </label>
-            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl bg-[#171020] px-4 py-3">
+            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl bg-night px-4 py-3">
               <span className="text-sm">{t("pf.showCerts")}</span>
-              <input type="checkbox" checked={showCerts} onChange={(e) => setShowCerts(e.target.checked)} className="h-5 w-5 accent-[#CFA55B]" />
+              <input type="checkbox" checked={showCerts} onChange={(e) => setShowCerts(e.target.checked)} className="h-5 w-5 accent-gold" />
             </label>
-            <button disabled={busy} onClick={() => void saveAll()} className="rounded-full bg-[#CFA55B] px-6 py-2 text-sm font-bold text-[#171020]">
+            <button disabled={busy} onClick={() => void saveAll()} className="rounded-full bg-gold px-6 py-2 text-sm font-bold text-night">
               {t("pr.save")}
             </button>
           </div>
@@ -500,12 +505,12 @@ export function ProfileForm({
 
         {tab === "data" && (
           <div className="space-y-6">
-            <div className="rounded-2xl bg-[#171020] p-4">
+            <div className="rounded-2xl bg-night p-4">
               <div className="text-sm font-semibold">{t("pf.exportBtn")}</div>
               <p className="mt-1 text-xs text-muted">{t("pf.exportDesc")}</p>
               <a
                 href="/api/profile/export"
-                className="mt-3 inline-block rounded-full border border-[#5FB3A1]/50 bg-[#5FB3A1]/15 px-4 py-2 text-xs font-semibold text-[#5FB3A1] hover:bg-[#5FB3A1]/25"
+                className="mt-3 inline-block rounded-full border border-teal/50 bg-teal/15 px-4 py-2 text-xs font-semibold text-teal hover:bg-teal/25"
               >
                 {t("pf.exportBtn")}
               </a>
@@ -516,7 +521,7 @@ export function ProfileForm({
               <p className="mt-1 text-xs text-red-200/75">{t("pf.deleteDesc")}</p>
               <label className="mt-3 block">
                 <span className="text-xs text-red-200/80">{t("pf.deletePrompt")}</span>
-                <input value={delText} onChange={(e) => setDelText(e.target.value)} className="input mt-1 bg-[#171020]" placeholder="DELETE" />
+                <input value={delText} onChange={(e) => setDelText(e.target.value)} className="input mt-1 bg-night" placeholder="DELETE" />
               </label>
               <button
                 type="button"
@@ -530,7 +535,7 @@ export function ProfileForm({
           </div>
         )}
 
-        {msg && <p className={`mt-4 text-sm ${msg.ok ? "text-[#5FB3A1]" : "text-red-300"}`}>{msg.text}</p>}
+        {msg && <p className={`mt-4 text-sm ${msg.ok ? "text-teal" : "text-red-300"}`}>{msg.text}</p>}
       </div>
     </div>
   );

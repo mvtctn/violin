@@ -1,29 +1,10 @@
+import { audioResponse, parseRange } from "@/lib/audio-response";
 import { z } from "zod";
 import { guard, json } from "@/lib/api";
 import { sql } from "@/lib/db";
 import { getEnsembleAccess } from "@/lib/ensemble-auth";
 
 export const dynamic = "force-dynamic";
-
-function parseRange(rangeHeader: string | null, totalSize: number): { start: number; end: number } | "invalid" | null {
-  if (!rangeHeader || !rangeHeader.startsWith("bytes=")) return null;
-  const spec = rangeHeader.slice(6).split(",")[0]?.trim() ?? "";
-  const m = /^(\d*)-(\d*)$/.exec(spec);
-  if (!m) return "invalid";
-  const startStr = m[1];
-  const endStr = m[2];
-  if (!startStr && !endStr) return "invalid";
-  let start = startStr ? Number(startStr) : totalSize - Number(endStr);
-  let end = endStr ? Number(endStr) : totalSize - 1;
-  if (!startStr && endStr) {
-    start = Math.max(0, totalSize - Number(endStr));
-    end = totalSize - 1;
-  }
-  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start >= totalSize || end < start) {
-    return "invalid";
-  }
-  return { start, end: Math.min(totalSize - 1, end) };
-}
 
 export async function GET(
   req: Request,
@@ -102,22 +83,7 @@ export async function GET(
     const [rec] = await db<{ data: Buffer; mime: string }[]>`
       SELECT data, mime FROM recordings WHERE id = ${take.recording_id}`;
     if (rec) {
-      const totalSize = rec.data.length;
-      const range = parseRange(req.headers.get("range"), totalSize);
-      if (range === "invalid") {
-        return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${totalSize}` } });
-      }
-      const start = range ? range.start : 0;
-      const end = range ? range.end : totalSize - 1;
-      const slice = rec.data.subarray(start, end + 1);
-      const headers: Record<string, string> = {
-        "Content-Type": rec.mime || "audio/webm",
-        "Content-Length": String(slice.length),
-        "Accept-Ranges": "bytes",
-        "Cache-Control": "private, max-age=3600",
-      };
-      if (range) headers["Content-Range"] = `bytes ${start}-${end}/${totalSize}`;
-      return new Response(new Uint8Array(slice), { status: range ? 206 : 200, headers });
+      return audioResponse(req, rec.data, rec.mime, { "Cache-Control": "private, max-age=3600" });
     }
   }
 

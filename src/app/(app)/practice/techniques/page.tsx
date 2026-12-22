@@ -16,6 +16,7 @@ export default async function TechniquesPage() {
           ← {t("nav.practice")}
         </Link>
       </div>
+      <h1 className="font-display text-3xl font-bold">{t("nav.techniques")}</h1>
       <TechniqueLab />
     </div>
   );

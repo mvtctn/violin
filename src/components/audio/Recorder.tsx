@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Ensemble } from "@/lib/audio/engine";
+import { audio, Ensemble } from "@/lib/audio/engine";
 import { songById } from "@/content/songs";
+import { useLang } from "@/lib/i18n-client";
 import { RecordingReport } from "./RecordingReport";
 
 function pickMime() {
@@ -27,18 +28,20 @@ export function Recorder({
   onSaved?: (id: string) => void;
   onActiveChange?: (rec: boolean) => void;
 }) {
+  const en = useLang() === "en";
   const [state, setState] = useState<"idle" | "rec" | "review" | "saving">("idle");
   const [err, setErr] = useState<string | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [secs, setSecs] = useState(0);
-  const [title, setTitle] = useState(defaultTitle ?? "Bản ghi của tôi");
+  const [title, setTitle] = useState(defaultTitle ?? (en ? "My recording" : "Bản ghi của tôi"));
   const [backing, setBacking] = useState(withBacking ?? !!songId);
   const [levels, setLevels] = useState<number[]>(Array(40).fill(0));
   const rec = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const t0 = useRef(0);
   const timer = useRef(0);
+  const src = useRef<MediaStreamAudioSourceNode | null>(null);
   const raf = useRef(0);
   const ens = useRef<Ensemble | null>(null);
   const song = songId ? songById(songId) : undefined;
@@ -55,10 +58,12 @@ export function Recorder({
     onActiveChange?.(state === "rec");
   }, [state, onActiveChange]);
 
-  useEffect(() => () => cleanup(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => cleanup(), []);  
   function cleanup() {
     clearInterval(timer.current);
     cancelAnimationFrame(raf.current);
+    src.current?.disconnect();
+    src.current = null;
     stream.current?.getTracks().forEach((t) => t.stop());
     ens.current?.stop();
   }
@@ -71,7 +76,9 @@ export function Recorder({
       const mime = pickMime();
       const r = new MediaRecorder(s, mime ? { mimeType: mime, audioBitsPerSecond: 128000 } : undefined);
       const chunks: Blob[] = [];
-      r.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      r.ondataavailable = (e) => {
+        if (e.data.size) chunks.push(e.data);
+      };
       r.onstop = () => {
         const b = new Blob(chunks, { type: (r.mimeType || "audio/webm").split(";")[0] });
         setBlob(b);
@@ -79,10 +86,11 @@ export function Recorder({
         setState("review");
       };
       // Đo mức âm để vẽ sóng
-      const ctx = new AudioContext();
+      const ctx = audio();
       const an = ctx.createAnalyser();
       an.fftSize = 512;
-      ctx.createMediaStreamSource(s).connect(an);
+      src.current = ctx.createMediaStreamSource(s);
+      src.current.connect(an);
       const buf = new Float32Array(an.fftSize);
       const draw = () => {
         an.getFloatTimeDomainData(buf);
@@ -104,11 +112,11 @@ export function Recorder({
       setState("rec");
       if (backing && song) (ens.current ??= new Ensemble()).play(song, song.bpm, { violin: false, viola: true, piano: true, cello: true, click: false }, countInBars);
     } catch {
-      setErr("Không truy cập được micro. Hãy cho phép quyền micro trong trình duyệt.");
+      setErr(en ? "Can't access the microphone. Please allow microphone access in your browser." : "Không truy cập được micro. Hãy cho phép quyền micro trong trình duyệt.");
     }
   }
   function stop() {
-    rec.current?.state === "recording" && rec.current.stop();
+    if (rec.current?.state === "recording") rec.current.stop();
     cleanup();
   }
   async function save() {
@@ -127,7 +135,7 @@ export function Recorder({
       setUrl(null);
       setBlob(null);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Lưu thất bại");
+      setErr(e instanceof Error && !en ? e.message : en ? "Couldn't save the recording. You may be over the limit." : "Lưu thất bại");
       setState("review");
     }
   }
@@ -143,12 +151,12 @@ export function Recorder({
         {state === "idle" && (
           <>
             <button onClick={start} className="btn btn-gold">
-              <span className="h-3 w-3 rounded-full bg-red-600" /> Ghi âm
+              <span className="h-3 w-3 rounded-full bg-red-600" /> {en ? "Record" : "Ghi âm"}
             </button>
             {song && (
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={backing} onChange={(e) => setBacking(e.target.checked)} className="accent-[#e2b45b]" />
-                Phát phần đệm piano + cello “{song.title}”
+                {en ? "Play piano + cello backing" : "Phát phần đệm piano + cello"} “{song.title}”
               </label>
             )}
           </>
@@ -156,7 +164,7 @@ export function Recorder({
         {state === "rec" && (
           <>
             <button onClick={stop} className="btn btn-ghost">
-              ■ Dừng
+              ■ {en ? "Stop" : "Dừng"}
             </button>
             <span className="flex items-center gap-2 font-mono text-lg">
               <span className="h-3 w-3 animate-pulse rounded-full bg-red-500" />
@@ -171,7 +179,7 @@ export function Recorder({
             <div className="flex flex-wrap gap-2">
               <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 80))} className="input max-w-xs" />
               <button onClick={save} disabled={state === "saving"} className="btn btn-gold">
-                {state === "saving" ? "Đang lưu…" : "💾 Lưu bản ghi"}
+                {state === "saving" ? en ? "Saving…" : "Đang lưu…" : en ? "💾 Save recording" : "💾 Lưu bản ghi"}
               </button>
               <button
                 onClick={() => {
@@ -181,7 +189,7 @@ export function Recorder({
                 }}
                 className="btn btn-ghost"
               >
-                Ghi lại
+                {en ? "Record again" : "Ghi lại"}
               </button>
             </div>
           </div>

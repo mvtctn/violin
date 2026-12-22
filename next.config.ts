@@ -1,5 +1,22 @@
 import type { NextConfig } from "next";
 
+/** Vigebit hiển thị bản xem trước của ứng dụng trong khung nhúng. */
+const FRAME_ANCESTORS = "frame-ancestors 'self' https://vigebit.com https://*.vigebit.com";
+
+/** Mới ở chế độ chỉ báo cáo: trình duyệt ghi vi phạm vào console chứ chưa chặn. */
+const CSP_REPORT_ONLY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://api.vigebit.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "media-src 'self' blob: data:",
+  "connect-src 'self' blob: data: https://api.vigebit.com",
+  "worker-src 'self' blob:",
+  "frame-src 'self' https://api.vigebit.com",
+  "form-action 'self'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   // Vigebit chạy app Next.js dạng node-standalone.
   output: "standalone",
@@ -30,6 +47,9 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
+          { key: "Content-Security-Policy", value: `${FRAME_ANCESTORS}; object-src 'none'; base-uri 'self'` },
+          { key: "Content-Security-Policy-Report-Only", value: CSP_REPORT_ONLY },
           { key: "Permissions-Policy", value: "microphone=(self), camera=(self)" },
         ],
       },

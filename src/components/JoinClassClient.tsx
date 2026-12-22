@@ -79,7 +79,7 @@ export function JoinClassClient({ code, signedIn, title }: { code: string; signe
 
   return (
     <div className="w-full overflow-hidden rounded-3xl border border-white/10 bg-[#2A1B37]">
-      <div className="p-5" style={{ backgroundColor: cls?.cover_color ?? "#171020" }}>
+      <div className="on-cover p-5" style={{ backgroundColor: cls?.cover_color ?? "#171020" }}>
         <div className="text-xs font-semibold tracking-widest text-[#EED9A4] uppercase">{title}</div>
         <h1 className="font-display mt-1 text-2xl font-bold text-[#F6EDDF]">{cls?.name ?? "…"}</h1>
         {cls && (

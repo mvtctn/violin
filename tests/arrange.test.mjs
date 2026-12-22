@@ -91,7 +91,7 @@ test("xuất MusicXML: mỗi ô nhịp đủ phách ở mọi khuông, thẻ đ�
           const v = note.match(/<voice>(\d)/)[1];
           voices[v] = (voices[v] ?? 0) + Number(note.match(/<duration>(\d+)/)[1]);
         }
-        for (const d of Object.values(voices)) assert.equal(d, B * 4);
+        for (const d of Object.values(voices)) assert.equal(d, B * 12);
       }
     }
   }

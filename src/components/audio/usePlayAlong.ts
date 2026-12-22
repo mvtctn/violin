@@ -1,4 +1,5 @@
 "use client";
+import { emptyStat, statsAfterSeek, type NoteStat } from "@/lib/audio/score-stats";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Ensemble,
@@ -43,7 +44,7 @@ export function songDurationAt(song: Song, bpm: number) {
 
 export type UsePlayAlongOpts = {
   song: Song;
-  onScore?: (score: number) => void;
+  onScore?: (score: number) => void; // chỉ gọi khi máy chấm bằng micro
   onEnded?: (info: { scored: boolean; score: number | null }) => void;
   initialTempo?: number;
   initialMix?: Mix;
@@ -78,6 +79,8 @@ export function usePlayAlong({
   const [heard, setHeard] = useState<string | null>(null);
   const [heardCents, setHeardCents] = useState<number>(0);
   const [hits, setHits] = useState<(boolean | null)[]>([]);
+  /** Nốt đúng tên nhưng sai quãng tám: báo riêng để người học biết sửa ở đâu. */
+  const [octaveMiss, setOctaveMiss] = useState<boolean[]>([]);
   const [result, setResult] = useState<number | null>(null);
   const [finished, setFinished] = useState(false);
   const [sampleState, setSampleState] = useState<SampleState>("idle");
@@ -90,7 +93,7 @@ export function usePlayAlong({
   const ens = useRef<Ensemble | null>(null);
   const mic = useRef<Mic | null>(null);
   const raf = useRef(0);
-  const stats = useRef<{ match: number; total: number; skipped: boolean }[]>([]);
+  const stats = useRef<NoteStat[]>([]);
   const lastScoreIdx = useRef(-1);
   const songRef = useRef(song);
   const tempoRef = useRef(tempo);
@@ -189,6 +192,7 @@ export function usePlayAlong({
           s.skipped ? null : s.total > 0 && s.match / s.total >= 0.3,
         );
         setHits(h);
+        setOctaveMiss(stats.current.map((s, i) => h[i] === false && s.total > 0 && (s.match + s.octave) / s.total >= 0.3));
         if (eligible.length > 0) {
           const passed = eligible.filter((s) => s.total > 0 && s.match / s.total >= 0.3).length;
           score = Math.round((passed / eligible.length) * 100);
@@ -243,7 +247,9 @@ export function usePlayAlong({
           const s = stats.current[scoreIdx];
           if (s && !s.skipped) {
             s.total++;
-            if (fn && fn.midi === tl.violin[scoreIdx].midi && Math.abs(fn.cents) <= 50) s.match++;
+            const off = fn ? fn.midi - tl.violin[scoreIdx].midi : null;
+            if (off === 0) s.match++;
+            else if (off !== null && off % 12 === 0) s.octave++;
           }
           lastScoreIdx.current = scoreIdx;
         }
@@ -284,13 +290,10 @@ export function usePlayAlong({
 
       const e = (ens.current ??= new Ensemble());
       const tl = e.play(songRef.current, tempoRef.current, mixRef.current, startAtSec > 0 ? 0 : 1, useSamples, startAtSec);
-      stats.current = tl.violin.map((n) => ({
-        match: 0,
-        total: 0,
-        skipped: startAtSec > 0 && n.t < startAtSec,
-      }));
+      stats.current = tl.violin.map((n) => emptyStat(startAtSec > 0 && n.t < startAtSec));
       lastScoreIdx.current = -1;
       setHits(tl.violin.map(() => null));
+      setOctaveMiss([]);
       setElapsed(Math.max(0, startAtSec));
       setCurrentBeat(startAtSec > 0 ? startAtSec / tl.spb : 0);
       setCurrentBar(e.barAt(startAtSec));
@@ -336,7 +339,7 @@ export function usePlayAlong({
     if (playing) pause();
     else if (paused) resume();
     else void start(0);
-  }, [pause, playing, resume, start]);
+  }, [pause, paused, playing, resume, start]);
 
   const seek = useCallback(
     (targetSec: number) => {
@@ -346,19 +349,8 @@ export function usePlayAlong({
       const e = ens.current;
       const tl = e?.timeline;
 
-      // Đánh dấu mọi nốt bị bỏ qua khi tua để không chấm điểm sai
       if (tl && stats.current.length === tl.violin.length) {
-        const fromSec = e.elapsed();
-        const lo = Math.min(fromSec, clamped);
-        const hi = Math.max(fromSec, clamped);
-        for (let i = 0; i < tl.violin.length; i++) {
-          const n = tl.violin[i];
-          if (n.t + n.dur > lo && n.t < hi) {
-            stats.current[i].skipped = true;
-          } else if (clamped < n.t && n.t < fromSec) {
-            stats.current[i].skipped = true;
-          }
-        }
+        stats.current = statsAfterSeek(stats.current, tl.violin, e.elapsed(), clamped);
       }
 
       setFinished(false);
@@ -536,6 +528,7 @@ export function usePlayAlong({
     heard,
     heardCents,
     hits,
+    octaveMiss,
     result,
     finished,
     sampleState,

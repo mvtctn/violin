@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useContext, useEffect, useState } from "react";
+import { useLang } from "@/lib/i18n-client";
 
 export type Theme = "dark" | "light";
 
@@ -66,7 +67,8 @@ export function useTheme() {
 export function ThemeToggle({ compact = false, className = "" }: { compact?: boolean; className?: string }) {
   const { theme, toggleTheme } = useTheme();
   const isLight = theme === "light";
-  const label = isLight ? "Chuyển sang nền tối" : "Chuyển sang nền sáng";
+  const en = useLang() === "en";
+  const label = isLight ? (en ? "Switch to dark theme" : "Chuyển sang nền tối") : en ? "Switch to light theme" : "Chuyển sang nền sáng";
 
   return (
     <button
@@ -88,7 +90,7 @@ export function ThemeToggle({ compact = false, className = "" }: { compact?: boo
           <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
         </svg>
       )}
-      {!compact && <span>{isLight ? "Nền tối" : "Nền sáng"}</span>}
+      {!compact && <span>{isLight ? (en ? "Dark" : "Nền tối") : en ? "Light" : "Nền sáng"}</span>}
     </button>
   );
 }

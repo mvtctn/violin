@@ -3,6 +3,7 @@
  * Multitrack OfflineAudioContext renderer (16/24-bit WAV 48 kHz, stems, HPF, 3-band EQ,
  * compressor, convolution reverb send, -1 dBFS limiter, and optional -16 LUFS normalize).
  */
+import { audio } from "./engine";
 import { applyNoiseGate, dbToLinear, encodePcmWav, estimateLufs, peakNormalizeGain } from "@/lib/ensemble-dsp";
 import type { ClipItem, PartMixSettings, ProjectMix } from "@/components/remote-ensemble/types";
 
@@ -27,7 +28,7 @@ export async function renderStudioMixToWav(opts: {
   });
   if (!activeClips.length) throw new Error("no_active_clips");
 
-  const tmpCtx = new AudioContext();
+  const tmpCtx = audio();
   const bufCache = new Map<string, AudioBuffer>();
   const uniqueTakes = [...new Set(activeClips.map((c) => c.take_id))];
   for (const tid of uniqueTakes) {
@@ -56,7 +57,6 @@ export async function renderStudioMixToWav(opts: {
       /* ignore missing IR */
     }
   }
-  void tmpCtx.close();
 
   const playable = activeClips.filter((c) => bufCache.has(c.take_id));
   if (!playable.length) throw new Error("no_decoded_takes");

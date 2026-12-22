@@ -103,7 +103,14 @@ export function RemoteEnsembleDetail({ projectId }: { projectId: string }) {
         setMsg(en ? `Export saved (${lufs} LUFS)!` : `Đã xuất và lưu bản trộn (${lufs} LUFS)!`);
         await load();
       } else {
-        setMsg(en ? "Export failed." : "Lưu bản xuất thất bại.");
+        const { error } = (await res.json().catch(() => ({}))) as { error?: string };
+        setMsg(
+          error === "project_quota_exceeded"
+            ? en ? "This project has no room for more exports." : "Dự án đã hết dung lượng cho bản xuất."
+            : error === "too_large"
+              ? en ? "The export is over 20 MB. Try 16-bit or a shorter mix." : "Bản xuất vượt quá 20 MB. Hãy thử 16-bit hoặc bản trộn ngắn hơn."
+              : en ? "Export failed." : "Lưu bản xuất thất bại.",
+        );
       }
     } catch {
       setMsg(en ? "No active clips to export." : "Chưa có clip hoạt động để xuất.");

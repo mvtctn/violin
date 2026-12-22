@@ -8,7 +8,9 @@ import { useLang, useT } from "@/lib/i18n-client";
 import { BowAnimation, Fingerboard, NoteBadge } from "../MusicArt";
 import { Gauge } from "./Gauge";
 
-type OnScore = (score: number) => void;
+/** `self`: người học tự đánh giá; `answers`: để máy chủ chấm lại; `recordingId`: bản thu làm bằng chứng đã tập. */
+export type ScoreExtra = { self?: boolean; answers?: number[]; recordingId?: string };
+type OnScore = (score: number, extra?: ScoreExtra) => void;
 
 /* ---------------- Bài tập cao độ (micro) ---------------- */
 export function PitchExercise({ notes, tolerance, title, onScore }: { notes: string[]; tolerance: number; title: string; onScore: OnScore }) {
@@ -138,7 +140,7 @@ export function PitchExercise({ notes, tolerance, title, onScore }: { notes: str
         <details className="text-sm text-muted">
           <summary className="cursor-pointer">{t("x.noMic")}</summary>
           <div className="mt-2 flex gap-2">
-            <button className="btn btn-ghost" onClick={() => onScore(75)}>
+            <button className="btn btn-ghost" onClick={() => onScore(75, { self: true })}>
               {t("x.iPlayed")}
             </button>
           </div>
@@ -316,6 +318,7 @@ export function QuizExercise({ questions, onScore }: { questions: MiniQ[]; onSco
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [correct, setCorrect] = useState(0);
+  const [answers, setAnswers] = useState<number[]>([]);
   const q = questions[i];
   return (
     <div className="space-y-4">
@@ -338,6 +341,7 @@ export function QuizExercise({ questions, onScore }: { questions: MiniQ[]; onSco
               disabled={picked != null}
               onClick={() => {
                 setPicked(k);
+                setAnswers((a) => [...a, k]);
                 if (k === q.answer) setCorrect((c) => c + 1);
               }}
               className={`card px-4 py-3 text-left transition hover:border-gold/40 ${st}`}
@@ -355,7 +359,7 @@ export function QuizExercise({ questions, onScore }: { questions: MiniQ[]; onSco
             if (i + 1 < questions.length) {
               setI(i + 1);
               setPicked(null);
-            } else onScore(Math.round((correct / questions.length) * 100));
+            } else onScore(Math.round((correct / questions.length) * 100), { answers });
           }}
         >
           {i + 1 < questions.length ? t("x.nextQ") : t("x.finish")}

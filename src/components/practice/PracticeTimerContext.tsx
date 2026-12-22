@@ -1,4 +1,5 @@
 "use client";
+import { Mic, PLAYING_EVENT } from "@/lib/audio/pitch";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 const STORAGE_KEY = "violit_practice_timer_v1";
@@ -13,6 +14,8 @@ type StoredTimer = {
   running: boolean;
   note: string;
   autoStart: boolean;
+  /** Mở micro khi đồng hồ chạy: còn nghe tiếng đàn thì không tự tạm dừng. */
+  listen: boolean;
   lastActiveAt: number;
   toolCounts: Record<string, number>;
 };
@@ -23,6 +26,7 @@ const DEFAULT_STATE: StoredTimer = {
   running: false,
   note: "",
   autoStart: true,
+  listen: false,
   lastActiveAt: Date.now(),
   toolCounts: {},
 };
@@ -39,6 +43,7 @@ function loadStored(): StoredTimer {
       running: Boolean(p.running && typeof p.startedAt === "number"),
       note: typeof p.note === "string" ? p.note.slice(0, 300) : "",
       autoStart: p.autoStart !== false,
+      listen: p.listen === true,
       lastActiveAt: typeof p.lastActiveAt === "number" ? p.lastActiveAt : Date.now(),
       toolCounts: p.toolCounts && typeof p.toolCounts === "object" ? p.toolCounts : {},
     };
@@ -67,10 +72,13 @@ type CtxValue = {
   running: boolean;
   note: string;
   autoStart: boolean;
+  listen: boolean;
+  listenError: boolean;
   idleWarning: boolean;
   primaryKind: "free" | "tuner" | "metronome";
   setNote: (v: string) => void;
   setAutoStart: (v: boolean) => void;
+  setListen: (v: boolean) => void;
   start: () => void;
   pause: () => void;
   reset: () => void;
@@ -107,6 +115,45 @@ export function PracticeTimerProvider({ children }: { children: React.ReactNode 
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, []);
+
+  // Tiếng đàn nghe qua micro (lên dây, chấm điểm hoặc ô "nghe tiếng đàn") tính là đang tập
+  useEffect(() => {
+    if (!state.running) return;
+    const onPlaying = () => {
+      idleWarnedAt.current = null;
+      setIdleWarning(false);
+      setState((prev) => (prev.running ? { ...prev, lastActiveAt: Date.now() } : prev));
+    };
+    window.addEventListener(PLAYING_EVENT, onPlaying);
+    return () => window.removeEventListener(PLAYING_EVENT, onPlaying);
+  }, [state.running]);
+
+  const [listenError, setListenError] = useState(false);
+  useEffect(() => {
+    if (!state.running || !state.listen) return;
+    const mic = new Mic();
+    let off = false;
+    let poll = 0;
+    mic.start().then(
+      () => {
+        if (off) mic.stop();
+        else {
+          setListenError(false);
+          poll = window.setInterval(() => mic.read(), 1000); // cần cho trình duyệt không có AudioWorklet
+        }
+      },
+      () => {
+        if (off) return;
+        setListenError(true);
+        setState((prev) => ({ ...prev, listen: false }));
+      },
+    );
+    return () => {
+      off = true;
+      clearInterval(poll);
+      mic.stop();
+    };
+  }, [state.running, state.listen]);
 
   // Tick every 500ms while running + idle detection
   useEffect(() => {
@@ -188,6 +235,11 @@ export function PracticeTimerProvider({ children }: { children: React.ReactNode 
     setState((prev) => ({ ...prev, autoStart: v }));
   }, []);
 
+  const setListen = useCallback((v: boolean) => {
+    setListenError(false);
+    setState((prev) => ({ ...prev, listen: v }));
+  }, []);
+
   const notifyToolActive = useCallback((kind: ToolKind) => {
     const now = Date.now();
     idleWarnedAt.current = null;
@@ -227,10 +279,13 @@ export function PracticeTimerProvider({ children }: { children: React.ReactNode 
         running: state.running,
         note: state.note,
         autoStart: state.autoStart,
+        listen: state.listen,
+        listenError,
         idleWarning,
         primaryKind,
         setNote,
         setAutoStart,
+        setListen,
         start,
         pause,
         reset,

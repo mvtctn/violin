@@ -23,9 +23,15 @@ export async function POST(req: Request) {
   const passed = score / qs.length >= PASS_RATIO;
   const db = sql();
   await db`INSERT INTO test_attempts (user_id, level_id, score, total, passed) VALUES (${user.id}, ${levelId}, ${score}, ${qs.length}, ${passed})`;
-  await db`INSERT INTO practice_sessions (user_id, practice_date, minutes, kind, ref_id) VALUES (${user.id}, ${vnToday()}, 5, 'test', ${levelId})`;
+  const [today] = await db<{ n: number }[]>`
+    SELECT count(*)::int AS n FROM practice_sessions
+    WHERE user_id = ${user.id} AND kind = 'test' AND ref_id = ${levelId} AND practice_date = ${vnToday()}`;
+  const repeat = today.n > 0; // làm lại trong ngày không cộng thêm phút và điểm
+  if (!repeat) {
+    await db`INSERT INTO practice_sessions (user_id, practice_date, minutes, kind, ref_id) VALUES (${user.id}, ${vnToday()}, 5, 'test', ${levelId})`;
+  }
   const firstPass = passed && !state.passedTests.has(levelId);
-  const prof = await touchPractice(user.id, firstPass ? 150 : passed ? 20 : 5, 5);
+  const prof = await touchPractice(user.id, firstPass ? 150 : repeat ? 0 : passed ? 20 : 5, repeat ? 0 : 5);
   const ids = streakBadges(prof.streak, prof.total_minutes);
   if (passed) ids.push(`level-${levelId}`);
   if (score === qs.length) ids.push("perfect");

@@ -26,11 +26,11 @@ export default async function Learn() {
           return (
             <section key={lvl.id} className="relative">
               <div className="mb-4 flex flex-wrap items-end gap-3">
-                <span className="grid h-12 w-12 place-items-center rounded-2xl font-display text-2xl font-bold" style={{ background: lvl.color + "30", color: lvl.color }}>
+                <span className="grid h-12 w-12 place-items-center rounded-2xl font-display text-2xl font-bold" style={{ background: lvl.color + "30", color: `color-mix(in srgb, ${lvl.color} 55%, var(--color-cream))` }}>
                   {lvl.order}
                 </span>
                 <div>
-                  <div className="text-xs font-semibold tracking-widest uppercase" style={{ color: lvl.color }}>
+                  <div className="text-xs font-semibold tracking-widest uppercase" style={{ color: `color-mix(in srgb, ${lvl.color} 55%, var(--color-cream))` }}>
                     {t("learn.level", { n: lvl.order, tier: lvl.tier })}
                   </div>
                   <h2 className="font-display text-2xl">{lvl.title}</h2>
@@ -51,7 +51,7 @@ export default async function Learn() {
                             <Icon name="lock" className="h-5 w-5" />
                           </span>
                         )}
-                        {done ? <span className="chip !bg-teal/25">✓ {st.completed.get(ls.id)!.best_score}%</span> : open ? <span className="chip !bg-gold !text-ink">{t("learn.learnNow")}</span> : null}
+                        {done ? <span className="chip !bg-teal/25">✓ {st.completed.get(ls.id)!.self ? t("learn.practised") : `${st.completed.get(ls.id)!.best_score}%`}</span> : open ? <span className="chip !bg-gold !text-ink">{t("learn.learnNow")}</span> : null}
                       </div>
                       <div className="mt-3 text-xs text-muted">{t("learn.lessonN", { n: k + 1 })}</div>
                       <h3 className="font-semibold">{ls.title}</h3>
@@ -73,7 +73,7 @@ export default async function Learn() {
                 })}
                 {testOpen ? (
                   <Link href={`/test/${lvl.id}`} className="card flex flex-col justify-center p-5 transition hover:-translate-y-0.5" style={{ borderColor: lvl.color + "88", background: lvl.color + "1a" }}>
-                    <span className="grid h-12 w-12 place-items-center rounded-2xl" style={{ background: lvl.color + "30", color: lvl.color }}>
+                    <span className="grid h-12 w-12 place-items-center rounded-2xl" style={{ background: lvl.color + "30", color: `color-mix(in srgb, ${lvl.color} 55%, var(--color-cream))` }}>
                       <Icon name={passed ? "trophy" : "flag"} className="h-6 w-6" />
                     </span>
                     <h3 className="mt-3 font-semibold">{t("learn.test", { n: lvl.order })}</h3>

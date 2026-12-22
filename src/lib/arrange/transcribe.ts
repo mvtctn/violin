@@ -116,7 +116,7 @@ async function trackPitch(input: Float32Array, inputSr: number, onProgress?: (p:
     }
     if (best < 0) {
       let m = 0.35;
-      for (let tau = tauMin; tau < tauMax; tau++) if (d[tau] < m) ((m = d[tau]), (best = tau));
+      for (let tau = tauMin; tau < tauMax; tau++) if (d[tau] < m) [m, best] = [d[tau], tau];
       if (best < 0) continue;
     }
     const a = d[best - 1];
@@ -194,7 +194,7 @@ function segment(tr: Track): RawNote[] {
   for (let i = 0; i < env.length; i++) {
     let s = 0;
     let n = 0;
-    for (let j = Math.max(0, i - 2); j <= Math.min(env.length - 1, i + 2); j++) ((s += tr.rms[j]), n++);
+    for (let j = Math.max(0, i - 2); j <= Math.min(env.length - 1, i + 2); j++, n++) s += tr.rms[j];
     env[i] = s / n;
   }
   const split: Seg[] = [];

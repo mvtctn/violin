@@ -124,7 +124,7 @@ export function PracticeStudio({
   const chips = en ? NOTE_CHIPS_EN : NOTE_CHIPS_VI;
 
   return (
-    <div className="space-y-4 pb-20 md:pb-6">
+    <div className="touch-area space-y-4 pb-20 md:pb-6">
       {/* Desktop & Tablet sticky session bar */}
       <header className="hidden rounded-3xl border border-white/10 bg-[#2A1B37] px-5 py-3 md:block">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -220,6 +220,17 @@ export function PracticeStudio({
             />
             <span>{en ? "Auto-start" : "Tự bắt đầu"}</span>
           </label>
+          <label
+            className="flex cursor-pointer items-center gap-2 text-xs text-muted"
+            title={en ? "Sound stays on this device and is not recorded." : "Âm thanh chỉ xử lý trên máy này, không ghi lại."}
+          >
+            <input type="checkbox" checked={timer.listen} onChange={(e) => timer.setListen(e.target.checked)} className="accent-[#CFA55B]" />
+            <span>
+              {timer.listenError
+                ? en ? "Microphone unavailable" : "Không mở được micro"
+                : en ? "Listen for my violin so the timer keeps running" : "Nghe tiếng đàn để không tự dừng"}
+            </span>
+          </label>
         </div>
         {saveMsg && (
           <p aria-live="polite" className="mt-2 text-xs font-semibold text-[#5FB3A1]">
@@ -243,7 +254,7 @@ export function PracticeStudio({
       )}
 
       {/* Main workspace grid */}
-      <div className="grid gap-4 lg:h-[calc(100dvh-235px)] lg:min-h-[430px] lg:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:h-[calc(100dvh-235px)] lg:min-h-[430px] lg:grid-cols-[minmax(0,1fr)_360px]">
         {/* Left: Tabbed tools */}
         <section className="flex min-h-[420px] flex-col rounded-3xl border border-white/10 bg-[#2A1B37] p-4">
           <div className="mb-4 flex items-center justify-between gap-2">

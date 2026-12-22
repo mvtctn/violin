@@ -36,7 +36,8 @@ export const VIOLIN_BODY = bodyPath();
 const FHOLE = "M0,0 C-9,8 7,16 3,30 C0,42 -8,50 -2,64 C2,74 10,80 8,92";
 
 export function ViolinShape({ vibrating, id: idProp }: { vibrating?: number | null; id?: string }) {
-  const uid = (idProp ?? useId()).replace(/:/g, "");
+  const autoId = useId();
+  const uid = (idProp ?? autoId).replace(/:/g, "");
   const u = (s: string) => `${s}-${uid}`;
   const url = (s: string) => `url(#${u(s)})`;
   const nutX = [143.5, 147.8, 152.2, 156.5];

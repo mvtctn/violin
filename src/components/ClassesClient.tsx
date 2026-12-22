@@ -83,9 +83,9 @@ export function ClassesClient({ canTeach = false }: { canTeach?: boolean }) {
             </div>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
-              <span>Cần tài khoản Giáo viên đã được Admin duyệt để mở lớp mới.</span>
+              <span>{t("cl.needTeacher")}</span>
               <Link href="/teach/apply" className="btn btn-gold !py-2 text-xs">
-                Đăng ký giáo viên →
+                {t("cl.applyTeacher")}
               </Link>
             </div>
           )}
@@ -128,10 +128,10 @@ export function ClassesClient({ canTeach = false }: { canTeach?: boolean }) {
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
                   <Link href={`/classes/${c.id}`} className="btn btn-ghost !px-3 !py-1.5 text-xs">
-                    Chi tiết lớp
+                    {t("cl.details")}
                   </Link>
                   <Link href={`/classes/${c.id}/live`} className="btn btn-gold !px-3 !py-1.5 text-xs">
-                    🎙️ Phòng học Live
+                    🎙️ {t("cl.liveRoom")}
                   </Link>
                 </div>
               </div>

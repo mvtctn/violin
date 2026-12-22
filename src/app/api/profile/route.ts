@@ -6,6 +6,15 @@ import { cleanText, isValidAvatarData, sanitizeHandle } from "@/lib/invite";
 
 export const dynamic = "force-dynamic";
 
+const isTimezone = (tz: string) => {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 const teacherSchema = z.object({
   headline: z.string().max(120).nullable().optional(),
   experienceYears: z.number().int().min(0).max(70).nullable().optional(),
@@ -146,7 +155,11 @@ export async function PATCH(req: Request) {
   if (d.instrumentSize !== undefined) updates.instrument_size = d.instrumentSize;
   if (d.practiceReminder !== undefined) updates.practice_reminder = d.practiceReminder;
   if (d.locale !== undefined) updates.locale = d.locale;
-  if (d.timezone !== undefined) updates.timezone = cleanText(d.timezone, 64) || "Asia/Ho_Chi_Minh";
+  if (d.timezone !== undefined) {
+    const tz = cleanText(d.timezone, 64) || "Asia/Ho_Chi_Minh";
+    if (!isTimezone(tz)) return json({ error: "invalid_timezone" }, 400);
+    updates.timezone = tz;
+  }
   if (nextHandle !== undefined) updates.handle = nextHandle;
 
   await db`UPDATE profiles SET ${db(updates)} WHERE user_id = ${user.id}`;

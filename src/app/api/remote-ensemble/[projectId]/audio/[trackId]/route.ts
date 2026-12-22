@@ -1,3 +1,4 @@
+import { audioResponse } from "@/lib/audio-response";
 import { z } from "zod";
 import { guard, json } from "@/lib/api";
 import { sql } from "@/lib/db";
@@ -27,8 +28,5 @@ export async function GET(req: Request, { params }: { params: Promise<{ projectI
     WHERE t.id = ${trackId} AND t.project_id = ${projectId}`;
   if (!row) return json({ error: "not_found" }, 404);
 
-  return new Response(new Uint8Array(row.data), {
-    status: 200,
-    headers: { "Content-Type": row.mime || "audio/webm", "Cache-Control": "private, no-store" },
-  });
+  return audioResponse(req, row.data, row.mime, { "Cache-Control": "private, no-store" });
 }

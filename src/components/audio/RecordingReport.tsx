@@ -78,7 +78,7 @@ export function RecordingReport({
           volumeEvenness: report.volumeEvenness,
           notes: report.notes.slice(0, 64).map((n) => ({
             targetNote: n.targetNote,
-            centsOff: n.centsOff,
+            centsOff: Math.max(-1200, Math.min(1200, n.centsOff)),
             timingMs: n.timingMs,
             durationRatio: n.durationRatio,
             status: n.status,
@@ -130,6 +130,12 @@ export function RecordingReport({
           </div>
 
           <div className="flex flex-wrap gap-3 text-xs text-muted">
+            {report.targetCount > 0 && <span>{report.notes.length ? t("ai.compared", { a: report.notes.length, b: report.targetCount }) : t("ai.noMatch")}</span>}
+            {report.tempoBpm && (
+              <span>
+                {t("ai.tempo")}: <b className="text-cream">{report.tempoBpm} BPM</b>
+              </span>
+            )}
             <span>
               {t("ai.vibrato")}: <b className="text-cream">{report.vibratoRateHz ? `${report.vibratoRateHz} Hz (±${report.vibratoWidthCents}c)` : "–"}</b>
             </span>

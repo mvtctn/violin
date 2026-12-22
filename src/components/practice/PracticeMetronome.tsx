@@ -227,7 +227,7 @@ export function PracticeMetronome({
   const weightY = 30 + ((240 - bpm) / 210) * 52;
 
   return (
-    <div className="space-y-4">
+    <div className="touch-area space-y-4">
       <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-center sm:justify-around">
         {/* Flat brand pendulum */}
         <svg viewBox="0 0 120 120" className="h-32 w-32 shrink-0" aria-hidden="true">

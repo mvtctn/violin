@@ -278,7 +278,6 @@ export function ScaleExplorerClient() {
 
           {[...STRING_DEFS].reverse().map((s, revIdx) => {
             const stringIdx = STRING_DEFS.length - 1 - revIdx;
-            const openMidi = noteToMidi(s.open);
             return (
               <div key={s.id} className="relative flex items-center gap-2">
                 <div className="w-12 shrink-0 text-right font-display text-sm font-bold" style={{ color: s.color }}>

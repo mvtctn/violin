@@ -378,7 +378,7 @@ export function Nav({
             className={`flex flex-col items-center gap-0.5 py-2 text-[10px] transition ${active(it.href) ? "text-gold" : "text-muted"}`}
           >
             <Icon name={it.icon} className="h-5 w-5" />
-            <span className="max-w-[54px] truncate">{t(it.key)}</span>
+            <span className="max-w-full truncate px-0.5">{t(it.href === "/learn" ? "nav.learnShort" : it.key)}</span>
           </Link>
         ))}
         <button
