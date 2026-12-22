@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { levelsFor, songsFor } from "@/content/localize";
+import { levelsFor } from "@/content/localize";
+import { getSongsFromDb } from "@/lib/songs-db";
 import { getLang } from "@/i18n/server";
 import { makeT } from "@/i18n/dict";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
@@ -24,7 +25,7 @@ export default async function Syllabus() {
   const en = lang === "en";
   const t = makeT(lang);
   const levels = levelsFor(lang);
-  const songs = songsFor(lang);
+  const songs = await getSongsFromDb(lang);
 
   const list = {
     "@context": "https://schema.org",

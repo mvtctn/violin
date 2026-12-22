@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { getLang } from "@/i18n/server";
 import { LEVELS, ALL_LESSONS } from "@/content/curriculum";
-import { SONGS } from "@/content/songs";
-import { levelsFor, songsFor } from "@/content/localize";
+import { levelsFor } from "@/content/localize";
+import { getSongsFromDb } from "@/lib/songs-db";
 import { JsonLd, alternates, courseJsonLd, faqFor, faqJsonLd, orgJsonLd, siteDesc, softwareAppJsonLd, websiteJsonLd } from "@/lib/seo";
 import { getSetting } from "@/lib/flags";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
@@ -42,7 +42,7 @@ export default async function HomePage() {
   ]);
   const en = lang === "en";
   const levels = levelsFor(lang);
-  const songs = songsFor(lang);
+  const songs = await getSongsFromDb(lang);
   const faqs = faqFor(lang);
 
   if (uiStyle?.preset === "violet") {
@@ -58,7 +58,7 @@ export default async function HomePage() {
         <main className="flex-1">
           <VioletLanding
             en={en}
-            songsCount={SONGS.length}
+            songsCount={songs.length}
             lessonsCount={ALL_LESSONS.length}
             levelsCount={LEVELS.length}
             faqs={faqs}
@@ -81,7 +81,7 @@ export default async function HomePage() {
   const stats = [
     { v: `${LEVELS.length}`, l: en ? "Levels" : "Cấp độ" },
     { v: `${ALL_LESSONS.length}`, l: en ? "Lessons" : "Bài học" },
-    { v: `${SONGS.length}+`, l: en ? "Public-domain pieces" : "Bản nhạc miễn phí" },
+    { v: `${songs.length}+`, l: en ? "Public-domain pieces" : "Bản nhạc miễn phí" },
     { v: "4", l: en ? "Ensemble instruments" : "Nhạc cụ hòa tấu" },
   ];
 
@@ -175,8 +175,8 @@ export default async function HomePage() {
               </h2>
               <p className="mt-1.5 text-sm text-muted">
                 {en
-                  ? `${SONGS.length} folk, classical, and étude pieces — tap Preview to load audio lazily.`
-                  : `${SONGS.length} bài dân ca, cổ điển và étude kinh điển (Wohlfahrt, Kayser, Hřímalý, Ševčík, Kreutzer) — âm thanh chỉ tải khi bấm nghe thử.`}
+                  ? `${songs.length} folk, classical, and étude pieces — tap Preview to load audio lazily.`
+                  : `${songs.length} bài dân ca, cổ điển và étude kinh điển (Wohlfahrt, Kayser, Hřímalý, Ševčík, Kreutzer) — âm thanh chỉ tải khi bấm nghe thử.`}
               </p>
             </div>
             <Link href="/ensemble" className="btn btn-ghost !py-2 text-sm">

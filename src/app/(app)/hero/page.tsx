@@ -1,4 +1,4 @@
-import { songsFor } from "@/content/localize";
+import { getSongsFromDb } from "@/lib/songs-db";
 import { getT } from "@/i18n/server";
 import { ViolinHero } from "@/components/audio/ViolinHero";
 
@@ -9,6 +9,7 @@ export async function generateMetadata() {
 
 export default async function HeroPage() {
   const { lang, t } = await getT();
+  const songs = await getSongsFromDb(lang);
   return (
     <div className="space-y-6">
       <div>
@@ -17,7 +18,7 @@ export default async function HeroPage() {
         </h1>
         <p className="mt-2 max-w-2xl text-muted">{t("hr.intro")}</p>
       </div>
-      <ViolinHero songs={songsFor(lang)} />
+      <ViolinHero songs={songs} />
     </div>
   );
 }

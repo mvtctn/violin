@@ -2,27 +2,25 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getLang } from "@/i18n/server";
-import { SONGS, songById } from "@/content/songs";
-import { songFor, songsFor } from "@/content/localize";
+import { getSongByIdFromDb, getSongsFromDb } from "@/lib/songs-db";
 import { fingeringFor, noteName, parseSeq } from "@/lib/music";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
 import { InteractiveSheet } from "@/components/audio/InteractiveSheet";
 import { JsonLd, SITE_URL, alternates } from "@/lib/seo";
 
-export function generateStaticParams() {
-  return SONGS.map((s) => ({ slug: s.id }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const raw = songById(slug);
-  if (!raw) return { title: "Not found" };
-
   const lang = await getLang();
+  const [song, songVi, songEn] = await Promise.all([
+    getSongByIdFromDb(slug, lang),
+    getSongByIdFromDb(slug, "vi"),
+    getSongByIdFromDb(slug, "en"),
+  ]);
+  if (!song || !songVi || !songEn) return { title: "Not found" };
+
   const en = lang === "en";
-  const song = songFor(raw, lang);
-  const songVi = songFor(raw, "vi");
-  const songEn = songFor(raw, "en");
   const altTitle = songVi.title !== songEn.title ? ` (${en ? songVi.title : songEn.title})` : "";
 
   return {
@@ -41,7 +39,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       "học violin miễn phí",
       "bản nhạc violin",
     ],
-    alternates: alternates(`/ban-nhac/${raw.id}`),
+    alternates: alternates(`/ban-nhac/${song.id}`),
     openGraph: {
       title: `${song.title} – Violin Sheet & Play-Along`,
       description: song.description,
@@ -51,13 +49,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function SongSeoPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const raw = songById(slug);
-  if (!raw) notFound();
-
   const lang = await getLang();
   const en = lang === "en";
-  const song = songFor(raw, lang);
-  const allLocalized = songsFor(lang);
+  const [song, allLocalized] = await Promise.all([
+    getSongByIdFromDb(slug, lang),
+    getSongsFromDb(lang),
+  ]);
+  if (!song) notFound();
   const related = allLocalized.filter((s) => s.id !== song.id && s.difficulty === song.difficulty).slice(0, 6);
 
   const previewBars = song.measures.slice(0, 12).map((m, idx) => {

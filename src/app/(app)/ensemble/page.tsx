@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { songsFor } from "@/content/localize";
+import { getSongsFromDb } from "@/lib/songs-db";
 import { getT } from "@/i18n/server";
 import { EnsembleLibrary } from "./library";
 
@@ -10,7 +10,7 @@ export async function generateMetadata() {
 
 export default async function EnsemblePage() {
   const { lang, t } = await getT();
-  const songs = songsFor(lang);
+  const songs = await getSongsFromDb(lang);
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="mb-2 flex shrink-0 items-center justify-between gap-2">

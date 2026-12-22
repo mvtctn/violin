@@ -1,8 +1,10 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/seo";
-import { SONGS } from "@/content/songs";
+import { getSongsFromDb } from "@/lib/songs-db";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const dynamic = "force-dynamic";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/`, lastModified: now, changeFrequency: "weekly", priority: 1 },
@@ -15,7 +17,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/login`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
   ];
 
-  const songRoutes: MetadataRoute.Sitemap = SONGS.map((s) => ({
+  const songs = await getSongsFromDb().catch(() => []);
+  const songRoutes: MetadataRoute.Sitemap = songs.map((s) => ({
     url: `${SITE_URL}/ban-nhac/${s.id}`,
     lastModified: now,
     changeFrequency: "monthly",

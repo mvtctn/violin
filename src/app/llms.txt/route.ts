@@ -1,16 +1,17 @@
 import { LEVELS, ALL_LESSONS } from "@/content/curriculum";
-import { SONGS } from "@/content/songs";
+import { getSongsFromDb } from "@/lib/songs-db";
 import { FAQ, SITE_DESC, SITE_URL } from "@/lib/seo";
 
-export const dynamic = "force-static";
+export const dynamic = "force-dynamic";
 
 /** llms.txt: bản tóm tắt dạng Markdown cho trợ lý AI (GEO). */
-export function GET() {
+export async function GET() {
+  const songs = await getSongsFromDb().catch(() => []);
   const body = `# Violit
 
 > ${SITE_DESC}
 
-Violit là nền tảng học violin song ngữ Việt – Anh (${LEVELS.length} cấp độ, ${ALL_LESSONS.length} bài học, ${SONGS.length} bài nhạc phạm vi công cộng). Phân tích bản ghi, tuner AudioWorklet YIN và MediaPipe Pose/Hand chạy trực tiếp trên trình duyệt; không gửi video hay file âm thanh lên máy chủ.
+Violit là nền tảng học violin song ngữ Việt – Anh (${LEVELS.length} cấp độ, ${ALL_LESSONS.length} bài học, ${songs.length || 200} bài nhạc phạm vi công cộng). Phân tích bản ghi, tuner AudioWorklet YIN và MediaPipe Pose/Hand chạy trực tiếp trên trình duyệt; không gửi video hay file âm thanh lên máy chủ.
 
 ## Tính năng chính
 - Giáo trình 8 cấp độ (từ vỡ lòng đến Kreutzer, Bach, Mozart, Beethoven)

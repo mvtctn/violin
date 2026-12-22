@@ -1,20 +1,23 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getLang } from "@/i18n/server";
-import { SONGS } from "@/content/songs";
-import { songsFor } from "@/content/localize";
+import { getSongsFromDb } from "@/lib/songs-db";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
 import { JsonLd, SITE_URL, alternates } from "@/lib/seo";
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata(): Promise<Metadata> {
-  const en = (await getLang()) === "en";
+  const [lang, songs] = await Promise.all([getLang(), getSongsFromDb()]);
+  const en = lang === "en";
+  const count = songs.length;
   return {
     title: en
-      ? `Violin Sheet Music Library (${SONGS.length}+ Free Pieces & Play-Along)`
-      : `Kho Bản Nhạc & Sheet Violin Miễn Phí (${SONGS.length}+ Tác Phẩm)`,
+      ? `Violin Sheet Music Library (${count}+ Free Pieces & Play-Along)`
+      : `Kho Bản Nhạc & Sheet Violin Miễn Phí (${count}+ Tác Phẩm)`,
     description: en
-      ? `Browse ${SONGS.length}+ public-domain violin sheet music pieces from beginner open strings to Paganini & Vivaldi, with real-sample play-along, fingerings, and MusicXML export.`
-      : `Tổng hợp ${SONGS.length}+ bản nhạc & sheet violin miễn phí từ cơ bản đến nâng cao (Canon in D, Vivaldi, Mozart, Bach, Paganini...) kèm nghe mẫu hòa tấu, ngón bấm và tải MusicXML.`,
+      ? `Browse ${count}+ public-domain violin sheet music pieces from Vietnam and the world (beginner to advanced) with real-sample play-along, fingerings, and MusicXML export.`
+      : `Tổng hợp ${count}+ bản nhạc & sheet violin miễn phí của Việt Nam và thế giới từ cơ bản đến nâng cao kèm nghe mẫu hòa tấu, ngón bấm và tải MusicXML.`,
     keywords: [
       "sheet nhạc violin",
       "bản nhạc violin",
@@ -37,7 +40,7 @@ const GROUPS = [
 export default async function PublicRepertoirePage() {
   const lang = await getLang();
   const en = lang === "en";
-  const songs = songsFor(lang);
+  const songs = await getSongsFromDb(lang);
 
   const schema = {
     "@context": "https://schema.org",
