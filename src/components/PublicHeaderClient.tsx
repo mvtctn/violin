@@ -13,6 +13,7 @@ const TXT = {
     faq: "Hỏi đáp",
     login: "Đăng nhập",
     cta: "Bắt đầu miễn phí",
+    dashboard: "Vào học",
     menu: "Mở menu",
   },
   en: {
@@ -23,11 +24,12 @@ const TXT = {
     faq: "FAQ",
     login: "Sign in",
     cta: "Start free",
+    dashboard: "Dashboard",
     menu: "Toggle menu",
   },
 };
 
-export function PublicHeaderClient() {
+export function PublicHeaderClient({ user = null }: { user?: { name: string } | null }) {
   const lang = useLang();
   const x = TXT[lang];
   const [scrolled, setScrolled] = useState(false);
@@ -88,13 +90,32 @@ export function PublicHeaderClient() {
 
           <div className="flex shrink-0 items-center gap-1.5 text-sm sm:gap-2">
             <LangToggle compact />
-            <Link href="/login" className="hidden whitespace-nowrap px-3 py-1.5 text-cream/85 transition hover:text-cream sm:inline-block">
-              {x.login}
-            </Link>
-            <Link href="/login" className="btn btn-gold whitespace-nowrap !px-3 !py-1.5 text-xs sm:!px-4 sm:!py-2 sm:text-sm">
-              <span className="hidden sm:inline">{x.cta}</span>
-              <span className="sm:hidden">{lang === "en" ? "Start" : "Bắt đầu"}</span>
-            </Link>
+            {user ? (
+              <>
+                <Link
+                  href="/dashboard"
+                  className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3 py-1.5 text-xs font-semibold text-gold transition hover:bg-gold/20 sm:text-sm"
+                >
+                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-gold text-[10px] font-bold text-ink">
+                    {user.name.slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="max-w-[110px] truncate sm:max-w-[160px]">{user.name}</span>
+                </Link>
+                <Link href="/dashboard" className="btn btn-gold hidden whitespace-nowrap !px-3.5 !py-1.5 text-xs sm:inline-flex sm:text-sm">
+                  {x.dashboard} →
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link href="/login" className="hidden whitespace-nowrap px-3 py-1.5 text-cream/85 transition hover:text-cream sm:inline-block">
+                  {x.login}
+                </Link>
+                <Link href="/login" className="btn btn-gold whitespace-nowrap !px-3 !py-1.5 text-xs sm:!px-4 sm:!py-2 sm:text-sm">
+                  <span className="hidden sm:inline">{x.cta}</span>
+                  <span className="sm:hidden">{lang === "en" ? "Start" : "Bắt đầu"}</span>
+                </Link>
+              </>
+            )}
             <button
               type="button"
               aria-label={x.menu}
@@ -125,8 +146,8 @@ export function PublicHeaderClient() {
                   </Link>
                 );
               })}
-              <Link href="/login" onClick={() => setOpen(false)} className="rounded-xl px-3 py-2 text-gold hover:bg-white/5 sm:hidden">
-                {x.login}
+              <Link href={user ? "/dashboard" : "/login"} onClick={() => setOpen(false)} className="rounded-xl px-3 py-2 text-gold hover:bg-white/5 sm:hidden">
+                {user ? `${user.name} · ${x.dashboard}` : x.login}
               </Link>
             </div>
           </div>

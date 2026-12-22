@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { getLang } from "@/i18n/server";
+import { displayName, getCurrentUser } from "@/lib/auth";
+import { sql } from "@/lib/db";
 import { LangToggle } from "@/lib/i18n-client";
 import { ViolitLockup } from "@/components/art/ViolitLogo";
 import { PublicHeaderClient } from "./PublicHeaderClient";
@@ -28,7 +30,14 @@ const TXT = {
 };
 
 export async function PublicHeader() {
-  return <PublicHeaderClient />;
+  const session = await getCurrentUser().catch(() => null);
+  let headerUser: { name: string } | null = null;
+  if (session) {
+    const [prof] = await sql()<{ display_name: string | null }[]>`
+      SELECT display_name FROM profiles WHERE user_id = ${session.id} LIMIT 1`.catch(() => []);
+    headerUser = { name: displayName(session, prof?.display_name) };
+  }
+  return <PublicHeaderClient user={headerUser} />;
 }
 
 export async function PublicFooter() {
