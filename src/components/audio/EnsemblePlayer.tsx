@@ -280,26 +280,24 @@ export function EnsemblePlayer({
 
   return (
     <div className="card relative flex h-full min-h-0 flex-col overflow-hidden">
-      {/* Row 1: Thông tin bài gọn 1 dòng + icon bật tắt nhạc cụ + nút Tuỳ chỉnh */}
-      <div className="relative flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/8 bg-white/[0.025] px-3 py-2 sm:px-4">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h2 className="font-display truncate text-base font-bold text-cream sm:text-lg">{song.title}</h2>
-              {pa.countingIn && (
-                <span className="shrink-0 rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-semibold text-gold">
-                  {t("pa.countIn")}
-                </span>
-              )}
-            </div>
-            <p className="truncate text-[11px] text-muted tabular-nums">
-              {song.composer} · {t(`tier.${song.difficulty}`)} · {song.beatsPerBar}/4 · {pa.tempo} BPM
-            </p>
+      {/* Row 1: Tiêu đề bản nhạc rõ ràng; nút điều khiển nằm hàng dưới trên mobile/tablet */}
+      <div className="relative flex shrink-0 flex-col gap-2 border-b border-white/8 bg-white/[0.025] px-3 py-2.5 sm:px-4 md:flex-row md:items-center md:justify-between">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="font-display text-base font-bold leading-snug text-cream sm:text-lg md:truncate">{song.title}</h2>
+            {pa.countingIn && (
+              <span className="shrink-0 rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-semibold text-gold">
+                {t("pa.countIn")}
+              </span>
+            )}
           </div>
+          <p className="mt-0.5 text-[11px] text-muted tabular-nums md:truncate">
+            {song.composer} · {t(`tier.${song.difficulty}`)} · {song.beatsPerBar}/4 · {pa.tempo} BPM
+          </p>
         </div>
 
-        {/* Icon bật/tắt nhạc cụ (1 hàng) + Tips + Cần đàn + Settings */}
-        <div className="flex shrink-0 items-center gap-1">
+        {/* Icon bật/tắt nhạc cụ + Tips + Cần đàn + Settings */}
+        <div className="flex flex-wrap items-center gap-1.5 md:shrink-0 md:gap-1">
           {INSTR.map((i) => {
             const on = pa.mix[i.key];
             return (
