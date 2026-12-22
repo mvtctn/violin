@@ -8,6 +8,7 @@ import { fingeringFor, freqToNote, midiToNote, noteName, noteToMidi, parseSeq } 
 import type { Song } from "@/content/songs";
 import { useLang, useT } from "@/lib/i18n-client";
 import { Icon } from "@/components/art/Icons";
+import { Fingerboard, NoteBadge, Staff } from "@/components/MusicArt";
 
 type SavedScore = { id: string; title: string; size_bytes: number; created_at: string };
 
@@ -62,18 +63,36 @@ export function InteractiveSheet({ songs, publicMode = false }: { songs: Song[];
     return { ...baseSong, measures };
   }, [baseSong, loopA, loopB, transpose]);
 
+  const staffEvents = useMemo(
+    () => transposedSong.measures.flatMap((m) => parseSeq(m.n)),
+    [transposedSong],
+  );
+
   const flatNotes = useMemo(() => {
     let idx = 0;
+    let evIdx = 0;
     return transposedSong.measures.flatMap((m, mi) =>
-      parseSeq(m.n)
-        .filter((e) => e.note)
-        .map((e) => {
-          const midi = noteToMidi(e.note!);
-          const f = fingeringFor(e.note!);
-          return { idx: idx++, mi, note: e.note!, midi, beats: e.beats, finger: f?.finger ?? 0, bow: idx % 2 === 0 ? "⊓" : "V" };
-        }),
+      parseSeq(m.n).flatMap((e) => {
+        const curEvIdx = evIdx++;
+        if (!e.note) return [];
+        const midi = noteToMidi(e.note);
+        const f = fingeringFor(e.note);
+        return [{ idx: idx++, evIdx: curEvIdx, mi, note: e.note, midi, beats: e.beats, finger: f?.finger ?? 0, bow: idx % 2 === 0 ? "⊓" : "V" }];
+      }),
     );
   }, [transposedSong]);
+
+  const activeStaffEvIdx = activeIdx >= 0 ? (flatNotes[activeIdx]?.evIdx ?? -1) : -1;
+  const curNoteObj = activeIdx >= 0 ? flatNotes[activeIdx] : flatNotes[0];
+  const nextNoteObj = activeIdx >= 0 ? flatNotes[activeIdx + 1] : flatNotes[1];
+  const staffWrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = staffWrapRef.current;
+    if (!el || activeIdx < 0) return;
+    const frac = activeIdx / Math.max(1, flatNotes.length - 1);
+    el.scrollTo({ left: Math.max(0, frac * el.scrollWidth - el.clientWidth / 3), behavior: "smooth" });
+  }, [activeIdx, flatNotes.length]);
 
   useEffect(() => {
     if (!publicMode) {
@@ -335,6 +354,29 @@ export function InteractiveSheet({ songs, publicMode = false }: { songs: Song[];
             <input type="checkbox" checked={followMic} onChange={(e) => setFollowMic(e.target.checked)} className="accent-[#5fb3a1]" />
             <span>{t("sh.followMic")}</span>
           </label>
+        </div>
+
+        {/* Musical Staff + Violin Fingerboard */}
+        <div ref={staffWrapRef} className="thin-scroll overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.02] p-3">
+          <Staff events={staffEvents} active={activeStaffEvIdx} beatsPerBar={transposedSong.beatsPerBar} />
+        </div>
+
+        <div className="grid items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.02] p-4 lg:grid-cols-[1fr_auto]">
+          <Fingerboard
+            note={curNoteObj?.note ?? null}
+            nextNote={nextNoteObj?.note ?? null}
+            showMap={showFingers}
+            showNames={showFingers}
+            size="lg"
+          />
+          {curNoteObj && (
+            <div className="flex flex-col items-center justify-center gap-2 lg:min-w-[140px]">
+              <NoteBadge note={curNoteObj.note} />
+              <div className="text-xs text-muted">
+                {en ? `Bar #${curNoteObj.mi + loopA + 1} · Finger ${curNoteObj.finger}` : `Ô #${curNoteObj.mi + loopA + 1} · Ngón ${curNoteObj.finger}`}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Interactive Note Strip with Score Following */}
