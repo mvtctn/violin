@@ -279,7 +279,7 @@ export function EnsemblePlayer({
   const centsClamped = Math.max(-50, Math.min(50, pa.heardCents));
 
   return (
-    <div className="card relative flex h-full max-h-[820px] min-h-0 flex-col overflow-hidden">
+    <div className="card relative flex h-full max-h-[700px] min-h-0 flex-col overflow-hidden xl:h-full xl:max-h-none">
       {/* Row 1: Tiêu đề bản nhạc rõ ràng; nút điều khiển nằm hàng dưới trên mobile/tablet/Surface */}
       <div className="relative flex shrink-0 flex-col gap-2 border-b border-white/8 bg-white/[0.025] px-3 py-2.5 sm:px-4 xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0 flex-1">
