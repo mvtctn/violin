@@ -97,9 +97,9 @@ export function VioletLanding({
 
         {/* Orchestration Visual Diagram (violet.io style) */}
         <div className="violet-dot-grid mx-auto mt-14 max-w-5xl rounded-3xl border border-white/15 p-6 sm:p-8">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-2 text-xs opacity-75">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-2 text-xs opacity-85">
             <span className="font-mono tracking-wider uppercase">VIOLIT ORCHESTRATION ENGINE</span>
-            <span className="rounded-full border border-[#7d4de5]/50 bg-[#7d4de5]/20 px-3 py-0.5 text-[#bb9afc]">
+            <span className="rounded-full border border-[#7d4de5]/50 bg-[#7d4de5]/15 px-3 py-0.5 font-semibold text-[#7d4de5]">
               {en ? "Zero Install · Web Audio + MediaPipe" : "Không cần cài đặt · Web Audio + MediaPipe"}
             </span>
           </div>
@@ -193,17 +193,17 @@ export function VioletLanding({
         <div id="repertoire" className="grid items-center gap-10 lg:grid-cols-12">
           <div className="violet-glass-card violet-dot-grid rounded-3xl p-6 lg:col-span-6">
             <div className="space-y-3 text-xs">
-              <div className="flex items-center justify-between rounded-xl border border-white/15 bg-black/30 px-4 py-3">
-                <span className="font-mono text-[#9cd3a2]">01 · Violin I &amp; II</span>
-                <span className="opacity-75">WebRTC Mesh + HQ Record</span>
+              <div className="flex items-center justify-between rounded-xl border border-white/15 bg-white/5 px-4 py-3">
+                <span className="font-mono font-semibold text-teal">01 · Violin I &amp; II</span>
+                <span className="opacity-80">WebRTC Mesh + HQ Record</span>
               </div>
-              <div className="flex items-center justify-between rounded-xl border border-white/15 bg-black/30 px-4 py-3">
-                <span className="font-mono text-[#bb9afc]">02 · Timeline &amp; FX</span>
-                <span className="opacity-75">Drag · Trim · Fade · Noise Gate</span>
+              <div className="flex items-center justify-between rounded-xl border border-white/15 bg-white/5 px-4 py-3">
+                <span className="font-mono font-semibold text-[#7d4de5]">02 · Timeline &amp; FX</span>
+                <span className="opacity-80">Drag · Trim · Fade · Noise Gate</span>
               </div>
-              <div className="flex items-center justify-between rounded-xl border border-white/15 bg-black/30 px-4 py-3">
-                <span className="font-mono text-[#4493f0]">03 · ITU-R BS.1770-4</span>
-                <span className="opacity-75">-14 / -16 LUFS WAV Export</span>
+              <div className="flex items-center justify-between rounded-xl border border-white/15 bg-white/5 px-4 py-3">
+                <span className="font-mono font-semibold text-[#2563EB]">03 · ITU-R BS.1770-4</span>
+                <span className="opacity-80">-14 / -16 LUFS WAV Export</span>
               </div>
             </div>
           </div>

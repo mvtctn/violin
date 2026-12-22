@@ -306,11 +306,13 @@ html[data-theme="light"] .divide-white\/10 > :not(:last-child) {
 }
 html[data-theme="light"] .bg-black\/20,
 html[data-theme="light"] .bg-black\/25,
+html[data-theme="light"] .bg-black\/30,
 html[data-theme="light"] .bg-black\/40 {
   background-color: rgba(31, 23, 39, 0.05) !important;
 }
 
 /* Override ALL hardcoded dark plum/night hex surfaces (including /90, /95, /60 opacity modifiers) */
+html[data-theme="light"] [class*="bg-[#05030b"],
 html[data-theme="light"] [class*="bg-[#0D0912"],
 html[data-theme="light"] [class*="bg-[#0d0a12"],
 html[data-theme="light"] [class*="bg-[#110c16"],

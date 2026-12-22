@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LangToggle, useLang } from "@/lib/i18n-client";
-import { ThemeToggle } from "@/lib/theme-client";
+import { ThemeToggle, useTheme } from "@/lib/theme-client";
 import { ThemedViolitLockup, ThemedViolitMark } from "@/components/art/ThemedLogo";
 
 const TXT = {
@@ -32,6 +32,7 @@ const TXT = {
 
 export function PublicHeaderClient({ user = null, variant = "classic" }: { user?: { name: string } | null; variant?: "classic" | "violet" }) {
   const isViolet = variant === "violet";
+  const isLight = useTheme().theme === "light";
   const lang = useLang();
   const x = TXT[lang];
   const [scrolled, setScrolled] = useState(false);
@@ -68,9 +69,13 @@ export function PublicHeaderClient({ user = null, variant = "classic" }: { user?
       <header
         className={`fixed inset-x-0 top-0 z-50 border-b backdrop-blur-xl transition-all duration-200 ${
           isViolet
-            ? scrolled
-              ? "border-white/15 bg-[#05030b]/85 py-2.5 shadow-lg shadow-black/50"
-              : "border-white/10 bg-white/[0.06] py-3"
+            ? isLight
+              ? scrolled
+                ? "border-black/10 bg-[#FAF6EE]/95 py-2.5 shadow-md"
+                : "border-black/8 bg-[#FAF6EE]/80 py-3"
+              : scrolled
+                ? "border-white/15 bg-[#05030b]/85 py-2.5 shadow-lg shadow-black/50"
+                : "border-white/10 bg-white/[0.06] py-3"
             : scrolled
               ? "border-white/12 bg-ink/95 py-2 shadow-lg shadow-black/40"
               : "border-white/5 bg-ink/75 py-3"
@@ -102,8 +107,12 @@ export function PublicHeaderClient({ user = null, variant = "classic" }: { user?
                   className={`transition ${
                     isViolet
                       ? isAct
-                        ? "font-semibold text-[#bb9afc]"
-                        : "text-cream/85 hover:text-[#bb9afc]"
+                        ? isLight
+                          ? "font-semibold text-[#6D28D9]"
+                          : "font-semibold text-[#bb9afc]"
+                        : isLight
+                          ? "text-[#1F1727]/85 hover:text-[#6D28D9]"
+                          : "text-cream/85 hover:text-[#bb9afc]"
                       : isAct
                         ? "font-semibold text-gold"
                         : "text-cream/75 hover:text-gold"
