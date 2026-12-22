@@ -117,7 +117,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
     INSERT INTO ensemble_takes (project_id, part_id, user_id, mime, duration_ms, size_bytes, tempo_bpm, latency_ms, peaks, note, upload_complete)
     VALUES (
       ${projectId}, ${d.partId}, ${user.id}, ${cleanMime}, ${d.durationMs}, ${d.sizeBytes},
-      ${d.tempoBpm ?? null}, ${d.latencyMs ?? 0}, ${JSON.stringify(d.peaks ?? [])}::jsonb,
+      ${d.tempoBpm ?? null}, ${d.latencyMs ?? 0}, ${JSON.stringify(d.peaks ?? [])}::text::jsonb,
       ${cleanText(d.note ?? "", 200)}, false
     )
     RETURNING id`;

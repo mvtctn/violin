@@ -1,4 +1,5 @@
 import { sql } from "@/lib/db";
+import { isFeatureEnabled } from "@/lib/flags";
 import { levelById } from "@/content/curriculum";
 import { renderShareOgImage } from "@/lib/og-card";
 
@@ -35,6 +36,7 @@ export async function GET(req: Request) {
   if (type === "recital") {
     const code = (sp.get("code") ?? "").trim().toUpperCase();
     if (!code) return new Response("bad_request", { status: 400 });
+    if (!(await isFeatureEnabled("virtual_recitals"))) return new Response("not_found", { status: 404 });
     const [row] = await sql()<{ title: string; share_code: string; holder: string; created_at: string }[]>`
       SELECT
         rc.title, rc.share_code,

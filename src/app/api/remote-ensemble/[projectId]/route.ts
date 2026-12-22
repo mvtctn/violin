@@ -179,7 +179,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ projec
     const result = await db.begin(async (tx) => {
       const [updated] = await tx<{ mix_version: number }[]>`
         UPDATE ensemble_projects
-        SET mix = ${JSON.stringify(d.mix)}::jsonb, mix_version = mix_version + 1, updated_at = now()
+        SET mix = ${JSON.stringify(d.mix)}::text::jsonb, mix_version = mix_version + 1, updated_at = now()
         WHERE id = ${projectId} AND mix_version = ${d.expectedVersion}
         RETURNING mix_version`;
       if (!updated) {

@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { getState } from "@/lib/progress";
+import { featureOnFor } from "@/lib/access";
 import { badgesFor, levelsFor, rankForLang, ranksFor } from "@/content/localize";
 import { getT } from "@/i18n/server";
 import { Icon } from "@/components/art/Icons";
@@ -15,6 +16,7 @@ export default async function AwardsPage() {
   const rank = rankForLang(st.profile.xp, lang);
   const ranks = ranksFor(lang);
   const badges = badgesFor(lang);
+  const certsOn = await featureOnFor("certificates", st.profile);
   const passedLevels = levelsFor(lang).filter((l) => st.passedTests.has(l.id));
   return (
     <div className="space-y-8">
@@ -43,7 +45,7 @@ export default async function AwardsPage() {
         </div>
       </section>
 
-      {passedLevels.length > 0 && (
+      {passedLevels.length > 0 && certsOn && (
         <section className="card space-y-3 p-6">
           <h2 className="font-display text-2xl text-gold">{lang === "en" ? "PDF Certificates" : "Chứng chỉ tốt nghiệp PDF"}</h2>
           <div className="flex flex-wrap gap-2">

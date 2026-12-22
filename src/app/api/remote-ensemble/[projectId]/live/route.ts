@@ -125,6 +125,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
 
   if (d.action === "join") {
     if (sess.locked && !isHost) return json({ error: "room_locked" }, 403);
+    const [prev] = await db<{ status: string }[]>`
+      SELECT status FROM ensemble_live_participants WHERE session_id = ${sess.id} AND user_id = ${user.id}`;
+    if (prev?.status === "kicked") return json({ error: "kicked" }, 403);
     const reqRole = sess.mode === "recital" && !isHost ? "listener" : (d.role ?? (access.role === "listener" ? "listener" : "performer"));
     const [counts] = await db<{ performers: number; listeners: number }[]>`
       SELECT
@@ -150,8 +153,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
   }
 
   if (d.action === "leave") {
-    await db`UPDATE ensemble_live_participants SET status = 'left' WHERE session_id = ${sess.id} AND user_id = ${user.id}`;
-    await db`INSERT INTO ensemble_live_events (session_id, user_id, event) VALUES (${sess.id}, ${user.id}, 'left')`;
+    // Người bị đuổi không được "rời" để xóa dấu rồi xin vào lại
+    const left = await db`
+      UPDATE ensemble_live_participants SET status = 'left'
+      WHERE session_id = ${sess.id} AND user_id = ${user.id} AND status IN ('active', 'pending') RETURNING user_id`;
+    if (left.length) await db`INSERT INTO ensemble_live_events (session_id, user_id, event) VALUES (${sess.id}, ${user.id}, 'left')`;
     return json({ ok: true });
   }
 
@@ -166,7 +172,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
     }
     await db`
       INSERT INTO ensemble_signals (session_id, from_user, to_user, kind, payload)
-      VALUES (${sess.id}, ${user.id}, ${d.toUser ?? null}, ${d.kind}, ${JSON.stringify(d.payload)}::jsonb)`;
+      VALUES (${sess.id}, ${user.id}, ${d.toUser ?? null}, ${d.kind}, ${JSON.stringify(d.payload)}::text::jsonb)`;
     void pruneOldSignals();
     return json({ ok: true });
   }
@@ -192,7 +198,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
     await db`UPDATE ensemble_live_sessions SET start_at_ms = ${startAtMs}, tempo_bpm = COALESCE(${d.tempoBpm ?? null}, tempo_bpm) WHERE id = ${sess.id}`;
     await db`
       INSERT INTO ensemble_signals (session_id, from_user, to_user, kind, payload)
-      VALUES (${sess.id}, ${user.id}, NULL, 'count_in', ${JSON.stringify({ startAtMs, tempoBpm: d.tempoBpm ?? null })}::jsonb)`;
+      VALUES (${sess.id}, ${user.id}, NULL, 'count_in', ${JSON.stringify({ startAtMs, tempoBpm: d.tempoBpm ?? null })}::text::jsonb)`;
     return json({ ok: true, startAtMs });
   }
   if (d.action === "end") {

@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
+import { getLimits } from "@/lib/flags";
 
 export const dynamic = "force-dynamic";
 
-const MAX_FILES = 20;
 const MAX_BYTES = 1048576; // 1 MB
 
 const createSchema = z.object({
@@ -29,7 +29,7 @@ export async function GET(req: Request) {
     SELECT id, title, size_bytes, created_at
     FROM user_scores
     WHERE user_id = ${user.id}
-    ORDER BY created_at DESC LIMIT ${MAX_FILES}`;
+    ORDER BY created_at DESC LIMIT 200`;
   return json({ items: rows });
 }
 
@@ -41,7 +41,8 @@ export async function POST(req: Request) {
 
   const db = sql();
   const [{ cnt }] = await db<{ cnt: number }[]>`SELECT count(*)::int AS cnt FROM user_scores WHERE user_id = ${user.id}`;
-  if (cnt >= MAX_FILES) return json({ error: "limit_reached", max: MAX_FILES }, 400);
+  const { maxMusicXmlFiles } = await getLimits();
+  if (cnt >= maxMusicXmlFiles) return json({ error: "limit_reached", max: maxMusicXmlFiles }, 400);
 
   const bytes = Buffer.byteLength(parsed.data.xmlData, "utf8");
   if (bytes > MAX_BYTES) return json({ error: "too_large" }, 400);

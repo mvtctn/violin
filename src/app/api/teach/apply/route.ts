@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
+import { featureOnFor } from "@/lib/access";
+import { ensureProfile, invalidateProfileCache } from "@/lib/progress";
 import { cleanText } from "@/lib/invite";
 import { sendPushToUsers } from "@/lib/push";
 import { TEACHER_CODE_VERSION } from "@/content/legal/teacher-code";
@@ -228,6 +230,7 @@ export async function POST(req: Request) {
         SET teacher_status = 'none', updated_at = now()
         WHERE user_id = ${user.id} AND teacher_status = 'pending' AND (teacher_grace_until IS NULL OR teacher_grace_until < now())`;
     });
+    invalidateProfileCache(user.id);
     return json({ ok: true });
   }
 
@@ -243,6 +246,11 @@ export async function POST(req: Request) {
 
   if (existingOpen?.status === "submitted") {
     return json({ error: "already_submitted" }, 409);
+  }
+
+  // Đóng nhận đơn mới; đơn đang được yêu cầu bổ sung vẫn nộp lại được
+  if (existingOpen?.status !== "needs_info" && !(await featureOnFor("teacher_signups", await ensureProfile(user.id, user.email, user.name)))) {
+    return json({ error: "feature_disabled", feature: "teacher_signups" }, 403);
   }
 
   const sanitized = sanitizeDraftForm(parsed.data.form);
@@ -329,6 +337,8 @@ export async function POST(req: Request) {
     });
     appId = created.id;
   }
+
+  invalidateProfileCache(user.id);
 
   // Thông báo cho các admin duyệt đơn (owner, admin, support)
   const admins = await db<{ user_id: string }[]>`

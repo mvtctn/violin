@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "./db";
 import { json } from "./api";
+import { getLimits } from "./flags";
 
 export type TeacherStatus = "none" | "pending" | "approved" | "rejected" | "revoked" | "suspended";
 
@@ -30,6 +31,17 @@ export async function isApprovedTeacher(userId: string): Promise<boolean> {
     return true;
   }
   return false;
+}
+
+/** Trần số lớp và sĩ số: giáo viên đã duyệt dùng mức rộng, giáo viên đang chờ duyệt lại dùng mức hẹp. */
+export async function getClassCaps(userId: string): Promise<{ maxClasses: number; maxStudents: number }> {
+  const [limits, [p]] = await Promise.all([
+    getLimits(),
+    sql()<{ teacher_status: TeacherStatus }[]>`SELECT teacher_status FROM profiles WHERE user_id = ${userId}`,
+  ]);
+  return p?.teacher_status === "approved"
+    ? { maxClasses: limits.maxClassesVerified, maxStudents: 200 }
+    : { maxClasses: limits.maxClassesUnverified, maxStudents: limits.maxStudentsUnverified };
 }
 
 /** Guard bắt buộc cho mọi API dạy học (/api/teach/*, tạo lớp, chấm bài, đồng giảng dạy…). */

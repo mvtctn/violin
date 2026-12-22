@@ -32,7 +32,8 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
-export async function enqueueTake(item: PendingTake): Promise<void> {
+/** Trả false khi trình duyệt không lưu được (hết chỗ, chế độ riêng tư): nơi gọi phải tự giữ bản thu. */
+export async function enqueueTake(item: PendingTake): Promise<boolean> {
   try {
     const db = await openDb();
     await new Promise<void>((res, rej) => {
@@ -40,9 +41,11 @@ export async function enqueueTake(item: PendingTake): Promise<void> {
       tx.objectStore(STORE).put(item);
       tx.oncomplete = () => res();
       tx.onerror = () => rej(tx.error);
+      tx.onabort = () => rej(tx.error); // hết dung lượng thường báo ở đây, không phải onerror
     });
+    return true;
   } catch {
-    /* ignore */
+    return false;
   }
 }
 

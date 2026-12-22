@@ -2,6 +2,7 @@ import { z } from "zod";
 import { json, readJson } from "@/lib/api";
 import { requireAdminApi, writeAdminAudit } from "@/lib/admin-auth";
 import { sql } from "@/lib/db";
+import { invalidateProfileCache } from "@/lib/progress";
 import { cleanText } from "@/lib/invite";
 import { sendPushToUsers } from "@/lib/push";
 import { sendMail } from "@/lib/mailer";
@@ -183,6 +184,7 @@ export async function PATCH(req: Request) {
     }
   });
 
+  invalidateProfileCache(app.user_id);
   await writeAdminAudit(
     s.user.id,
     `teacher_app_${decision}`,

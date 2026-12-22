@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
+import { getLimits } from "@/lib/flags";
 import { checkRateLimit, isApprovedTeacher, logClassAudit, recordRateLimit, requireApprovedTeacher } from "@/lib/class-auth";
 
 export const dynamic = "force-dynamic";
@@ -64,7 +65,7 @@ export async function POST(req: Request) {
   const user = await guard(req);
   if (user instanceof Response) return user;
 
-  const allowed = await checkRateLimit(user.id, "join_class", 10, 60);
+  const allowed = await checkRateLimit(user.id, "join_class", (await getLimits()).joinRatePerHour, 60);
   if (!allowed) return json({ error: "rate_limited" }, 429);
   await recordRateLimit(user.id, "join_class");
 

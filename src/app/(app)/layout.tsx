@@ -7,6 +7,10 @@ import { getLang } from "@/i18n/server";
 import { Nav } from "@/components/Nav";
 import { BadgeToast } from "@/components/BadgeToast";
 import { AppMain } from "@/components/AppMain";
+import { NoticeBar } from "@/components/NoticeBar";
+import { featureOnFor } from "@/lib/access";
+import type { FlagKey } from "@/lib/flags";
+import { inappNotices, siteBanners } from "@/lib/notices";
 import { PracticeTimerProvider } from "@/components/practice/PracticeTimerContext";
 
 const gLayout = globalThis as unknown as { __violinPendingGrades?: BoundedTtlCache<number> };
@@ -16,6 +20,15 @@ function pendingGradesCache() {
 }
 
 export const dynamic = "force-dynamic";
+
+const FEATURE_LINKS: [FlagKey, string][] = [
+  ["classes", "/classes"],
+  ["classes", "/teach"],
+  ["teacher_signups", "/teach/apply"],
+  ["remote_ensemble", "/remote-ensemble"],
+  ["leaderboard", "/leaderboard"],
+  ["posture_coach", "/posture"],
+];
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const [user, lang] = await Promise.all([requireUser(), getLang()]);
@@ -46,6 +59,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     });
   }
 
+  const en = lang === "en";
+  const [banners, inapp, links] = await Promise.all([
+    siteBanners(en),
+    inappNotices(p.role, en),
+    Promise.all(FEATURE_LINKS.map(async ([key, href]) => ((await featureOnFor(key, p)) ? null : href))),
+  ]);
+
   return (
     <PracticeTimerProvider>
       <div className="xl:pl-64">
@@ -58,7 +78,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           teacherStatus={p.teacher_status}
           avatarData={p.avatar_data}
           pendingGrades={pendingGrades}
+          hiddenLinks={links.filter((h): h is string => h !== null)}
         />
+        <NoticeBar items={[...banners, ...inapp]} />
         <BadgeToast />
         <AppMain>{children}</AppMain>
       </div>

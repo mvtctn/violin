@@ -1,5 +1,6 @@
 import { getCurrentUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { isFeatureEnabled } from "@/lib/flags";
 
 export const dynamic = "force-dynamic";
 
@@ -13,13 +14,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ code: s
     WHERE upper(rc.share_code) = ${code.toUpperCase()}`;
 
   if (!row) return new Response("Not found", { status: 404 });
-  if (!row.is_public && row.owner_id !== user?.id) return new Response("Forbidden", { status: 403 });
+  const isPublic = row.is_public && (await isFeatureEnabled("virtual_recitals"));
+  if (!isPublic && row.owner_id !== user?.id) return new Response("Forbidden", { status: 403 });
 
   return new Response(new Uint8Array(row.data), {
     status: 200,
     headers: {
       "Content-Type": row.mime || "audio/webm",
-      "Cache-Control": row.is_public ? "public, max-age=300, stale-while-revalidate=600" : "private, no-store",
+      // Ngắn, để gỡ công khai có hiệu lực nhanh cả với bản đã lưu ở máy trung gian
+      "Cache-Control": isPublic ? "public, max-age=60" : "private, no-store",
     },
   });
 }

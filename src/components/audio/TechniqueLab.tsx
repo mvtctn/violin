@@ -202,9 +202,13 @@ export function TechniqueLab() {
 
   async function markPracticed() {
     try {
-      await api("/api/practice", "POST", { minutes: 5, kind: "free", note: `${tech.name.vi}` });
+      const res = await api<{ xp: number }>("/api/practice", "POST", { minutes: 5, kind: "free", note: `${tech.name.vi}` });
       setDone((d) => (d.includes(tech.id) ? d : [...d, tech.id]));
-      setMsg(en ? "Logged +10 XP for technique practice!" : "Đã ghi nhận +10 XP luyện kỹ thuật!");
+      setMsg(
+        res.xp > 0
+          ? en ? `Logged +${res.xp} XP for technique practice!` : `Đã ghi nhận +${res.xp} XP luyện kỹ thuật!`
+          : en ? "Marked as practiced. This time is already logged." : "Đã đánh dấu. Thời gian này đã được ghi trước đó.",
+      );
     } catch {
       setMsg(en ? "Could not log session." : "Không lưu được buổi tập.");
     }

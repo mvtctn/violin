@@ -44,25 +44,27 @@ export const DEFAULT_LIMITS = {
   aiPerDay: 10,
 };
 
-let cache: { at: number; map: Map<string, unknown> } = { at: 0, map: new Map() };
+// Để ở globalThis: Next đóng gói trang và API riêng, biến trong module sẽ thành hai bản và trang không thấy thay đổi ngay
+const g = globalThis as unknown as { __violinSettings?: { at: number; map: Map<string, unknown> } };
+const store = () => (g.__violinSettings ??= { at: 0, map: new Map() });
 const TTL_MS = 30_000;
 
 export function invalidateSettingsCache() {
-  cache.at = 0;
+  store().at = 0;
 }
 
 async function loadSettings(): Promise<Map<string, unknown>> {
-  if (Date.now() - cache.at < TTL_MS && cache.map.size > 0) return cache.map;
+  if (Date.now() - store().at < TTL_MS) return store().map;
   return singleflight("app_settings", async () => {
-    if (Date.now() - cache.at < TTL_MS && cache.map.size > 0) return cache.map;
+    if (Date.now() - store().at < TTL_MS) return store().map;
     try {
       const rows = await sql()<{ key: string; value: unknown }[]>`SELECT key, value FROM app_settings`;
       const m = new Map<string, unknown>();
       for (const r of rows) m.set(r.key, r.value);
-      cache = { at: Date.now(), map: m };
+      g.__violinSettings = { at: Date.now(), map: m };
       return m;
     } catch {
-      return cache.map;
+      return store().map;
     }
   });
 }
@@ -75,6 +77,16 @@ export async function getSetting<T>(key: string, fallback: T): Promise<T> {
 function hashBucket(userId: string, flagKey: string): number {
   const h = createHash("sha256").update(`${flagKey}:${userId}`).digest();
   return ((h[0] << 8) | h[1]) % 100;
+}
+
+/** Giới hạn đang áp dụng; thiếu khóa nào thì dùng mặc định của khóa đó. */
+export async function getLimits(): Promise<typeof DEFAULT_LIMITS> {
+  return { ...DEFAULT_LIMITS, ...(await getSetting<Partial<typeof DEFAULT_LIMITS>>("limits", {})) };
+}
+
+/** Công tắc tổng, dùng cho trang công khai (không có người dùng để xét phạm vi hay tỉ lệ mở). */
+export async function isFeatureEnabled(key: FlagKey): Promise<boolean> {
+  return (await getSetting<FlagConfig>(`flag:${key}`, DEFAULT_FLAGS[key])).enabled;
 }
 
 export async function isFeatureOn(

@@ -3,7 +3,7 @@ import { escapeHtml } from "./escape-html";
 import { SITE_URL } from "./seo";
 import type { MailMessage } from "./mailer";
 
-function wrapLayout(opts: { title: string; bodyHtml: string; ctaLabel?: string; ctaUrl?: string; footerNote: string }): string {
+function wrapLayout(opts: { title: string; bodyHtml: string; ctaLabel?: string; ctaUrl?: string; footerNote: string; unsubscribe?: { url: string; label: string } }): string {
   const cta =
     opts.ctaLabel && opts.ctaUrl
       ? `<p style="margin:24px 0 0"><a href="${escapeHtml(opts.ctaUrl)}" style="display:inline-block;background:#CFA55B;color:#171020;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px;font-size:14px">${escapeHtml(opts.ctaLabel)}</a></p>`
@@ -18,7 +18,7 @@ function wrapLayout(opts: { title: string; bodyHtml: string; ctaLabel?: string; 
       <div style="font-size:14px;line-height:1.65;color:#E8DCC8">${opts.bodyHtml}</div>
       ${cta}
     </div>
-    <p style="margin:16px 4px 0;font-size:11px;line-height:1.5;color:#9F8FB2;text-align:center">${escapeHtml(opts.footerNote)}</p>
+    <p style="margin:16px 4px 0;font-size:11px;line-height:1.5;color:#9F8FB2;text-align:center">${escapeHtml(opts.footerNote)}${opts.unsubscribe ? ` <a href="${escapeHtml(opts.unsubscribe.url)}" style="color:#CFA55B">${escapeHtml(opts.unsubscribe.label)}</a>` : ""}</p>
   </div>
 </body>
 </html>`;
@@ -54,6 +54,29 @@ export function buildWelcomeEmail(opts: { to: string; name: string | null; en: b
       ctaUrl: url,
       footerNote: "Bạn nhận email này vì vừa đăng ký tài khoản trên Violit.",
     }),
+  };
+}
+
+/** Thông báo chung do quản trị viên gửi. Luôn kèm cách từ chối nhận. */
+export function buildAnnouncementEmail(opts: { to: string; name: string | null; title: string; body: string; unsubscribe: string; en: boolean }): MailMessage {
+  const { en } = opts;
+  const who = opts.name?.trim() || (en ? "there" : "bạn");
+  const hello = en ? "Hi" : "Chào";
+  const label = en ? "Unsubscribe" : "Ngừng nhận email này";
+  const url = `${SITE_URL}/dashboard`;
+  return {
+    to: opts.to,
+    subject: opts.title,
+    text: `${hello} ${who},\n\n${opts.body}\n\n${url}\n\n${label}: ${opts.unsubscribe}`,
+    html: wrapLayout({
+      title: opts.title,
+      bodyHtml: `<p>${hello} <strong>${escapeHtml(who)}</strong>,</p><p>${escapeHtml(opts.body).replaceAll("\n", "<br>")}</p>`,
+      ctaLabel: en ? "Open Violit" : "Mở Violit",
+      ctaUrl: url,
+      footerNote: en ? "You received this because you have a Violit account." : "Bạn nhận email này vì có tài khoản Violit.",
+      unsubscribe: { url: opts.unsubscribe, label },
+    }),
+    headers: { "List-Unsubscribe": `<${opts.unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
   };
 }
 

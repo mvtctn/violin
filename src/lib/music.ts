@@ -82,15 +82,16 @@ export function chordMidis(symbol: string): number[] {
   return iv.map((x) => root + x);
 }
 
-/** Chuỗi "A4:1 B4:0.5 R:1" → danh sách nốt (R = lặng). */
-export type Ev = { note: string | null; beats: number };
+/** Chuỗi "A4:1 B4:0.5 R:1" → danh sách nốt (R = lặng). "A4:2~" = nối (tie) sang nốt kế tiếp. */
+export type Ev = { note: string | null; beats: number; tie?: boolean };
 export function parseSeq(seq: string): Ev[] {
   return seq
     .trim()
     .split(/\s+/)
     .filter(Boolean)
     .map((t) => {
-      const [n, b] = t.split(":");
-      return { note: n === "R" ? null : n, beats: b ? Number(b) : 1 };
+      const tie = t.endsWith("~");
+      const [n, b] = (tie ? t.slice(0, -1) : t).split(":");
+      return { note: n === "R" ? null : n, beats: b ? Number(b) : 1, ...(tie ? { tie } : {}) };
     });
 }

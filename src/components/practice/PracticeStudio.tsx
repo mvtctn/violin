@@ -68,14 +68,14 @@ export function PracticeStudio({
     setSaving(true);
     setSaveMsg(null);
     try {
-      const res = await api<{ streak?: number }>("/api/practice", "POST", {
+      const res = await api<{ streak?: number; minutes: number; xp: number }>("/api/practice", "POST", {
         minutes,
         kind: timer.primaryKind,
         note: timer.note || undefined,
       });
-      setTodayMin((m) => m + minutes);
+      setTodayMin((m) => m + res.minutes);
       if (typeof res.streak === "number") setCurStreak(res.streak);
-      setSaveMsg(t("p.saved", { n: minutes, xp: minutes * 2 }));
+      setSaveMsg(res.minutes > 0 ? t("p.saved", { n: res.minutes, xp: res.xp }) : t("p.alreadyLogged"));
       timer.reset();
       router.refresh();
     } catch {

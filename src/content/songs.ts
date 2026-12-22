@@ -12,6 +12,8 @@ import { CLASSICS_50_A } from "./repertoire/classics50a";
 import { CLASSICS_50_B } from "./repertoire/classics50b";
 
 export type Measure = { n: string; c: string };
+/** Nốt của bè đệm viết sẵn: s = phách tính từ đầu bài, d = số phách, m = MIDI, v = lực (1–127), h = tay piano. */
+export type PartNote = { s: number; d: number; m: number; v?: number; h?: "L" | "R" };
 export type Song = {
   id: string;
   title: string;
@@ -23,6 +25,8 @@ export type Song = {
   cello: "root" | "root-fifth" | "sustain";
   description: string;
   measures: Measure[];
+  /** Bè đệm viết sẵn (phòng phối khí). Không có thì bộ phát tự dựng từ hợp âm + kiểu đệm. */
+  parts?: { viola: PartNote[]; piano: PartNote[]; cello: PartNote[] };
 };
 
 /** Mở rộng các đoạn nhạc thành bản hòa tấu trọn vẹn tối thiểu ~2 phút 15 giây (135s). */

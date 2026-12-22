@@ -1,9 +1,9 @@
 import { guard, json } from "@/lib/api";
 import { sql } from "@/lib/db";
+import { getLimits } from "@/lib/flags";
 import { award, touchPractice } from "@/lib/progress";
 
 export const dynamic = "force-dynamic";
-const MAX = 4_000_000;
 const QUOTA_BYTES = 20 * 1024 * 1024;
 const MIMES = ["audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav"];
 
@@ -58,6 +58,7 @@ export async function POST(req: Request) {
   if (user instanceof Response) return user;
   const mime = (req.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
   if (!MIMES.includes(mime)) return json({ error: "unsupported_media_type" }, 415);
+  const MAX = (await getLimits()).maxRecordingBytes;
   const declared = Number(req.headers.get("content-length") ?? 0);
   if (declared > MAX) return json({ error: "too_large" }, 413);
   const buf = Buffer.from(await req.arrayBuffer());

@@ -10,6 +10,7 @@ export type MailMessage = {
   subject: string;
   text: string;
   html: string;
+  headers?: Record<string, string>;
 };
 
 export type ResendDnsRecord = {
@@ -62,11 +63,12 @@ export type ResolvedMailConfig = {
 };
 
 const CACHE_TTL_MS = 60_000;
-let mailCache: { at: number; value: ResolvedMailConfig | null } | null = null;
+// Để ở globalThis vì Next đóng gói mỗi nhóm route riêng: biến trong module không xóa được từ route khác
+const g = globalThis as unknown as { __violinMailCache?: { at: number; value: ResolvedMailConfig | null } | null };
 
 /** Xoá cache ngay khi owner thay đổi key, domain, người gửi hoặc công tắc bật/tắt. */
 export function invalidateMailConfigCache(): void {
-  mailCache = null;
+  g.__violinMailCache = null;
 }
 
 export function hashEmail(email: string): string {
@@ -125,8 +127,8 @@ export function parseEmailConfig(raw: Record<string, unknown> | string | null | 
  */
 export async function getMailConfig(opts?: { bypassEnabled?: boolean; bypassCache?: boolean }): Promise<ResolvedMailConfig | null> {
   const useCache = !opts?.bypassEnabled && !opts?.bypassCache;
-  if (useCache && mailCache && Date.now() - mailCache.at < CACHE_TTL_MS) {
-    return mailCache.value;
+  if (useCache && g.__violinMailCache && Date.now() - g.__violinMailCache.at < CACHE_TTL_MS) {
+    return g.__violinMailCache.value;
   }
 
   try {
@@ -137,7 +139,7 @@ export async function getMailConfig(opts?: { bypassEnabled?: boolean; bypassCach
       ORDER BY (lower(name) = 'resend') DESC, updated_at DESC
       LIMIT 1`;
     if (!row) {
-      if (useCache) mailCache = { at: Date.now(), value: null };
+      if (useCache) g.__violinMailCache = { at: Date.now(), value: null };
       return null;
     }
 
@@ -146,13 +148,13 @@ export async function getMailConfig(opts?: { bypassEnabled?: boolean; bypassCach
     const senderReady = Boolean(cfg.fromLocal && cfg.domain);
 
     if ((!opts?.bypassEnabled && !row.enabled) || !domainReady || !senderReady) {
-      if (useCache) mailCache = { at: Date.now(), value: null };
+      if (useCache) g.__violinMailCache = { at: Date.now(), value: null };
       return null;
     }
 
     const secret = await getSecret("resend_api_key");
     if (secret.status !== "ok" || !secret.value) {
-      if (useCache) mailCache = { at: Date.now(), value: null };
+      if (useCache) g.__violinMailCache = { at: Date.now(), value: null };
       return null;
     }
 
@@ -164,10 +166,10 @@ export async function getMailConfig(opts?: { bypassEnabled?: boolean; bypassCach
       domain: cfg.domain,
       config: cfg,
     };
-    if (useCache) mailCache = { at: Date.now(), value: resolved };
+    if (useCache) g.__violinMailCache = { at: Date.now(), value: resolved };
     return resolved;
   } catch {
-    if (useCache) mailCache = { at: Date.now(), value: null };
+    if (useCache) g.__violinMailCache = { at: Date.now(), value: null };
     return null;
   }
 }
@@ -276,6 +278,7 @@ export async function sendMail(
       html: msg.html,
     };
     if (cfg.replyTo) payload.reply_to = cfg.replyTo;
+    if (msg.headers) payload.headers = msg.headers;
 
     const resp = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -284,6 +287,7 @@ export async function sendMail(
         "Content-Type": "application/json",
       },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(15_000),
     });
 
     if (resp.ok) {
@@ -302,7 +306,8 @@ export async function sendMail(
       return { sent: false, mode: "provider", errorCode: `http_${resp.status}` };
     }
 
-    if (resp.status === 422) {
+    // 422 thường chỉ là một địa chỉ nhận sai: không được vì thế mà tắt email của cả hệ thống
+    if (resp.status === 422 && errBody.name === "invalid_from_address") {
       await disableEmailOnCriticalError(cfg.providerId, cfg.config, "HTTP_422", safeMsg);
       await logEmail({ to: msg.to, template, subject: msg.subject, status: "failed", errorCode: "http_422", errorDetail: safeMsg });
       return { sent: false, mode: "provider", errorCode: "http_422" };

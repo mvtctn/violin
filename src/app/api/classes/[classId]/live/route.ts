@@ -77,6 +77,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ classId:
       FROM class_live_signals s
       JOIN profiles p ON p.user_id = s.from_user_id
       WHERE s.session_id = ${session.id} AND s.kind IN ('chat', 'feedback')
+        AND (s.to_user_id IS NULL OR s.to_user_id = ${user.id} OR s.from_user_id = ${user.id})
       ORDER BY s.id DESC LIMIT 40`,
   ]);
 
@@ -167,7 +168,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ classId
         role = ${role},
         mic_allowed = CASE WHEN ${access.isStaff} THEN true ELSE class_live_participants.mic_allowed END,
         last_seen_at = now()`;
-    return json({ ok: true, sessionId: session.id, role });
+    const [last] = await db<{ id: string }[]>`SELECT COALESCE(max(id), 0) AS id FROM class_live_signals WHERE session_id = ${session.id}`;
+    return json({ ok: true, sessionId: session.id, role, lastSignalId: Number(last.id) });
   }
 
   if (d.action === "leave") {

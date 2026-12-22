@@ -2,6 +2,7 @@ import { z } from "zod";
 import { json, readJson } from "@/lib/api";
 import { maskEmail, requireAdminApi, writeAdminAudit } from "@/lib/admin-auth";
 import { sql } from "@/lib/db";
+import { invalidateProfileCache } from "@/lib/progress";
 import { deleteUserAccountTx } from "@/lib/delete-account";
 import { cleanText } from "@/lib/invite";
 
@@ -112,18 +113,21 @@ export async function POST(req: Request) {
     if (d.userId === s.user.id) return json({ error: "cannot_suspend_self" }, 409);
     if (d.confirm !== "XÁC NHẬN" && d.confirm !== "CONFIRM") return json({ error: "confirm_mismatch" }, 400);
     await db`UPDATE profiles SET suspended_at = now(), suspended_reason = ${cleanText(d.reason, 240)} WHERE user_id = ${d.userId}`;
+    invalidateProfileCache(d.userId);
     await writeAdminAudit(s.user.id, "user_suspended", d.userId, { reason: d.reason }, req);
     return json({ ok: true });
   }
 
   if (d.action === "unsuspend") {
     await db`UPDATE profiles SET suspended_at = NULL, suspended_reason = NULL WHERE user_id = ${d.userId}`;
+    invalidateProfileCache(d.userId);
     await writeAdminAudit(s.user.id, "user_unsuspended", d.userId, {}, req);
     return json({ ok: true });
   }
 
   if (d.action === "setRole") {
     await db`UPDATE profiles SET role = ${d.role} WHERE user_id = ${d.userId}`;
+    invalidateProfileCache(d.userId);
     await writeAdminAudit(s.user.id, "user_role_changed", d.userId, { before: target.role, after: d.role }, req);
     return json({ ok: true });
   }
@@ -135,6 +139,7 @@ export async function POST(req: Request) {
       if (cnt <= 1) return json({ error: "cannot_remove_last_owner" }, 409);
     }
     await db`UPDATE profiles SET admin_role = ${d.adminRole}, is_admin = ${d.adminRole !== null} WHERE user_id = ${d.userId}`;
+    invalidateProfileCache(d.userId);
     await writeAdminAudit(s.user.id, "admin_role_changed", d.userId, { before: target.admin_role, after: d.adminRole }, req);
     return json({ ok: true });
   }
@@ -150,6 +155,7 @@ export async function POST(req: Request) {
 
   if (d.action === "resetOnboarding") {
     await db`UPDATE profiles SET onboarded = false WHERE user_id = ${d.userId}`;
+    invalidateProfileCache(d.userId);
     await writeAdminAudit(s.user.id, "user_onboarding_reset", d.userId, {}, req);
     return json({ ok: true });
   }

@@ -2,6 +2,9 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
+import { featureOnFor } from "@/lib/access";
+import { ensureProfile } from "@/lib/progress";
+import { invalidateRecital } from "@/lib/recital-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +12,10 @@ const createSchema = z.object({
   recordingId: z.string().uuid(),
   title: z.string().trim().min(2).max(100),
 });
+
+async function recitalsOff(user: { id: string; email: string | null; name: string | null }) {
+  return !(await featureOnFor("virtual_recitals", await ensureProfile(user.id, user.email, user.name)));
+}
 
 const patchSchema = z.object({
   id: z.string().uuid(),
@@ -29,6 +36,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const user = await guard(req);
   if (user instanceof Response) return user;
+  if (await recitalsOff(user)) return json({ error: "feature_disabled", feature: "virtual_recitals" }, 403);
   const parsed = createSchema.safeParse(await readJson(req));
   if (!parsed.success) return json({ error: "bad_request" }, 400);
 
@@ -52,6 +60,7 @@ export async function PATCH(req: Request) {
   if (!parsed.success) return json({ error: "bad_request" }, 400);
 
   if (parsed.data.active) {
+    if (await recitalsOff(user)) return json({ error: "feature_disabled", feature: "virtual_recitals" }, 403);
     const [prof] = await sql()<{ is_minor: boolean; guardian_status: string }[]>`
       SELECT is_minor, guardian_status FROM profiles WHERE user_id = ${user.id}`;
     if (prof?.is_minor && prof.guardian_status !== "granted") {
@@ -59,10 +68,11 @@ export async function PATCH(req: Request) {
     }
   }
 
-  const [row] = await sql()<{ id: string }[]>`
+  const [row] = await sql()<{ share_code: string }[]>`
     UPDATE recitals SET is_public = ${parsed.data.active}
     WHERE id = ${parsed.data.id} AND user_id = ${user.id}
-    RETURNING id`;
+    RETURNING share_code`;
   if (!row) return json({ error: "not_found" }, 404);
+  invalidateRecital(row.share_code);
   return json({ ok: true });
 }

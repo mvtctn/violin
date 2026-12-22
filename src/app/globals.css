@@ -390,6 +390,19 @@ html[data-theme="light"] [class*="text-[#CFA55B]"] {
   color: #9A6D1F !important;
 }
 /* Intentional dark stage (e.g. Violin Hero musical highway) stays dark with crisp cream text in Light Mode */
+html[data-theme="light"] [data-dark-stage="true"] {
+  --color-cream: #F6EDDF;
+  --color-muted: #B8AB9B;
+  --color-gold: #CFA55B;
+  --color-teal: #5FB3A1;
+}
+html[data-theme="light"] [data-dark-stage="true"] [class*="bg-[#110c16]/"] {
+  background-color: rgba(17, 12, 22, 0.86) !important;
+  color: #F6EDDF !important;
+}
+html[data-theme="light"] [data-dark-stage="true"] .btn-gold {
+  color: #171020;
+}
 html[data-theme="light"] [data-dark-stage="true"],
 html[data-theme="light"] [data-dark-stage="true"] canvas {
   background-color: #110c16 !important;

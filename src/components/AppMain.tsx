@@ -6,7 +6,7 @@ export function AppMain({ children }: { children: React.ReactNode }) {
   const isEnsemble = path === "/ensemble";
   if (isEnsemble) {
     return (
-      <main className="h-[calc(100dvh-57px-56px-env(safe-area-inset-bottom))] w-full overflow-hidden px-2.5 pt-2 pb-1 sm:px-4 md:pt-2.5 xl:h-[calc(100dvh-56px)] xl:px-5 xl:py-3">
+      <main className="h-[calc(100dvh-57px-56px-env(safe-area-inset-bottom)-var(--notice-h,0px))] w-full overflow-hidden px-2.5 pt-2 pb-1 sm:px-4 md:pt-2.5 xl:h-[calc(100dvh-56px-var(--notice-h,0px))] xl:px-5 xl:py-3">
         {children}
       </main>
     );

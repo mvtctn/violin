@@ -2,7 +2,7 @@ import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
 import { lessonById } from "@/content/curriculum";
-import { award, getState, isLessonUnlocked, streakBadges, touchPractice } from "@/lib/progress";
+import { award, getState, isLessonUnlocked, streakBadges, touchPractice, vnToday } from "@/lib/progress";
 
 export const dynamic = "force-dynamic";
 const body = z.object({ lessonId: z.string().max(40), score: z.number().int().min(0).max(100) });
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
 
   const xp = passed ? (first ? 50 + Math.round(score / 4) : 10) : 5;
   const minutes = Math.max(1, Math.round(lesson.minutes / 2));
-  await db`INSERT INTO practice_sessions (user_id, minutes, kind, ref_id) VALUES (${user.id}, ${minutes}, 'lesson', ${lessonId})`;
+  await db`INSERT INTO practice_sessions (user_id, practice_date, minutes, kind, ref_id) VALUES (${user.id}, ${vnToday()}, ${minutes}, 'lesson', ${lessonId})`;
   const prof = await touchPractice(user.id, xp, minutes);
 
   const ids = streakBadges(prof.streak, prof.total_minutes);

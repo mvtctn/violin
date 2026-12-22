@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isSameOrigin, sessionCookieName, sessionCookieOptions, verifyToken } from "@/lib/auth";
-import { ensureProfile } from "@/lib/progress";
+import { ensureProfile, SignupsClosedError } from "@/lib/progress";
+import { isSessionRevoked } from "@/lib/revoked";
 import { sql } from "@/lib/db";
 import { sendMail } from "@/lib/mailer";
 import { buildWelcomeEmail } from "@/lib/email-templates";
@@ -18,7 +19,7 @@ export async function POST(req: Request) {
   const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "bad_request" }, { status: 400 });
   const user = await verifyToken(parsed.data.token);
-  if (!user) return NextResponse.json({ error: "invalid_token" }, { status: 401 });
+  if (!user || (await isSessionRevoked(user.id, user.issuedAt))) return NextResponse.json({ error: "invalid_token" }, { status: 401 });
   try {
     const existing = await sql()<{ user_id: string }[]>`SELECT user_id FROM profiles WHERE user_id = ${user.id} LIMIT 1`;
     const isNew = existing.length === 0;
@@ -30,6 +31,7 @@ export async function POST(req: Request) {
       );
     }
   } catch (e) {
+    if (e instanceof SignupsClosedError) return NextResponse.json({ error: "signups_closed" }, { status: 403 });
     console.error("[auth] tạo profile lỗi:", e instanceof Error ? e.message : e);
   }
   const res = NextResponse.json({ ok: true });

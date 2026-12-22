@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
+import { invalidateProfileCache } from "@/lib/progress";
 import { cleanText, isValidAvatarData, sanitizeHandle } from "@/lib/invite";
 
 export const dynamic = "force-dynamic";
@@ -149,6 +150,7 @@ export async function PATCH(req: Request) {
   if (nextHandle !== undefined) updates.handle = nextHandle;
 
   await db`UPDATE profiles SET ${db(updates)} WHERE user_id = ${user.id}`;
+  invalidateProfileCache(user.id);
 
   if (d.teacherProfile && cur.teacher_status === "approved") {
     const tp = d.teacherProfile;

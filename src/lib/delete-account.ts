@@ -1,10 +1,30 @@
 import "server-only";
 import { sql } from "@/lib/db";
+import { invalidateProfileCache } from "@/lib/progress";
+import { markDeleted, userHash } from "@/lib/revoked";
+
+/** Chủ hệ thống cuối cùng không được xóa: sẽ không còn ai quản trị. */
+export class LastOwnerError extends Error {
+  constructor() {
+    super("cannot_delete_last_owner");
+  }
+}
 
 /** Xoá hoặc ẩn danh toàn bộ dữ liệu của 1 user_id trong 1 transaction. */
 export async function deleteUserAccountTx(userId: string) {
   const db = sql();
   await db.begin(async (tx) => {
+    // Khóa các dòng chủ hệ thống để hai người không cùng lúc tự xóa
+    const owners = await tx<{ user_id: string; suspended: boolean }[]>`
+      SELECT user_id, suspended_at IS NOT NULL AS suspended FROM profiles
+      WHERE admin_role = 'owner' OR (admin_role IS NULL AND is_admin)
+      ORDER BY user_id FOR UPDATE`;
+    if (owners.some((o) => o.user_id === userId) && !owners.some((o) => o.user_id !== userId && !o.suspended)) throw new LastOwnerError();
+
+    await tx`
+      INSERT INTO deleted_accounts (user_hash) VALUES (${userHash(userId)})
+      ON CONFLICT (user_hash) DO UPDATE SET deleted_at = now()`;
+
     await tx`
       INSERT INTO profiles (user_id, display_name, role, onboarded, show_on_leaderboard, public_profile)
       VALUES ('__deleted_user__', 'Học viên đã rời', 'student', true, false, false)
@@ -85,6 +105,7 @@ export async function deleteUserAccountTx(userId: string) {
     await tx`UPDATE app_settings SET updated_by = NULL WHERE updated_by = ${userId}`;
 
     await tx`DELETE FROM recordings WHERE user_id = ${userId}`;
+    await tx`DELETE FROM arrangements WHERE user_id = ${userId}`;
     await tx`DELETE FROM user_scores WHERE user_id = ${userId}`;
     await tx`DELETE FROM skill_stats WHERE user_id = ${userId}`;
     await tx`DELETE FROM ai_usage WHERE user_id = ${userId}`;
@@ -102,7 +123,8 @@ export async function deleteUserAccountTx(userId: string) {
     await tx`DELETE FROM teacher_applications WHERE user_id = ${userId}`;
     await tx`DELETE FROM teacher_verifications WHERE user_id = ${userId}`;
     await tx`UPDATE teacher_verifications SET reviewer_id = '__deleted_user__' WHERE reviewer_id = ${userId}`;
-    await tx`DELETE FROM admin_audit WHERE actor_id = ${userId}`;
+    // Nhật ký quản trị phải còn để đối chiếu: chỉ ẩn danh người thực hiện
+    await tx`UPDATE admin_audit SET actor_id = '__deleted_user__' WHERE actor_id = ${userId}`;
     await tx`DELETE FROM parental_consents WHERE child_user_id = ${userId}`;
 
     const ownedClasses = await tx<{ id: string; has_assign: boolean; has_members: boolean }[]>`
@@ -125,4 +147,6 @@ export async function deleteUserAccountTx(userId: string) {
 
     await tx`DELETE FROM profiles WHERE user_id = ${userId}`;
   });
+  markDeleted(userId);
+  invalidateProfileCache(userId);
 }

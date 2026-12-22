@@ -2,6 +2,7 @@ import { z } from "zod";
 import * as webpush from "web-push";
 import { json, readJson } from "@/lib/api";
 import { requireAdminApi, writeAdminAudit } from "@/lib/admin-auth";
+import { invalidateAppSecrets } from "@/lib/app-secrets";
 import { sql } from "@/lib/db";
 import { encryptSecret, getMasterKey } from "@/lib/secrets";
 
@@ -21,11 +22,11 @@ export async function GET(req: Request) {
   const items = ALLOWED_SECRETS.map((name) => {
     const envSet = Boolean(process.env[name]);
     const rec = dbMap.get(name);
-    const dbActive = rec && !rec.revoked_at;
+    const dbActive = masterReady && rec && !rec.revoked_at; // thiếu khóa chủ thì không giải mã được
     return {
       name,
-      source: envSet ? "env" : dbActive ? "db" : "none",
-      last4: envSet ? "ENV*" : dbActive ? rec!.last4 : null,
+      source: dbActive ? "db" : envSet ? "env" : "none",
+      last4: dbActive ? rec!.last4 : envSet ? "ENV*" : null,
       createdAt: rec?.created_at ?? null,
       rotatedAt: rec?.rotated_at ?? null,
       revoked: Boolean(rec?.revoked_at),
@@ -65,12 +66,14 @@ export async function POST(req: Request) {
         last4 = EXCLUDED.last4,
         rotated_at = now(),
         revoked_at = NULL`;
+    invalidateAppSecrets();
     await writeAdminAudit(s.user.id, "secret_saved", d.name, { last4: enc.last4 }, req);
     return json({ ok: true, last4: enc.last4 });
   }
 
   if (d.action === "revoke") {
     await db`UPDATE secrets SET revoked_at = now() WHERE name = ${d.name}`;
+    invalidateAppSecrets();
     await writeAdminAudit(s.user.id, "secret_revoked", d.name, {}, req);
     return json({ ok: true });
   }
@@ -89,6 +92,7 @@ export async function POST(req: Request) {
         VALUES ('VAPID_PRIVATE_KEY', ${privEnc.ciphertext}, ${privEnc.iv}, ${privEnc.tag}, ${privEnc.last4}, ${s.user.id})
         ON CONFLICT (name) DO UPDATE SET ciphertext = EXCLUDED.ciphertext, iv = EXCLUDED.iv, tag = EXCLUDED.tag, last4 = EXCLUDED.last4, rotated_at = now(), revoked_at = NULL`;
     });
+    invalidateAppSecrets();
     await writeAdminAudit(s.user.id, "vapid_keys_generated", "VAPID", { pubLast4: pubEnc.last4 }, req);
     return json({ ok: true, pubLast4: pubEnc.last4 });
   }

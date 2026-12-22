@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang } from "@/lib/i18n-client";
 import { Icon } from "@/components/art/Icons";
+import { PeerLink, type LinkSignal, type LinkState } from "@/lib/audio/peer-link";
 import { PracticeMiniTuner } from "@/components/practice/PracticeMiniTuner";
 import { PracticeMetronome } from "@/components/practice/PracticeMetronome";
 
@@ -46,6 +47,8 @@ type SignalRow = {
   sender_name: string;
 };
 
+const LEVEL_MS = 80;
+
 export function ClassLiveRoom({ classId, currentUserId }: { classId: string; currentUserId: string }) {
   const en = useLang() === "en";
   const [data, setData] = useState<LiveStatePayload | null>(null);
@@ -55,14 +58,16 @@ export function ClassLiveRoom({ classId, currentUserId }: { classId: string; cur
   const [micOn, setMicOn] = useState(false);
   const [localLevel, setLocalLevel] = useState(0);
   const [peerLevels, setPeerLevels] = useState<Record<string, number>>({});
-  const [peerStates, setPeerStates] = useState<Record<string, string>>({});
+  const [peerStates, setPeerStates] = useState<Record<string, LinkState>>({});
   const [chatInput, setChatInput] = useState("");
   const [sessionTitle, setSessionTitle] = useState(en ? "Live Violin Class" : "Buổi học Violin trực tiếp");
   const [tempoBpm, setTempoBpm] = useState(88);
   const [showPracticeTools, setShowPracticeTools] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const pcsRef = useRef<Map<string, RTCPeerConnection>>(new Map());
+  const linksRef = useRef<Map<string, PeerLink>>(new Map());
+  const metersRef = useRef<Map<string, () => void>>(new Map());
+  const lastSignalRef = useRef(0);
   const localStreamRef = useRef<MediaStream | null>(null);
   const audioElsRef = useRef<Map<string, HTMLAudioElement>>(new Map());
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -104,23 +109,55 @@ export function ClassLiveRoom({ classId, currentUserId }: { classId: string; cur
     void load();
   }, [load]);
 
-  const cleanupPeers = useCallback(() => {
-    for (const pc of pcsRef.current.values()) pc.close();
-    pcsRef.current.clear();
-    for (const el of audioElsRef.current.values()) {
+  /** Đo mức tiếng của một luồng, trả hàm dừng đo. */
+  const meter = useCallback((stream: MediaStream, onLevel: (v: number) => void) => {
+    const ctx = (audioCtxRef.current ??= new AudioContext());
+    void ctx.resume().catch(() => undefined);
+    const src = ctx.createMediaStreamSource(stream);
+    const an = ctx.createAnalyser();
+    an.fftSize = 2048;
+    src.connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    const id = window.setInterval(() => {
+      an.getByteTimeDomainData(buf);
+      let peak = 0;
+      for (let i = 0; i < buf.length; i++) peak = Math.max(peak, Math.abs(buf[i] - 128) / 128);
+      onLevel(peak);
+    }, LEVEL_MS);
+    return () => {
+      window.clearInterval(id);
+      src.disconnect();
+      onLevel(0);
+    };
+  }, []);
+
+  const closePeer = useCallback((peerId: string) => {
+    linksRef.current.get(peerId)?.close();
+    linksRef.current.delete(peerId);
+    metersRef.current.get(peerId)?.();
+    metersRef.current.delete(peerId);
+    const el = audioElsRef.current.get(peerId);
+    if (el) {
       el.pause();
       el.srcObject = null;
       el.remove();
+      audioElsRef.current.delete(peerId);
     }
-    audioElsRef.current.clear();
+    const drop = <T,>(prev: Record<string, T>) => Object.fromEntries(Object.entries(prev).filter(([k]) => k !== peerId));
+    setPeerLevels(drop);
+    setPeerStates(drop);
+  }, []);
+
+  const cleanupPeers = useCallback(() => {
+    for (const id of [...linksRef.current.keys()]) closePeer(id);
+    metersRef.current.get("")?.();
+    metersRef.current.delete("");
     if (localStreamRef.current) {
       for (const tr of localStreamRef.current.getTracks()) tr.stop();
       localStreamRef.current = null;
     }
     setMicOn(false);
-    setPeerLevels({});
-    setPeerStates({});
-  }, []);
+  }, [closePeer]);
 
   useEffect(() => () => cleanupPeers(), [cleanupPeers]);
 
@@ -131,21 +168,7 @@ export function ClassLiveRoom({ classId, currentUserId }: { classId: string; cur
           audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false },
         });
         localStreamRef.current = stream;
-        const ctx = (audioCtxRef.current ??= new AudioContext());
-        const src = ctx.createMediaStreamSource(stream);
-        const an = ctx.createAnalyser();
-        an.fftSize = 256;
-        src.connect(an);
-        const buf = new Uint8Array(an.frequencyBinCount);
-        const tick = () => {
-          if (!localStreamRef.current) return;
-          an.getByteTimeDomainData(buf);
-          let peak = 0;
-          for (let i = 0; i < buf.length; i++) peak = Math.max(peak, Math.abs(buf[i] - 128) / 128);
-          setLocalLevel(peak);
-          requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
+        metersRef.current.set("", meter(stream, setLocalLevel)); // khóa rỗng: micro của chính mình
       } catch {
         setErr(en ? "Microphone access denied." : "Không thể truy cập micro. Hãy cấp quyền micro cho trình duyệt.");
         return null;
@@ -156,95 +179,72 @@ export function ClassLiveRoom({ classId, currentUserId }: { classId: string; cur
         tr.enabled = enabled;
       }
       setMicOn(enabled);
-      // Attach track to existing peers if newly acquired
-      for (const pc of pcsRef.current.values()) {
-        const senders = pc.getSenders();
-        for (const tr of localStreamRef.current.getAudioTracks()) {
-          if (!senders.some((s) => s.track?.id === tr.id)) {
-            pc.addTrack(tr, localStreamRef.current);
-          }
-        }
-      }
+      const track = localStreamRef.current.getAudioTracks()[0] ?? null;
+      for (const link of linksRef.current.values()) link.setTrack(track);
     }
     return localStreamRef.current;
-  }, [en]);
+  }, [en, meter]);
 
-  const getOrCreatePeer = useCallback(
-    (peerId: string, initiator: boolean) => {
-      const existing = pcsRef.current.get(peerId);
-      if (existing) return existing;
-
-      const pc = new RTCPeerConnection({ iceServers: iceServersRef.current });
-      pcsRef.current.set(peerId, pc);
-
-      if (localStreamRef.current) {
-        for (const tr of localStreamRef.current.getAudioTracks()) {
-          pc.addTrack(tr, localStreamRef.current);
-        }
-      } else {
-        pc.addTransceiver("audio", { direction: "recvonly" });
+  /** Lấy lại thông tin máy chủ trung chuyển (TURN chỉ có hạn vài phút) khi phải nối lại. */
+  const iceServers = useCallback(
+    async (fresh: boolean) => {
+      if (fresh) {
+        const r = await fetch(`/api/classes/${classId}/live`, { cache: "no-store" }).catch(() => null);
+        if (r?.ok) iceServersRef.current = ((await r.json()) as LiveStatePayload).iceServers;
       }
-
-      pc.onicecandidate = (e) => {
-        if (e.candidate) {
-          void post({ action: "signal", kind: "ice", toUserId: peerId, payload: { candidate: e.candidate.toJSON() } }).catch(() => undefined);
-        }
-      };
-
-      pc.onconnectionstatechange = () => {
-        setPeerStates((prev) => ({ ...prev, [peerId]: pc.connectionState }));
-      };
-
-      pc.ontrack = (e) => {
-        const stream = e.streams[0];
-        if (!stream) return;
-        let el = audioElsRef.current.get(peerId);
-        if (!el) {
-          el = document.createElement("audio");
-          el.autoplay = true;
-          el.setAttribute("playsinline", "true");
-          document.body.appendChild(el);
-          audioElsRef.current.set(peerId, el);
-        }
-        el.srcObject = stream;
-        void el.play().catch(() => undefined);
-
-        try {
-          const ctx = (audioCtxRef.current ??= new AudioContext());
-          const src = ctx.createMediaStreamSource(stream);
-          const an = ctx.createAnalyser();
-          an.fftSize = 256;
-          src.connect(an);
-          const buf = new Uint8Array(an.frequencyBinCount);
-          const tick = () => {
-            if (!pcsRef.current.has(peerId)) return;
-            an.getByteTimeDomainData(buf);
-            let peak = 0;
-            for (let i = 0; i < buf.length; i++) peak = Math.max(peak, Math.abs(buf[i] - 128) / 128);
-            setPeerLevels((prev) => ({ ...prev, [peerId]: peak }));
-            requestAnimationFrame(tick);
-          };
-          requestAnimationFrame(tick);
-        } catch {
-          /* ignore */
-        }
-      };
-
-      if (initiator) {
-        pc.createOffer()
-          .then((offer) => pc.setLocalDescription(offer).then(() => offer))
-          .then((offer) => post({ action: "signal", kind: "offer", toUserId: peerId, payload: { sdp: offer } }))
-          .catch(() => undefined);
-      }
-      return pc;
+      return iceServersRef.current;
     },
-    [post],
+    [classId],
   );
+
+  const ensurePeer = useCallback(
+    (peerId: string) => {
+      const existing = linksRef.current.get(peerId);
+      if (existing) return existing;
+      const link = new PeerLink({
+        caller: currentUserId < peerId, // quy ước cố định để chỉ một bên mời
+        iceServers,
+        send: (sig) => post({ action: "signal", toUserId: peerId, ...sig }),
+        onState: (st) => setPeerStates((prev) => ({ ...prev, [peerId]: st })),
+        onTrack: (track) => {
+          const stream = new MediaStream([track]);
+          let el = audioElsRef.current.get(peerId);
+          if (!el) {
+            el = document.createElement("audio");
+            el.autoplay = true;
+            el.setAttribute("playsinline", "true");
+            document.body.appendChild(el);
+            audioElsRef.current.set(peerId, el);
+          }
+          el.srcObject = stream;
+          void el.play().catch(() => undefined);
+          metersRef.current.get(peerId)?.();
+          metersRef.current.set(peerId, meter(stream, (v) => setPeerLevels((prev) => (prev[peerId] === v ? prev : { ...prev, [peerId]: v }))));
+        },
+      });
+      link.setTrack(localStreamRef.current?.getAudioTracks()[0] ?? null);
+      linksRef.current.set(peerId, link);
+      return link;
+    },
+    [currentUserId, iceServers, meter, post],
+  );
+
+  const sessionId = data?.session?.id;
+
+  // Chưa vào phòng thì chưa có luồng sự kiện: hỏi lại định kỳ để thấy lúc giáo viên mở hoặc kết thúc buổi học
+  useEffect(() => {
+    if (joined) return;
+    const id = window.setInterval(() => {
+      if (!document.hidden) void load().catch(() => undefined);
+    }, 10_000);
+    return () => window.clearInterval(id);
+  }, [joined, load]);
 
   // Sync WebRTC connections & SSE when joined
   useEffect(() => {
-    if (!joined || !data?.session) return;
-    const es = new EventSource(`/api/classes/${classId}/live/events`);
+    if (!joined || !sessionId) return;
+    // Chỉ nhận tín hiệu từ lúc vào phòng, bỏ lời mời cũ của lần vào trước
+    const es = new EventSource(`/api/classes/${classId}/live/events?after=${lastSignalRef.current}`);
 
     es.addEventListener("state", (ev) => {
       const parsed = JSON.parse((ev as MessageEvent).data) as { participants: Participant[]; tempoBpm: number };
@@ -252,27 +252,14 @@ export function ClassLiveRoom({ classId, currentUserId }: { classId: string; cur
       setTempoBpm(parsed.tempoBpm);
     });
 
-    es.addEventListener("signal", async (ev) => {
+    es.addEventListener("signal", (ev) => {
       const sig = JSON.parse((ev as MessageEvent).data) as SignalRow;
+      lastSignalRef.current = Math.max(lastSignalRef.current, Number(sig.id));
       if (sig.kind === "chat" || sig.kind === "feedback") {
         setMessages((prev) => [...prev.slice(-49), { id: sig.id, from_user_id: sig.from_user_id, kind: sig.kind as "chat" | "feedback", payload: sig.payload as { text?: string }, created_at: sig.created_at, sender_name: sig.sender_name }]);
         return;
       }
-      const pc = getOrCreatePeer(sig.from_user_id, false);
-      try {
-        if (sig.kind === "offer" && sig.payload.sdp) {
-          await pc.setRemoteDescription(new RTCSessionDescription(sig.payload.sdp as RTCSessionDescriptionInit));
-          const ans = await pc.createAnswer();
-          await pc.setLocalDescription(ans);
-          await post({ action: "signal", kind: "answer", toUserId: sig.from_user_id, payload: { sdp: ans } });
-        } else if (sig.kind === "answer" && sig.payload.sdp) {
-          await pc.setRemoteDescription(new RTCSessionDescription(sig.payload.sdp as RTCSessionDescriptionInit));
-        } else if (sig.kind === "ice" && sig.payload.candidate) {
-          await pc.addIceCandidate(new RTCIceCandidate(sig.payload.candidate as RTCIceCandidateInit));
-        }
-      } catch {
-        /* ignore transient signaling race */
-      }
+      ensurePeer(sig.from_user_id).handle({ kind: sig.kind, payload: sig.payload } satisfies LinkSignal);
     });
 
     es.addEventListener("ended", () => {
@@ -289,22 +276,23 @@ export function ClassLiveRoom({ classId, currentUserId }: { classId: string; cur
       es.close();
       window.clearInterval(hb);
     };
-  }, [joined, data?.session, classId, getOrCreatePeer, post, cleanupPeers, load]);
+  }, [joined, sessionId, classId, ensurePeer, post, cleanupPeers, load]);
 
-  // Connect WebRTC peers automatically (deterministic initiator: smaller userId sends offer)
+  const me = participants.find((p) => p.user_id === currentUserId);
+  const iSpeak = Boolean(data?.isStaff || me?.mic_allowed);
+
+  // Nối với mọi người mà mình cần nghe hoặc cần nghe mình; điều kiện đối xứng nên hai bên luôn cùng quyết định
   useEffect(() => {
-    if (!joined || !data?.session) return;
+    if (!joined || !sessionId) return;
+    const here = new Set(participants.map((p) => p.user_id));
+    if (!here.has(currentUserId)) return; // danh sách chưa kịp có mình
+    for (const id of [...linksRef.current.keys()]) if (!here.has(id)) closePeer(id);
     for (const p of participants) {
-      if (p.user_id === currentUserId) continue;
-      const shouldConnect = p.role === "teacher" || data.isStaff || p.mic_allowed;
-      if (shouldConnect && !pcsRef.current.has(p.user_id)) {
-        getOrCreatePeer(p.user_id, currentUserId < p.user_id);
-      }
+      if (p.user_id !== currentUserId && (iSpeak || p.role === "teacher" || p.mic_allowed)) ensurePeer(p.user_id);
     }
-  }, [joined, data?.session, data?.isStaff, participants, currentUserId, getOrCreatePeer]);
+  }, [joined, sessionId, iSpeak, participants, currentUserId, ensurePeer, closePeer]);
 
   // Auto-enable/disable student mic when teacher calls on / mutes student
-  const me = participants.find((p) => p.user_id === currentUserId);
   useEffect(() => {
     if (!joined || !me || me.role === "teacher") return;
     if (me.mic_allowed && me.mode === "live") {
@@ -317,7 +305,8 @@ export function ClassLiveRoom({ classId, currentUserId }: { classId: string; cur
   async function joinRoom() {
     setErr(null);
     try {
-      await post({ action: "join" });
+      const j = (await post({ action: "join" })) as { lastSignalId?: number };
+      lastSignalRef.current = j.lastSignalId ?? 0;
       await load();
       if (data?.isStaff) {
         await ensureLocalMic(true);
@@ -338,6 +327,7 @@ export function ClassLiveRoom({ classId, currentUserId }: { classId: string; cur
   async function startSession() {
     setErr(null);
     try {
+      lastSignalRef.current = 0;
       await post({ action: "start", title: sessionTitle, tempoBpm });
       await load();
       await ensureLocalMic(true);
@@ -374,6 +364,8 @@ export function ClassLiveRoom({ classId, currentUserId }: { classId: string; cur
 
   if (!data) return <div className="p-8 text-sm text-muted">{err || (en ? "Loading classroom..." : "Đang tải phòng học...")}</div>;
 
+  const linkLabel = (st: LinkState | undefined) =>
+    st === "connected" ? (en ? "connected" : "đã kết nối") : st === "reconnecting" ? (en ? "reconnecting…" : "đang kết nối lại…") : en ? "connecting…" : "đang kết nối…";
   const isTeacher = data.isStaff;
   const activeSession = data.session;
   const raisedHands = participants.filter((p) => p.hand_raised && p.role === "student");
@@ -604,7 +596,7 @@ export function ClassLiveRoom({ classId, currentUserId }: { classId: string; cur
                   .filter((p) => p.role === "teacher" || p.mic_allowed)
                   .map((p) => {
                     const lvl = p.user_id === currentUserId ? localLevel : (peerLevels[p.user_id] ?? 0);
-                    const state = p.user_id === currentUserId ? (micOn ? "live" : "muted") : (peerStates[p.user_id] ?? "connecting");
+                    const state = p.user_id === currentUserId ? (micOn ? "live" : "muted") : joined ? linkLabel(peerStates[p.user_id]) : en ? "in the room" : "đang trong phòng";
                     return (
                       <div key={p.user_id} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3.5">
                         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gold/20 font-bold text-gold">

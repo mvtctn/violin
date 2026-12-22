@@ -1,6 +1,8 @@
 import { requireUser } from "@/lib/auth";
 import { ensureProfile } from "@/lib/progress";
 import { sql } from "@/lib/db";
+import { featureOnFor } from "@/lib/access";
+import { FeatureOff } from "@/components/FeatureGate";
 import { TeachDashboardClient } from "@/components/teach/TeachDashboardClient";
 
 export const dynamic = "force-dynamic";
@@ -8,6 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function TeachPage() {
   const user = await requireUser();
   const p = await ensureProfile(user.id, user.email, user.name);
+  if (!(await featureOnFor("classes", p))) return <FeatureOff />;
   const inGrace =
     p.teacher_status === "pending" &&
     !!p.teacher_grace_until &&

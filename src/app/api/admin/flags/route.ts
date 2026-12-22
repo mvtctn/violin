@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   const rows = await sql()<{ key: string; value: unknown }[]>`SELECT key, value FROM app_settings`;
   const map = new Map(rows.map((r) => [r.key, r.value]));
   const flags = Object.fromEntries(FLAG_KEYS.map((k) => [k, map.get(`flag:${k}`) ?? DEFAULT_FLAGS[k]]));
-  const limits = map.get("limits") ?? DEFAULT_LIMITS;
+  const limits = { ...DEFAULT_LIMITS, ...((map.get("limits") as object | undefined) ?? {}) };
   const maintenance = map.get("maintenance") ?? { enabled: false, until: null, messageVi: "", messageEn: "" };
   const premiumEnforced = Boolean((map.get("premium_enforced") as { enabled?: boolean } | undefined)?.enabled);
   const uiStyle = (map.get("ui_style") as { preset?: string } | undefined)?.preset === "violet" ? "violet" : "classic";

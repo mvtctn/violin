@@ -10,7 +10,7 @@ export type MixTrackSpec = {
   offsetMs: number; // -500..500
 };
 
-function encodeWav(buffer: AudioBuffer): Blob {
+export function encodeWav(buffer: AudioBuffer): Blob {
   const numCh = buffer.numberOfChannels;
   const sr = buffer.sampleRate;
   const len = buffer.length;

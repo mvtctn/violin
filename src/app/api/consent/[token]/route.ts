@@ -2,6 +2,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
+import { withdrawMinorExposure } from "@/lib/guardian-withdraw";
+import { invalidateProfileCache } from "@/lib/progress";
 import { SITE_URL } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -71,14 +73,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
       SET status = ${nextStatus}, responded_at = now(), manage_token_hash = ${manageHash}, ip_hash = ${ipHash}
       WHERE id = ${row.id} AND status = 'pending' AND expires_at >= now()
       RETURNING id`;
-    if (!u) return false;
+    if (!u) return null;
     await tx`
       UPDATE profiles
       SET guardian_status = ${nextStatus}, is_minor = true, show_on_leaderboard = false, public_profile = false
       WHERE user_id = ${row.child_user_id}`;
-    return true;
+    return nextStatus === "denied" ? withdrawMinorExposure(tx, row.child_user_id) : () => invalidateProfileCache(row.child_user_id);
   });
   if (!updated) return json({ error: "already_used" }, 409);
+  updated();
 
   return json({
     ok: true,

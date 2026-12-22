@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
-import { getClassAccess, isApprovedTeacher, logClassAudit, requireApprovedTeacher } from "@/lib/class-auth";
+import { vnToday } from "@/lib/progress";
+import { getClassAccess, getClassCaps, isApprovedTeacher, logClassAudit, requireApprovedTeacher } from "@/lib/class-auth";
 import { cleanText, COVER_COLORS, makeInviteCode } from "@/lib/invite";
 import { sendPushToUsers } from "@/lib/push";
 
@@ -40,7 +41,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ classId:
       p.avatar_data, p.xp, p.streak, p.total_minutes, p.is_minor,
       to_char(p.last_practice_date, 'YYYY-MM-DD') AS last_practice_date,
       (SELECT count(*)::int FROM lesson_progress lp WHERE lp.user_id = cm.user_id AND lp.status = 'completed') AS lessons_done,
-      COALESCE((SELECT sum(ps.minutes)::int FROM practice_sessions ps WHERE ps.user_id = cm.user_id AND ps.practice_date >= CURRENT_DATE - interval '7 days'), 0) AS minutes_7d,
+      COALESCE((SELECT sum(ps.minutes)::int FROM practice_sessions ps WHERE ps.user_id = cm.user_id AND ps.practice_date >= ${vnToday()}::date - interval '7 days'), 0) AS minutes_7d,
       (SELECT round(avg(s.grade))::int FROM submissions s JOIN assignments a ON a.id = s.assignment_id WHERE a.class_id = ${classId} AND s.user_id = cm.user_id AND s.grade IS NOT NULL) AS avg_grade
     FROM class_members cm
     JOIN profiles p ON p.user_id = cm.user_id
@@ -197,7 +198,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ classI
     if (d.description !== undefined) upd.description = d.description ? cleanText(d.description, 400) : null;
     if (d.levelId !== undefined) upd.level_id = d.levelId;
     if (d.coverColor && COVER_COLORS.includes(d.coverColor as (typeof COVER_COLORS)[number])) upd.cover_color = d.coverColor;
-    if (d.maxStudents !== undefined) upd.max_students = d.maxStudents;
+    if (d.maxStudents !== undefined) upd.max_students = Math.min((await getClassCaps(access.teacherId)).maxStudents, d.maxStudents);
     if (d.joinMode !== undefined) upd.join_mode = d.joinMode;
     if (d.scheduleNote !== undefined) upd.schedule_note = d.scheduleNote ? cleanText(d.scheduleNote, 200) : null;
     if (Object.keys(upd).length > 0) {
@@ -291,7 +292,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ classI
     const [rl] = await db<{ cnt: number }[]>`
       SELECT count(*)::int AS cnt FROM class_audit
       WHERE class_id = ${classId} AND action = 'student_reminded' AND target_id = ${d.userId}
-        AND at >= CURRENT_DATE`;
+        AND at >= date_trunc('day', now(), 'Asia/Ho_Chi_Minh')`;
     if ((rl?.cnt ?? 0) >= 3) return json({ error: "rate_limited" }, 429);
     const [cls] = await db<{ name: string }[]>`SELECT name FROM classes WHERE id = ${classId}`;
     const rawMsg = cleanText(d.message ?? "Đừng quên luyện tập violin hôm nay nhé!", 140);

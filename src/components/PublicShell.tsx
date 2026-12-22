@@ -5,6 +5,8 @@ import { sql } from "@/lib/db";
 import { LangToggle } from "@/lib/i18n-client";
 import { ThemeToggle } from "@/lib/theme-client";
 import { ThemedViolitLockup } from "@/components/art/ThemedLogo";
+import { siteBanners } from "@/lib/notices";
+import { NoticeBar } from "./NoticeBar";
 import { PublicHeaderClient } from "./PublicHeaderClient";
 
 const TXT = {
@@ -33,14 +35,20 @@ const TXT = {
 };
 
 export async function PublicHeader({ variant = "classic" }: { variant?: "classic" | "violet" } = {}) {
-  const session = await getCurrentUser().catch(() => null);
+  const [session, lang] = await Promise.all([getCurrentUser().catch(() => null), getLang()]);
+  const banners = await siteBanners(lang === "en");
   let headerUser: { name: string } | null = null;
   if (session) {
     const [prof] = await sql()<{ display_name: string | null }[]>`
       SELECT display_name FROM profiles WHERE user_id = ${session.id} LIMIT 1`.catch(() => []);
     headerUser = { name: displayName(session, prof?.display_name) };
   }
-  return <PublicHeaderClient user={headerUser} variant={variant} />;
+  return (
+    <>
+      <PublicHeaderClient user={headerUser} variant={variant} />
+      <NoticeBar items={banners} floating />
+    </>
+  );
 }
 
 export async function PublicFooter() {

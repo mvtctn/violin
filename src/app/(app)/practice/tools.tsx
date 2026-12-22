@@ -24,8 +24,8 @@ export function PracticeTimer() {
   async function save() {
     const minutes = Math.max(1, Math.round(secs / 60));
     try {
-      await api("/api/practice", "POST", { minutes, kind: "free", note: note || undefined });
-      setMsg(t("p.saved", { n: minutes, xp: minutes * 2 }));
+      const res = await api<{ minutes: number; xp: number }>("/api/practice", "POST", { minutes, kind: "free", note: note || undefined });
+      setMsg(res.minutes > 0 ? t("p.saved", { n: res.minutes, xp: res.xp }) : t("p.alreadyLogged"));
       setSecs(0);
       base.current = 0;
       setNote("");

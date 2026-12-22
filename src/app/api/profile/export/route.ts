@@ -20,6 +20,7 @@ export async function GET(req: Request) {
     recordings,
     certificates,
     skillStats,
+    arrangements,
   ] = await Promise.all([
     db`SELECT user_id, display_name, role, bio, city, skill_level, goals, instrument_size, daily_goal_min, xp, streak, best_streak, total_minutes, timezone, locale, is_minor, guardian_status, show_on_leaderboard, public_profile, handle, created_at FROM profiles WHERE user_id = ${user.id}`,
     db`SELECT headline, experience_years, teaching_levels, languages, contact_note, verified FROM teacher_profiles WHERE user_id = ${user.id}`,
@@ -31,6 +32,7 @@ export async function GET(req: Request) {
     db`SELECT id, lesson_id, title, mime, duration_ms, size_bytes, created_at FROM recordings WHERE user_id = ${user.id} ORDER BY created_at DESC`,
     db`SELECT code, level_id, issued_at FROM certificates WHERE user_id = ${user.id}`,
     db`SELECT skill_key, accuracy, attempts, ease_factor, interval_days, next_review_date FROM skill_stats WHERE user_id = ${user.id}`,
+    db`SELECT title, doc, created_at, updated_at FROM arrangements WHERE user_id = ${user.id} ORDER BY updated_at DESC`,
   ]);
 
   const payload = {
@@ -46,6 +48,7 @@ export async function GET(req: Request) {
     recordings,
     certificates,
     skillStats,
+    arrangements,
   };
 
   return new Response(JSON.stringify(payload, null, 2), {

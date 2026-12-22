@@ -78,10 +78,17 @@ export function WelcomeWizard({
       });
 
       if (!skip && isMinor && guardianEmail.trim() && guardianName.trim().length >= 2) {
-        await api("/api/consent/request", "POST", {
+        const ownEmail = await api("/api/consent/request", "POST", {
           guardianEmail: guardianEmail.trim(),
           guardianName: guardianName.trim(),
-        }).catch(() => undefined);
+        }).then(
+          () => false,
+          (e: unknown) => e instanceof Error && e.message === "guardian_email_is_own",
+        );
+        if (ownEmail) {
+          setErr(t("ob.guardianOwnEmail"));
+          return;
+        }
       }
 
       if (skip) {

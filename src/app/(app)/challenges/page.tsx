@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { ensureProfile, vnToday } from "@/lib/progress";
+import { featureOnFor } from "@/lib/access";
 import { getT } from "@/i18n/server";
 import { Icon } from "@/components/art/Icons";
 
@@ -11,10 +13,11 @@ export async function generateMetadata() {
 
 export default async function ChallengesPage() {
   const [user, { t }] = await Promise.all([requireUser(), getT()]);
+  const boardOn = await featureOnFor("leaderboard", await ensureProfile(user.id, user.email, user.name));
   const [{ week_days }] = await sql()<{ week_days: number }[]>`
     SELECT count(DISTINCT practice_date)::int AS week_days
     FROM practice_sessions
-    WHERE user_id = ${user.id} AND practice_date >= CURRENT_DATE - 6`;
+    WHERE user_id = ${user.id} AND practice_date >= ${vnToday()}::date - 6`;
 
   const league = await sql()<{ name: string; xp: number }[]>`
     SELECT
@@ -53,7 +56,7 @@ export default async function ChallengesPage() {
         ))}
       </div>
 
-      <div className="card space-y-3 p-5">
+      {boardOn && <div className="card space-y-3 p-5">
         <h2 className="font-display text-xl text-gold">{t("ch.leagueTitle")}</h2>
         <ul className="divide-y divide-white/5 text-sm">
           {league.map((r, i) => (
@@ -66,7 +69,7 @@ export default async function ChallengesPage() {
             </li>
           ))}
         </ul>
-      </div>
+      </div>}
     </div>
   );
 }

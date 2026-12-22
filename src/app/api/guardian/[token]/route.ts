@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
+import { withdrawMinorExposure } from "@/lib/guardian-withdraw";
 import { deleteUserAccountTx } from "@/lib/delete-account";
 
 export const dynamic = "force-dynamic";
@@ -75,10 +76,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   if (!row) return json({ error: "not_found" }, 404);
 
   if (parsed.data.action === "revoke") {
-    await db.begin(async (tx) => {
+    const settle = await db.begin(async (tx) => {
       await tx`UPDATE parental_consents SET status = 'revoked', responded_at = now() WHERE id = ${row.id}`;
       await tx`UPDATE profiles SET guardian_status = 'revoked' WHERE user_id = ${row.child_user_id}`;
+      return withdrawMinorExposure(tx, row.child_user_id);
     });
+    settle();
     return json({ ok: true, status: "revoked" });
   }
 

@@ -29,6 +29,7 @@ const GROUPS: { labelKey: string; items: NavItem[] }[] = [
       { href: "/intonation", key: "nav.intonation", icon: "wave" },
       { href: "/posture", key: "nav.posture", icon: "camera" },
       { href: "/hero", key: "nav.hero", icon: "sparkle" },
+      { href: "/arrange", key: "nav.arrange", icon: "note" },
     ],
   },
   {
@@ -58,6 +59,7 @@ export function Nav({
   teacherStatus = "none",
   avatarData = null,
   pendingGrades = 0,
+  hiddenLinks = [],
 }: {
   name: string;
   xp: number;
@@ -67,6 +69,8 @@ export function Nav({
   teacherStatus?: string;
   avatarData?: string | null;
   pendingGrades?: number;
+  /** Liên kết của tính năng đang bị quản trị viên tắt. */
+  hiddenLinks?: string[];
 }) {
   const path = usePathname();
   const router = useRouter();
@@ -99,8 +103,10 @@ export function Nav({
   }, []);
 
   const active = (h: string) => path === h || path.startsWith(h + "/") || (h === "/learn" && path.startsWith("/test"));
-  const primaryMobile = [ALL_ITEMS[0], ALL_ITEMS[1], ALL_ITEMS[2], ALL_ITEMS[3], ALL_ITEMS[10]];
-  const extraMobile = ALL_ITEMS.filter((it) => !primaryMobile.some((p) => p.href === it.href));
+  const primaryMobile = ["/dashboard", "/learn", "/practice", "/ensemble", "/classes"].map((h) => ALL_ITEMS.find((it) => it.href === h)!).filter((it) => !hiddenLinks.includes(it.href));
+  const teachHref = canTeach ? "/teach" : "/teach/apply";
+  const showTeach = !hiddenLinks.includes(teachHref) || (!canTeach && teacherStatus !== "none");
+  const extraMobile = ALL_ITEMS.filter((it) => !hiddenLinks.includes(it.href) && !primaryMobile.some((p) => p.href === it.href));
 
   async function handleSignOut() {
     setUserMenuOpen(false);
@@ -155,8 +161,8 @@ export function Nav({
           <Icon name="award" className="h-4 w-4 text-gold" />
           <span>{t("nav.awards")}</span>
         </Link>
-        <Link
-          href={canTeach ? "/teach" : "/teach/apply"}
+        {showTeach && <Link
+          href={teachHref}
           onClick={() => setUserMenuOpen(false)}
           className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-cream/85 transition hover:bg-white/5 hover:text-gold"
         >
@@ -174,7 +180,7 @@ export function Nav({
               {en ? "Pending" : "Chờ"}
             </span>
           )}
-        </Link>
+        </Link>}
       </div>
 
       <div className="mt-1.5 border-t border-white/10 pt-1.5">
@@ -198,7 +204,7 @@ export function Nav({
         </Link>
 
         <nav className="flex flex-1 flex-col gap-3">
-          {canTeach && (
+          {canTeach && showTeach && (
             <Link
               href="/teach"
               className={`flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-[13px] font-semibold transition ${
@@ -222,7 +228,7 @@ export function Nav({
               <div className="px-2.5 pb-0.5 text-[10px] font-semibold tracking-widest text-muted/80 uppercase">
                 {t(g.labelKey)}
               </div>
-              {g.items.map((it) => (
+              {g.items.filter((it) => !hiddenLinks.includes(it.href)).map((it) => (
                 <Link
                   key={it.href}
                   href={it.href}
@@ -238,7 +244,7 @@ export function Nav({
           ))}
         </nav>
 
-        {!canTeach && (
+        {!canTeach && showTeach && (
           <Link
             href="/teach/apply"
             className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-cream/80 transition hover:border-gold/40 hover:text-gold"
@@ -361,7 +367,10 @@ export function Nav({
       )}
 
       {/* Mobile Bottom Nav */}
-      <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-white/10 bg-ink/90 backdrop-blur-xl xl:hidden">
+      <nav
+        className="pb-safe fixed inset-x-0 bottom-0 z-40 grid border-t border-white/10 bg-ink/90 backdrop-blur-xl xl:hidden"
+        style={{ gridTemplateColumns: `repeat(${primaryMobile.length + 1}, minmax(0, 1fr))` }}
+      >
         {primaryMobile.map((it) => (
           <Link
             key={it.href}

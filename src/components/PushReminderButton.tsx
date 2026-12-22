@@ -13,6 +13,14 @@ function urlBase64ToUint8Array(base64String: string) {
   return out;
 }
 
+function sameKey(sub: PushSubscription, publicKey: string): boolean {
+  const cur = sub.options.applicationServerKey;
+  if (!cur) return true; // trình duyệt không cho biết thì coi như còn dùng được
+  const a = new Uint8Array(cur);
+  const b = urlBase64ToUint8Array(publicKey);
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
 export function PushReminderButton() {
   const t = useT();
   const lang = useLang();
@@ -27,13 +35,16 @@ export function PushReminderButton() {
     }
     fetch("/api/push/subscribe")
       .then((r) => r.json())
-      .then((d: { enabled?: boolean; publicKey?: string | null; subscribed?: boolean }) => {
+      .then(async (d: { enabled?: boolean; publicKey?: string | null; subscribed?: boolean }) => {
         if (!d.enabled || !d.publicKey) {
           setState("disabled");
           return;
         }
         setPubKey(d.publicKey);
-        setState(d.subscribed ? "on" : "off");
+        // Khóa máy chủ đã đổi thì đăng ký cũ không nhận được gì nữa: mời bật lại
+        const reg = await navigator.serviceWorker.getRegistration();
+        const sub = await reg?.pushManager.getSubscription();
+        setState(d.subscribed && !(sub && !sameKey(sub, d.publicKey)) ? "on" : "off");
       })
       .catch(() => setState("disabled"));
   }, []);
@@ -48,6 +59,8 @@ export function PushReminderButton() {
         return;
       }
       const reg = await navigator.serviceWorker.ready;
+      const old = await reg.pushManager.getSubscription();
+      if (old && !sameKey(old, pubKey)) await old.unsubscribe();
       const sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(pubKey),

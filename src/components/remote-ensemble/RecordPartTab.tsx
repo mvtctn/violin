@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Ensemble } from "@/lib/audio/engine";
 import { songById } from "@/content/songs";
 import { computePeaks } from "@/lib/ensemble-dsp";
-import { enqueueTake, listPendingTakes, removePendingTake, uploadTakeChunked, type PendingTake } from "@/lib/audio/upload-queue";
+import { uploadTakeChunked, type PendingTake } from "@/lib/audio/upload-queue";
+import { TakeQueuePanel, takeErrorText, useTakeQueue } from "./TakeQueue";
 import { useLang } from "@/lib/i18n-client";
 import { Fingerboard, Staff } from "@/components/MusicArt";
 import { parseSeq } from "@/lib/music";
@@ -53,7 +54,7 @@ export function RecordPartTab({
   const [clipped, setClipped] = useState(false);
   const [secs, setSecs] = useState(0);
   const [uploadPct, setUploadPct] = useState(0);
-  const [pending, setPending] = useState<PendingTake[]>([]);
+  const queue = useTakeQueue(projectId, onUploaded);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -79,27 +80,6 @@ export function RecordPartTab({
       /* ignore */
     }
   }, []);
-
-  const refreshPending = useCallback(async () => {
-    setPending(await listPendingTakes(projectId));
-  }, [projectId]);
-
-  useEffect(() => {
-    void refreshPending();
-    const retry = async () => {
-      const list = await listPendingTakes(projectId);
-      for (const item of list) {
-        const res = await uploadTakeChunked(item);
-        if (res.ok) {
-          await removePendingTake(item.id);
-          onUploaded();
-        }
-      }
-      await refreshPending();
-    };
-    window.addEventListener("online", retry);
-    return () => window.removeEventListener("online", retry);
-  }, [projectId, refreshPending, onUploaded]);
 
   const stopAll = useCallback(() => {
     clearInterval(timerRef.current);
@@ -200,12 +180,14 @@ export function RecordPartTab({
           );
           setNote("");
           onUploaded();
-        } else if (res.error === "network_error") {
-          await enqueueTake({ ...item, id: crypto.randomUUID(), createdAt: Date.now() });
-          setErr(en ? "Offline: saved safely in browser queue. Will auto-upload when online." : "Mất mạng: đã lưu an toàn trong IndexedDB và sẽ tự tải lại khi có mạng.");
-          await refreshPending();
         } else {
-          setErr(en ? `Upload failed: ${res.error}` : `Tải lên thất bại: ${res.error}`);
+          const stored = await queue.keep(item, res.error);
+          const why = takeErrorText(res.error, en);
+          setErr(
+            stored
+              ? en ? `Upload failed (${why}). Your take is kept on this device, see below.` : `Chưa tải lên được (${why}). Bản thu vẫn được giữ trên máy này, xem bên dưới.`
+              : en ? `Upload failed (${why}) and this browser could not store the take. Download it now.` : `Chưa tải lên được (${why}) và trình duyệt không lưu được bản thu. Hãy tải về máy ngay.`,
+          );
         }
         setState("idle");
         setUploadPct(0);
@@ -413,11 +395,7 @@ export function RecordPartTab({
 
       {msg && <p className="text-xs font-semibold text-[#5FB3A1]">{msg}</p>}
       {err && <p className="text-xs text-red-300">{err}</p>}
-      {pending.length > 0 && (
-        <div className="rounded-2xl border border-[#CFA55B]/40 bg-[#171020] px-4 py-2 text-xs text-[#EED9A4]">
-          {en ? `${pending.length} take(s) waiting offline to auto-upload.` : `${pending.length} take đang chờ mạng để tự tải lại.`}
-        </div>
-      )}
+      <TakeQueuePanel queue={queue} />
 
       {/* Takes list for selected part */}
       <div className="space-y-2 rounded-3xl border border-white/10 bg-[#2A1B37] p-4">

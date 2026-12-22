@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { audio, click, makeBus } from "@/lib/audio/engine";
 import { computePeaks } from "@/lib/ensemble-dsp";
-import { uploadTakeChunked } from "@/lib/audio/upload-queue";
+import { uploadTakeChunked, type PendingTake } from "@/lib/audio/upload-queue";
+import { TakeQueuePanel, takeErrorText, useTakeQueue } from "./TakeQueue";
 import { useLang } from "@/lib/i18n-client";
 import type { PartItem } from "./types";
 
@@ -64,6 +65,8 @@ export function LiveRoomTab({
   const [peerLevels, setPeerLevels] = useState<Record<string, number>>({});
   const [reactions, setReactions] = useState<string[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
+  const queue = useTakeQueue(projectId, () => onTakeUploaded?.());
+  const keepTake = queue.keep;
 
   const esRef = useRef<EventSource | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -171,7 +174,7 @@ export function LiveRoomTab({
             /* ignore */
           }
           setMsg(en ? "Uploading local Live HQ take..." : "Đang tải bản thu cục bộ chất lượng cao từ phòng Live...");
-          const res = await uploadTakeChunked({
+          const item: Omit<PendingTake, "id" | "createdAt"> = {
             projectId,
             partId: localRecPartId,
             mime: cleanMime,
@@ -181,12 +184,15 @@ export function LiveRoomTab({
             peaks,
             note: "Live HQ",
             blob,
-          });
+          };
+          const res = await uploadTakeChunked(item);
           if (res.ok) {
             setMsg(en ? "Live HQ take saved!" : "Đã lưu bản thu cục bộ từ phòng Live!");
             onTakeUploaded?.();
           } else {
-            setMsg(en ? `Live HQ upload failed: ${res.error}` : `Lưu bản thu cục bộ thất bại: ${res.error}`);
+            await keepTake(item, res.error);
+            const why = takeErrorText(res.error, en);
+            setMsg(en ? `Live HQ upload failed (${why}). The take is kept below.` : `Chưa tải lên được (${why}). Bản thu được giữ ở bên dưới.`);
           }
         };
         mr.start(500);
@@ -195,7 +201,7 @@ export function LiveRoomTab({
         /* browser may reject codec */
       }
     },
-    [defaultTempo, en, localRecOn, localRecPartId, onTakeUploaded, projectId],
+    [defaultTempo, en, localRecOn, localRecPartId, keepTake, onTakeUploaded, projectId],
   );
 
   const attachRemoteAudio = useCallback((peerId: string, stream: MediaStream) => {
@@ -473,7 +479,21 @@ export function LiveRoomTab({
         return;
       }
     }
-    const d = (await act({ action: "join", sessionId: session.id, role })) as { status?: string; role?: "performer" | "listener" };
+    const d = (await act({ action: "join", sessionId: session.id, role })) as { status?: string; role?: "performer" | "listener"; error?: string };
+    if (d.error) {
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+      setMsg(
+        d.error === "kicked"
+          ? en ? "The host removed you from this session." : "Chủ phòng đã đưa bạn ra khỏi buổi này."
+          : d.error === "room_locked"
+            ? en ? "The room is locked." : "Phòng đang khóa."
+            : d.error === "performers_full" || d.error === "listeners_full"
+              ? en ? "The room is full." : "Phòng đã đủ người."
+              : en ? "Could not join the room." : "Không vào được phòng.",
+      );
+      return;
+    }
     setJoined(true);
     setMyRole(d.role ?? role);
     await load(); // refresh ICE/TURN if active
@@ -534,6 +554,7 @@ export function LiveRoomTab({
       )}
 
       {msg && <p className="text-xs font-semibold text-[#5FB3A1]">{msg}</p>}
+      <TakeQueuePanel queue={queue} />
 
       {!session ? (
         <div className="space-y-3 rounded-3xl border border-white/10 bg-[#2A1B37] p-6 text-center">

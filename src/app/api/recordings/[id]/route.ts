@@ -1,15 +1,15 @@
 import { z } from "zod";
-import { getCurrentUser, isSameOrigin } from "@/lib/auth";
+import { guard } from "@/lib/api";
 import { sql } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f-]{36}$/i;
 const renameSchema = z.object({ title: z.string().trim().min(1).max(80) });
 
-export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
-  const user = await getCurrentUser();
-  if (!user) return new Response("unauthorized", { status: 401 });
+  const user = await guard(req, { write: false });
+  if (user instanceof Response) return user;
   if (!UUID.test(id)) return new Response("not found", { status: 404 });
   const rows = await sql()<{ mime: string; data: Buffer }[]>`SELECT mime, data FROM recordings WHERE id = ${id} AND user_id = ${user.id}`;
   if (!rows.length) return new Response("not found", { status: 404 });
@@ -20,9 +20,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
 
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
-  if (!isSameOrigin(req.headers)) return new Response("forbidden", { status: 403 });
-  const user = await getCurrentUser();
-  if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
+  const user = await guard(req);
+  if (user instanceof Response) return user;
   if (!UUID.test(id)) return Response.json({ error: "not_found" }, { status: 404 });
   const body = await req.json().catch(() => ({}));
   const parsed = renameSchema.safeParse(body);
@@ -37,9 +36,8 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
 
 export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
-  if (!isSameOrigin(req.headers)) return new Response("forbidden", { status: 403 });
-  const user = await getCurrentUser();
-  if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
+  const user = await guard(req);
+  if (user instanceof Response) return user;
   if (!UUID.test(id)) return Response.json({ error: "not_found" }, { status: 404 });
 
   const db = sql();

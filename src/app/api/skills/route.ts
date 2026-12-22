@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
+import { vnToday } from "@/lib/progress";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,7 @@ export async function POST(req: Request) {
 
   await db`
     INSERT INTO skill_stats (user_id, skill_key, accuracy, attempts, ease_factor, interval_days, next_review_date, updated_at)
-    VALUES (${user.id}, ${skillKey}, ${accuracy}, ${attempts}, ${ef}, ${interval}, CURRENT_DATE + ${interval}::int, now())
+    VALUES (${user.id}, ${skillKey}, ${accuracy}, ${attempts}, ${ef}, ${interval}, ${vnToday()}::date + ${interval}::int, now())
     ON CONFLICT (user_id, skill_key) DO UPDATE SET
       accuracy = EXCLUDED.accuracy,
       attempts = EXCLUDED.attempts,

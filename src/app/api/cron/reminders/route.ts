@@ -1,13 +1,16 @@
-import * as webpush from "web-push";
+import { after } from "next/server";
+import { getVapid } from "@/lib/app-secrets";
+import { resumeBroadcasts } from "@/lib/broadcast";
+import { sendPush } from "@/lib/push";
 import { json } from "@/lib/api";
 import { sql } from "@/lib/db";
+import { vnToday } from "@/lib/progress";
 import { isMailerConfigured, hashEmail, sendMail } from "@/lib/mailer";
 import { buildPracticeReminderEmail, buildReengagementEmail, buildWeeklySummaryEmail } from "@/lib/email-templates";
 
 export const dynamic = "force-dynamic";
 
 const MAX_PER_RUN = 200;
-const SEND_TIMEOUT_MS = 5000;
 
 async function handleReminders(req: Request) {
   const secret = process.env.CRON_SECRET;
@@ -15,15 +18,13 @@ async function handleReminders(req: Request) {
   if (!secret || auth !== `Bearer ${secret}`) {
     return json({ error: "unauthorized" }, 401);
   }
-  const pub = process.env.VAPID_PUBLIC_KEY;
-  const priv = process.env.VAPID_PRIVATE_KEY;
-  const subj = process.env.VAPID_SUBJECT || "mailto:admin@violin.vigebit.app";
-  const pushEnabled = Boolean(pub && priv);
+  after(() => resumeBroadcasts(50_000));
+  const vapid = await getVapid();
+  const pushEnabled = Boolean(vapid);
   const mailEnabled = await isMailerConfigured();
   if (!pushEnabled && !mailEnabled) {
     return json({ enabled: false, sent: 0, emailsSent: 0, cleaned: 0 }, 200);
   }
-  if (pushEnabled) webpush.setVapidDetails(subj, pub!, priv!);
 
   const target = new Date(Date.now() + 10 * 60 * 1000);
   const fmt = new Intl.DateTimeFormat("en-GB", {
@@ -46,7 +47,7 @@ async function handleReminders(req: Request) {
   const db = sql();
   let sent = 0;
   let cleaned = 0;
-  if (pushEnabled && (task === "all" || task === "reminders")) {
+  if (vapid && (task === "all" || task === "reminders")) {
     const rows = await db<{ endpoint: string; p256dh: string; auth: string; lang: string; focus: string; minutes: number }[]>`
       SELECT ps.endpoint, ps.p256dh, ps.auth, ps.lang, s.focus, s.minutes
       FROM schedules s
@@ -56,27 +57,16 @@ async function handleReminders(req: Request) {
 
     for (const r of rows) {
       const en = r.lang === "en";
-      const payload = JSON.stringify({
+      const payload = {
         title: en ? "Time to practice violin!" : "Sắp đến giờ tập violin!",
         body: en
           ? `${r.minutes} min session in 10 minutes${r.focus ? `: ${r.focus}` : ""}.`
           : `Còn 10 phút nữa tới buổi tập ${r.minutes} phút${r.focus ? `: ${r.focus}` : ""}.`,
         url: "/practice",
-      });
-      try {
-        await webpush.sendNotification(
-          { endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } },
-          payload,
-          { timeout: SEND_TIMEOUT_MS },
-        );
-        sent++;
-      } catch (err: unknown) {
-        const status = (err as { statusCode?: number })?.statusCode;
-        if (status === 404 || status === 410) {
-          await db`DELETE FROM push_subscriptions WHERE endpoint = ${r.endpoint}`;
-          cleaned++;
-        }
-      }
+      };
+      const res = await sendPush(vapid, r, payload);
+      if (res === "sent") sent++;
+      else if (res === "gone") cleaned++;
     }
   }
 
@@ -121,7 +111,7 @@ async function handleReminders(req: Request) {
         AND p.email IS NOT NULL
         AND p.email <> ''
         AND (
-          (p.last_practice_date BETWEEN CURRENT_DATE - 7 AND CURRENT_DATE - 2)
+          (p.last_practice_date BETWEEN ${vnToday()}::date - 7 AND ${vnToday()}::date - 2)
           OR (p.last_practice_date IS NULL AND p.created_at BETWEEN now() - interval '7 days' AND now() - interval '2 days')
         )
       LIMIT ${MAX_PER_RUN}`;
@@ -154,7 +144,7 @@ async function handleReminders(req: Request) {
     }[]>`
       SELECT
         p.email, p.display_name, p.locale, p.streak,
-        COALESCE((SELECT sum(ps.minutes)::int FROM practice_sessions ps WHERE ps.user_id = p.user_id AND ps.practice_date >= CURRENT_DATE - 7), 0) AS minutes_7d,
+        COALESCE((SELECT sum(ps.minutes)::int FROM practice_sessions ps WHERE ps.user_id = p.user_id AND ps.practice_date >= ${vnToday()}::date - 7), 0) AS minutes_7d,
         (SELECT count(*)::int FROM lesson_progress lp WHERE lp.user_id = p.user_id AND lp.status = 'completed') AS lessons_done
       FROM profiles p
       WHERE p.user_id <> '__deleted_user__'

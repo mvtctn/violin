@@ -17,10 +17,11 @@ export function LoginForm() {
   const inited = useRef(false);
 
   const finish = useCallback(async () => {
-    if (await establishServerSession()) {
+    const res = await establishServerSession();
+    if (res === "ok") {
       router.replace("/dashboard");
       router.refresh();
-    } else setError(t("lg.sessionErr"));
+    } else setError(t(res === "signups_closed" ? "lg.signupsClosed" : "lg.sessionErr"));
   }, [router, t]);
 
   async function run(fn: () => Promise<void>) {

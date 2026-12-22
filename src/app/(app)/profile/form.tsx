@@ -168,7 +168,7 @@ export function ProfileForm({
       router.replace("/login?deleted=1");
     } catch (e: unknown) {
       const code = e instanceof Error ? e.message : "";
-      setMsg({ text: code.includes("active_students") ? t("pf.deleteBlocked") : t("c.errGeneric"), ok: false });
+      setMsg({ text: code.includes("active_students") ? t("pf.deleteBlocked") : code.includes("last_owner") ? t("pf.deleteLastOwner") : t("c.errGeneric"), ok: false });
     } finally {
       setBusy(false);
     }
@@ -177,10 +177,9 @@ export function ProfileForm({
   // Build 84-day (12-week) flat heatmap grid
   const histMap = new Map(history.map((h) => [h.d, h.minutes]));
   const days: { d: string; min: number }[] = [];
-  const today = new Date();
+  const today = Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date()));
   for (let i = 83; i >= 0; i--) {
-    const dt = new Date(today.getTime() - i * 86400000);
-    const key = dt.toISOString().slice(0, 10);
+    const key = new Date(today - i * 86400000).toISOString().slice(0, 10);
     days.push({ d: key, min: histMap.get(key) ?? 0 });
   }
 
@@ -247,12 +246,12 @@ export function ProfileForm({
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               {[
-                ["XP", profile.xp, "#CFA55B"],
-                [t("d.streak"), profile.streak, "#5FB3A1"],
-                [t("pf.statMinutes"), profile.total_minutes, "#EED9A4"],
-                [t("pf.statLessons"), lessonsDone, "#F6EDDF"],
-                [t("lb.colBadges"), badgesCount, "#C55D8A"],
-                [t("pf.statCerts"), certsCount, "#5FB3A1"],
+                ["XP", profile.xp, "var(--color-gold)"],
+                [t("d.streak"), profile.streak, "var(--color-teal)"],
+                [t("pf.statMinutes"), profile.total_minutes, "var(--color-gold-light)"],
+                [t("pf.statLessons"), lessonsDone, "var(--color-cream)"],
+                [t("lb.colBadges"), badgesCount, "var(--color-rose)"],
+                [t("pf.statCerts"), certsCount, "var(--color-teal)"],
               ].map(([lbl, val, col]) => (
                 <div key={String(lbl)} className="rounded-2xl bg-[#171020] p-3 text-center">
                   <div className="font-display text-xl font-bold tabular-nums" style={{ color: String(col) }}>
@@ -306,12 +305,12 @@ export function ProfileForm({
                 {days.map((day) => {
                   const bg =
                     day.min === 0
-                      ? "#171020"
+                      ? "color-mix(in srgb, var(--color-cream) 9%, transparent)"
                       : day.min < 15
-                        ? "#504029"
+                        ? "color-mix(in srgb, var(--color-gold) 35%, transparent)"
                         : day.min < 30
-                          ? "#9C7432"
-                          : "#CFA55B";
+                          ? "color-mix(in srgb, var(--color-gold) 65%, transparent)"
+                          : "var(--color-gold)";
                   return (
                     <span
                       key={day.d}

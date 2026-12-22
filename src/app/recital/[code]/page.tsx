@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { sql } from "@/lib/db";
-import { BoundedTtlCache, cached } from "@/lib/cache";
+import { cached } from "@/lib/cache";
+import { isFeatureEnabled } from "@/lib/flags";
+import { recitalCache, type RecitalRow } from "@/lib/recital-cache";
 import { getCurrentUser } from "@/lib/auth";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
 import { RecitalPlayer } from "@/components/RecitalPlayer";
@@ -19,13 +21,6 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
       description: "Nghe bản thu biểu diễn violin trên Violit.",
     },
   };
-}
-
-type RecitalRow = { title: string; share_code: string; is_public: boolean; user_id: string; holder: string; created_at: string };
-const gRec = globalThis as unknown as { __violinRecitalCache?: BoundedTtlCache<RecitalRow | null> };
-function recitalCache() {
-  if (!gRec.__violinRecitalCache) gRec.__violinRecitalCache = new BoundedTtlCache<RecitalRow | null>(2000, 30_000);
-  return gRec.__violinRecitalCache;
 }
 
 export default async function RecitalPage({ params }: { params: Promise<{ code: string }> }) {
@@ -47,7 +42,8 @@ export default async function RecitalPage({ params }: { params: Promise<{ code: 
     }),
   ]);
 
-  if (!row || (!row.is_public && row.user_id !== user?.id)) notFound();
+  const isPublic = row?.is_public && (await isFeatureEnabled("virtual_recitals"));
+  if (!row || (!isPublic && row.user_id !== user?.id)) notFound();
 
   return (
     <div className="flex min-h-screen flex-col">

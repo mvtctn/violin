@@ -49,6 +49,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ classId:
 
   const url = new URL(req.url);
   let lastId = Number(req.headers.get("last-event-id") ?? url.searchParams.get("after") ?? 0) || 0;
+  // Hai tín hiệu ghi gần như cùng lúc có thể hiện ra không đúng thứ tự mã: lọc trùng bằng danh sách đã gửi, không bằng mã lớn nhất
+  const startAfter = lastId;
   const seenIds = new Set<number>();
   const enc = new TextEncoder();
 
@@ -89,7 +91,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ classId:
       if (lastId > 0) {
         try {
           const missed = await db<ClassSignal[]>`
-            SELECT s.id, s.from_user_id, s.to_user_id, s.kind, s.payload, s.created_at::text,
+            SELECT s.id::float8 AS id, s.from_user_id, s.to_user_id, s.kind, s.payload, s.created_at::text,
               COALESCE(NULLIF(trim(p.display_name), ''), 'Thành viên') AS sender_name
             FROM class_live_signals s
             JOIN profiles p ON p.user_id = s.from_user_id
@@ -120,7 +122,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ classId:
             }
             const [sigs, parts] = await Promise.all([
               db<ClassSignal[]>`
-                SELECT s.id, s.from_user_id, s.to_user_id, s.kind, s.payload, s.created_at::text,
+                SELECT s.id::float8 AS id, s.from_user_id, s.to_user_id, s.kind, s.payload, s.created_at::text,
                   COALESCE(NULLIF(trim(p.display_name), ''), 'Thành viên') AS sender_name
                 FROM class_live_signals s
                 JOIN profiles p ON p.user_id = s.from_user_id
@@ -147,7 +149,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ classId:
             return;
           }
           for (const s of snap.recentSignals) {
-            if (s.id <= lastId || seenIds.has(s.id)) continue;
+            if (s.id <= startAfter || seenIds.has(s.id)) continue;
             if (s.from_user_id === user.id) continue;
             if (s.to_user_id !== null && s.to_user_id !== user.id) continue;
             seenIds.add(s.id);

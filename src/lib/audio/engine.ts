@@ -569,13 +569,15 @@ export function click(dest: AudioNode, t: number, accent = false, track?: Tracke
 
 /* ---------------- Dòng thời gian ---------------- */
 
-export type TimedNote = { t: number; dur: number; note: string; midi: number; index: number };
+/** `ring` = thời gian vang thật khi nốt nối (tie) sang nốt sau; `tied` = phần nối, không đánh lại. */
+export type TimedNote = { t: number; dur: number; note: string; midi: number; index: number; ring?: number; tied?: boolean };
+export type TimedPart = { t: number; dur: number; midi: number; vel?: number };
 export type Timeline = {
   spb: number;
   violin: TimedNote[];
-  viola: { t: number; dur: number; midi: number }[];
-  piano: { t: number; dur: number; midi: number }[];
-  cello: { t: number; dur: number; midi: number }[];
+  viola: TimedPart[];
+  piano: TimedPart[];
+  cello: TimedPart[];
   beats: { t: number; accent: boolean }[];
   total: number;
   countIn: number;
@@ -589,14 +591,25 @@ export function buildTimeline(song: Song, bpm: number, countInBars = 1): Timelin
   const tl: Timeline = { spb, violin: [], viola: [], piano: [], cello: [], beats: [], total: 0, countIn: offset };
   for (let i = 0; i < countInBars * B; i++) tl.beats.push({ t: i * spb, accent: i % B === 0 });
   let idx = 0;
+  const tie: { head: TimedNote | null } = { head: null };
   song.measures.forEach((m, mi) => {
     const bar0 = offset + mi * B * spb;
     for (let b = 0; b < B; b++) tl.beats.push({ t: bar0 + b * spb, accent: b === 0 });
     let beat = 0;
     for (const ev of parseSeq(m.n)) {
-      if (ev.note) tl.violin.push({ t: bar0 + beat * spb, dur: ev.beats * spb, note: ev.note, midi: noteToMidi(ev.note), index: idx++ });
+      if (ev.note) {
+        const n: TimedNote = { t: bar0 + beat * spb, dur: ev.beats * spb, note: ev.note, midi: noteToMidi(ev.note), index: idx++ };
+        if (tie.head && tie.head.midi === n.midi) {
+          tie.head.ring = (tie.head.ring ?? tie.head.dur) + n.dur;
+          n.tied = true;
+        }
+        tl.violin.push(n);
+        if (!ev.tie) tie.head = null;
+        else if (!n.tied) tie.head = n;
+      } else tie.head = null;
       beat += ev.beats;
     }
+    if (song.parts) return;
     const chords = m.c.split(/\s+/).filter(Boolean);
     const span = B / chords.length;
     chords.forEach((ch, ci) => {
@@ -628,6 +641,13 @@ export function buildTimeline(song: Song, bpm: number, countInBars = 1): Timelin
       }
     });
   });
+  if (song.parts) {
+    for (const key of ["viola", "piano", "cello"] as const) {
+      tl[key] = song.parts[key]
+        .map((p) => ({ t: offset + p.s * spb, dur: p.d * spb, midi: p.m, vel: p.v }))
+        .sort((a, b) => a.t - b.t);
+    }
+  }
   tl.total = offset + song.measures.length * B * spb;
   return tl;
 }
@@ -816,7 +836,7 @@ export class Ensemble {
       const sfViolin = this.sfActive.violin ?? useSf("violin", "violin", 0.85);
       while (iViolin < tl.violin.length && t0 + tl.violin[iViolin].t <= horizon) {
         const n = tl.violin[iViolin];
-        const win = clampNote(n.t, n.dur, 0.97);
+        const win = n.tied ? null : clampNote(n.t, n.ring ?? n.dur, 0.97);
         if (win) {
           if (sfViolin) {
             const stop = sfViolin.sf.start({ note: n.midi, time: win.nt, duration: win.dur, velocity: 88 });
@@ -836,7 +856,7 @@ export class Ensemble {
         const win = clampNote(n.t, n.dur, 0.96);
         if (win) {
           if (sfViola) {
-            const stop = sfViola.sf.start({ note: n.midi, time: win.nt, duration: win.dur, velocity: 65 });
+            const stop = sfViola.sf.start({ note: n.midi, time: win.nt, duration: win.dur, velocity: n.vel ?? 65 });
             this.nodes.push({ end: win.nt + win.dur + 0.25, stop: (t) => stop(t) });
           } else {
             const tracked: Tracked[] = [];
@@ -853,7 +873,7 @@ export class Ensemble {
         const win = clampNote(n.t, n.dur, 0.95);
         if (win) {
           if (sfCello) {
-            const stop = sfCello.sf.start({ note: n.midi, time: win.nt, duration: win.dur, velocity: 78 });
+            const stop = sfCello.sf.start({ note: n.midi, time: win.nt, duration: win.dur, velocity: n.vel ?? 78 });
             this.nodes.push({ end: win.nt + win.dur + 0.25, stop: (t) => stop(t) });
           } else {
             const tracked: Tracked[] = [];
@@ -870,7 +890,7 @@ export class Ensemble {
         const win = clampNote(n.t, n.dur, 1.0);
         if (win) {
           if (sfKeys) {
-            const stop = sfKeys.sf.start({ note: n.midi, time: win.nt, duration: win.dur, velocity: 70 });
+            const stop = sfKeys.sf.start({ note: n.midi, time: win.nt, duration: win.dur, velocity: n.vel ?? 70 });
             this.nodes.push({ end: win.nt + win.dur + 0.35, stop: (t) => stop(t) });
           } else {
             const tracked: Tracked[] = [];

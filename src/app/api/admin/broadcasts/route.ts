@@ -1,8 +1,13 @@
+import { after } from "next/server";
 import { z } from "zod";
 import { json, readJson } from "@/lib/api";
 import { requireAdminApi, writeAdminAudit } from "@/lib/admin-auth";
 import { sql } from "@/lib/db";
-import { sendPushToUsers } from "@/lib/push";
+import { channelProblem, countRecipients, deliverBroadcast } from "@/lib/broadcast";
+import { invalidateNotices } from "@/lib/notices";
+
+/** Gửi sau khi đã trả lời quản trị viên; quá thời gian này hoặc máy chủ dừng thì cron chạy tiếp. */
+const DELIVER_MS = 30 * 60_000;
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +18,7 @@ export async function GET(req: Request) {
   const db = sql();
   const [banners, broadcasts] = await Promise.all([
     db`SELECT id, text_vi, text_en, level, starts_at::text, ends_at::text, active FROM site_banners ORDER BY created_at DESC LIMIT 30`,
-    db`SELECT id, channel, audience, title_vi, title_en, body_vi, body_en, status, sent_count, created_at::text, sent_at::text FROM broadcasts ORDER BY created_at DESC LIMIT 30`,
+    db`SELECT id, channel, audience, title_vi, title_en, body_vi, body_en, status, sent_count, failed_count, target_count, created_at::text, sent_at::text FROM broadcasts ORDER BY created_at DESC LIMIT 30`,
   ]);
   return json({ banners, broadcasts });
 }
@@ -30,6 +35,7 @@ const postSchema = z.discriminatedUnion("kind", [
     id: z.string().uuid(),
     active: z.boolean(),
   }),
+  z.object({ kind: z.literal("resumeBroadcast"), id: z.string().uuid() }),
   z.object({
     kind: z.literal("sendBroadcast"),
     channel: z.enum(["push", "inapp", "email"]),
@@ -47,7 +53,7 @@ export async function POST(req: Request) {
   if (!parsed.success) return json({ error: "bad_request" }, 400);
   const d = parsed.data;
 
-  const isBroadcast = d.kind === "sendBroadcast";
+  const isBroadcast = d.kind === "sendBroadcast" || d.kind === "resumeBroadcast";
   const s = await requireAdminApi(req, isBroadcast ? "broadcasts:write" : "banners:write", {
     write: true,
     fresh: isBroadcast,
@@ -60,39 +66,47 @@ export async function POST(req: Request) {
     const [row] = await db<{ id: string }[]>`
       INSERT INTO site_banners (text_vi, text_en, level, created_by)
       VALUES (${d.textVi}, ${d.textEn}, ${d.level}, ${s.user.id}) RETURNING id`;
+    invalidateNotices();
     await writeAdminAudit(s.user.id, "banner_created", row.id, { level: d.level }, req);
     return json({ ok: true, id: row.id });
   }
 
   if (d.kind === "toggleBanner") {
     await db`UPDATE site_banners SET active = ${d.active} WHERE id = ${d.id}`;
+    invalidateNotices();
     await writeAdminAudit(s.user.id, "banner_toggled", d.id, { active: d.active }, req);
     return json({ ok: true });
   }
 
   if (d.kind === "sendBroadcast") {
     if (d.confirm !== "XÁC NHẬN" && d.confirm !== "CONFIRM") return json({ error: "confirm_mismatch" }, 400);
-    // Không gửi email quảng bá cho học viên dưới 16 tuổi
-    const targets = await db<{ user_id: string }[]>`
-      SELECT user_id FROM profiles
-      WHERE user_id <> '__deleted_user__'
-        AND suspended_at IS NULL
-        AND (${d.audienceRole} = 'all' OR role = ${d.audienceRole})
-        AND (${d.channel} <> 'email' OR NOT is_minor)
-      LIMIT 200`;
+    const problem = await channelProblem(d.channel);
+    if (problem) return json({ error: problem }, 409);
+    const target = await countRecipients(d.channel, d.audienceRole);
+    if (target === 0) return json({ error: "no_recipients" }, 409);
+
+    // Thông báo trong app hiện ngay khi người dùng mở trang, không phải gửi từng người
+    const instant = d.channel === "inapp";
     const [row] = await db<{ id: string }[]>`
-      INSERT INTO broadcasts (channel, audience, title_vi, title_en, body_vi, body_en, status, sent_count, created_by, sent_at)
-      VALUES (${d.channel}, ${JSON.stringify({ role: d.audienceRole })}::text::jsonb, ${d.titleVi}, ${d.titleEn}, ${d.bodyVi}, ${d.bodyEn}, 'sent', ${targets.length}, ${s.user.id}, now())
+      INSERT INTO broadcasts (channel, audience, title_vi, title_en, body_vi, body_en, status, target_count, sent_count, created_by, sent_at)
+      VALUES (${d.channel}, ${JSON.stringify({ role: d.audienceRole })}::text::jsonb, ${d.titleVi}, ${d.titleEn}, ${d.bodyVi}, ${d.bodyEn},
+        ${instant ? "sent" : "sending"}, ${target}, ${instant ? target : 0}, ${s.user.id}, ${instant ? new Date().toISOString() : null}::timestamptz)
       RETURNING id`;
-    if (d.channel === "push" && targets.length > 0) {
-      void sendPushToUsers(
-        targets.map((t) => t.user_id),
-        { title: d.titleVi, body: d.bodyVi, url: "/dashboard" },
-        { title: d.titleEn, body: d.bodyEn, url: "/dashboard" },
-      );
-    }
-    await writeAdminAudit(s.user.id, "broadcast_sent", row.id, { channel: d.channel, count: targets.length }, req);
-    return json({ ok: true, id: row.id, sentCount: targets.length });
+    if (instant) invalidateNotices();
+    else after(() => deliverBroadcast(row.id, DELIVER_MS));
+    await writeAdminAudit(s.user.id, "broadcast_created", row.id, { channel: d.channel, target }, req);
+    return json({ ok: true, id: row.id, status: instant ? "sent" : "sending", targetCount: target });
+  }
+
+  if (d.kind === "resumeBroadcast") {
+    const [row] = await db<{ channel: "push" | "email" }[]>`SELECT channel FROM broadcasts WHERE id = ${d.id} AND status = 'failed'`;
+    if (!row) return json({ error: "not_found" }, 404);
+    const problem = await channelProblem(row.channel);
+    if (problem) return json({ error: problem }, 409);
+    await db`UPDATE broadcasts SET status = 'sending', locked_at = NULL WHERE id = ${d.id} AND status = 'failed'`;
+    after(() => deliverBroadcast(d.id, DELIVER_MS));
+    await writeAdminAudit(s.user.id, "broadcast_resumed", d.id, {}, req);
+    return json({ ok: true });
   }
 
   return json({ error: "bad_request" }, 400);

@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
-import { deleteUserAccountTx } from "@/lib/delete-account";
+import { deleteUserAccountTx, LastOwnerError } from "@/lib/delete-account";
+import { sessionCookieName, sessionCookieOptions } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,13 @@ export async function POST(req: Request) {
     return json({ error: "teacher_has_active_students" }, 409);
   }
 
-  await deleteUserAccountTx(user.id);
-  return json({ ok: true });
+  try {
+    await deleteUserAccountTx(user.id);
+  } catch (e) {
+    if (e instanceof LastOwnerError) return json({ error: "cannot_delete_last_owner" }, 409);
+    throw e;
+  }
+  const res = json({ ok: true });
+  res.cookies.set(sessionCookieName(), "", { ...sessionCookieOptions(0), maxAge: 0 });
+  return res;
 }

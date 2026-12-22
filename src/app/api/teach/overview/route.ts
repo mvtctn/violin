@@ -1,5 +1,6 @@
 import { guard, json } from "@/lib/api";
 import { sql } from "@/lib/db";
+import { vnToday } from "@/lib/progress";
 import { requireApprovedTeacher } from "@/lib/class-auth";
 
 export const dynamic = "force-dynamic";
@@ -54,8 +55,8 @@ export async function GET(req: Request) {
     JOIN classes c ON c.id = a.class_id
     WHERE (c.teacher_id = ${user.id} OR EXISTS (SELECT 1 FROM class_members cm WHERE cm.class_id = c.id AND cm.user_id = ${user.id} AND cm.status = 'active' AND (cm.role = 'teacher' OR cm.member_role = 'co_teacher')))
       AND c.archived_at IS NULL
-      AND a.due_date >= CURRENT_DATE
-      AND a.due_date <= CURRENT_DATE + interval '7 days'`;
+      AND a.due_date >= ${vnToday()}::date
+      AND a.due_date <= ${vnToday()}::date + interval '7 days'`;
 
   const [inactive] = await db<{ cnt: number }[]>`
     SELECT count(DISTINCT m.user_id)::int AS cnt
@@ -65,7 +66,7 @@ export async function GET(req: Request) {
     WHERE (c.teacher_id = ${user.id} OR EXISTS (SELECT 1 FROM class_members cm WHERE cm.class_id = c.id AND cm.user_id = ${user.id} AND cm.status = 'active' AND (cm.role = 'teacher' OR cm.member_role = 'co_teacher')))
       AND c.archived_at IS NULL
       AND m.role = 'student' AND m.status = 'active'
-      AND (p.last_practice_date IS NULL OR p.last_practice_date < CURRENT_DATE - interval '7 days')`;
+      AND (p.last_practice_date IS NULL OR p.last_practice_date < ${vnToday()}::date - interval '7 days')`;
 
   const activeClasses = classes.filter((c) => !c.archived_at);
   return json({

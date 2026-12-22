@@ -158,13 +158,27 @@ export function Staff({
             ) : (
               <line x1={cx - 6} x2={cx - 6} y1={y + 1} y2={y + 34} stroke={color} strokeWidth="1.5" />
             ))}
-          {ev.beats <= 0.5 &&
+          {ev.beats <= 0.75 &&
             (up ? (
               <path d={`M${cx + 6},${y - 34} q 10,8 8,22`} fill="none" stroke={color} strokeWidth="2" />
             ) : (
               <path d={`M${cx - 6},${y + 34} q 10,-8 8,-22`} fill="none" stroke={color} strokeWidth="2" />
             ))}
-          {(ev.beats === 1.5 || ev.beats === 3) && <circle cx={cx + 11} cy={y - 2} r="1.8" fill={color} />}
+          {ev.beats <= 0.25 &&
+            (up ? (
+              <path d={`M${cx + 6},${y - 26} q 10,8 8,20`} fill="none" stroke={color} strokeWidth="2" />
+            ) : (
+              <path d={`M${cx - 6},${y + 26} q 10,-8 8,-20`} fill="none" stroke={color} strokeWidth="2" />
+            ))}
+          {(ev.beats === 0.75 || ev.beats === 1.5 || ev.beats === 3) && <circle cx={cx + 11} cy={y - 2} r="1.8" fill={color} />}
+          {ev.tie && positions[i + 1] && (
+            <path
+              d={up ? `M${cx + 4},${y + 9} Q${(cx + positions[i + 1].cx) / 2},${y + 20} ${positions[i + 1].cx - 4},${y + 9}` : `M${cx + 4},${y - 9} Q${(cx + positions[i + 1].cx) / 2},${y - 20} ${positions[i + 1].cx - 4},${y - 9}`}
+              fill="none"
+              stroke={color}
+              strokeWidth="1.6"
+            />
+          )}
         </g>,
       );
     }

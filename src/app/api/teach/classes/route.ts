@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
-import { checkRateLimit, logClassAudit, recordRateLimit, requireApprovedTeacher } from "@/lib/class-auth";
+import { checkRateLimit, getClassCaps, logClassAudit, recordRateLimit, requireApprovedTeacher } from "@/lib/class-auth";
 import { cleanText, COVER_COLORS, makeInviteCode } from "@/lib/invite";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   if (okTeacher instanceof Response) return okTeacher;
   const db = sql();
 
-  const maxClasses = 20;
+  const { maxClasses, maxStudents } = await getClassCaps(user.id);
 
   const [cntRow] = await db<{ cnt: number }[]>`
     SELECT count(*)::int AS cnt FROM classes WHERE teacher_id = ${user.id} AND archived_at IS NULL`;
@@ -39,7 +39,7 @@ export async function POST(req: Request) {
   const coCode = makeInviteCode(8);
   const color = COVER_COLORS.includes(d.coverColor as (typeof COVER_COLORS)[number]) ? d.coverColor! : COVER_COLORS[0];
 
-  const defaultMax = d.maxStudents ?? 40;
+  const defaultMax = Math.min(maxStudents, d.maxStudents ?? 40);
   const [cls] = await db<{ id: string; invite_code: string; co_teacher_code: string }[]>`
     INSERT INTO classes (name, description, level_id, cover_color, max_students, join_mode, invite_code, co_teacher_code, teacher_id)
     VALUES (

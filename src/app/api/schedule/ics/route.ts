@@ -1,13 +1,13 @@
-import { getCurrentUser } from "@/lib/auth";
+import { guard } from "@/lib/api";
 import { sql } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 const DAYS = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
 
 /** Xuất lịch tập ra file .ics (lặp hằng tuần) để thêm vào Google Calendar / điện thoại. */
-export async function GET() {
-  const user = await getCurrentUser();
-  if (!user) return new Response("unauthorized", { status: 401 });
+export async function GET(req: Request) {
+  const user = await guard(req, { write: false });
+  if (user instanceof Response) return user;
   const rows = await sql()<{ id: string; weekday: number; time: string; minutes: number; focus: string }[]>`
     SELECT id, weekday, time_of_day AS time, minutes, focus FROM schedules WHERE user_id = ${user.id}`;
   const now = new Date();

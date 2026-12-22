@@ -2,6 +2,7 @@ import { z } from "zod";
 import { json, readJson } from "@/lib/api";
 import { requireAdminApi, writeAdminAudit } from "@/lib/admin-auth";
 import { sql } from "@/lib/db";
+import { invalidateProfileCache } from "@/lib/progress";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +64,7 @@ export async function POST(req: Request) {
     }
     if (d.status === "hidden" && rep.target_type === "profile") {
       await db`UPDATE profiles SET public_profile = false WHERE user_id = ${rep.target_id}`;
+      invalidateProfileCache(rep.target_id);
     }
     await writeAdminAudit(s.user.id, `report_${d.status}`, rep.id, { targetType: rep.target_type, targetId: rep.target_id }, req);
     return json({ ok: true });

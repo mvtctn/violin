@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
+import { featureOnFor } from "@/lib/access";
+import { getAppSecret } from "@/lib/app-secrets";
 import { sql } from "@/lib/db";
+import { getLimits } from "@/lib/flags";
+import { ensureProfile, vnToday } from "@/lib/progress";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -33,12 +37,16 @@ const bodySchema = z.object({
   }),
 });
 
-const DAILY_LIMIT = 10;
 
 export async function GET(req: Request) {
   const user = await guard(req, { write: false });
   if (user instanceof Response) return user;
-  const enabled = Boolean(process.env.ANTHROPIC_API_KEY);
+  const [apiKey, featureOn, { aiPerDay }] = await Promise.all([
+    getAppSecret("ANTHROPIC_API_KEY"),
+    ensureProfile(user.id, user.email, user.name).then((p) => featureOnFor("ai_feedback", p)),
+    getLimits(),
+  ]);
+  const enabled = Boolean(apiKey) && featureOn;
   const url = new URL(req.url);
   const rawRecId = url.searchParams.get("recordingId");
   let recId: string | null = null;
@@ -59,8 +67,8 @@ export async function GET(req: Request) {
         WHERE user_id = ${user.id}
         ORDER BY created_at DESC LIMIT 10`;
   const [usage] = await sql()<{ count: number }[]>`
-    SELECT count FROM ai_usage WHERE user_id = ${user.id} AND usage_date = CURRENT_DATE`;
-  return json({ enabled, usedToday: usage?.count ?? 0, dailyLimit: DAILY_LIMIT, items: rows });
+    SELECT count FROM ai_usage WHERE user_id = ${user.id} AND usage_date = ${vnToday()}`;
+  return json({ enabled, usedToday: usage?.count ?? 0, dailyLimit: aiPerDay, items: rows });
 }
 
 export async function POST(req: Request) {
@@ -71,7 +79,7 @@ export async function POST(req: Request) {
   const parsed = bodySchema.safeParse(await readJson(req));
   if (!parsed.success) return json({ error: "bad_request" }, 400);
 
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+  const [apiKey, { aiPerDay }] = await Promise.all([getAppSecret("ANTHROPIC_API_KEY"), getLimits()]);
   if (!apiKey) {
     return json({ enabled: false, error: "not_configured" }, 200);
   }
@@ -87,15 +95,15 @@ export async function POST(req: Request) {
     if (!rec) return json({ error: "not_found" }, 404);
   }
 
-  // Giới hạn 10 lần/ngày mỗi người
+  // Giới hạn số lần mỗi ngày của từng người (đặt ở trang quản trị)
   const [usage] = await db<{ count: number }[]>`
     INSERT INTO ai_usage (user_id, usage_date, count)
-    VALUES (${user.id}, CURRENT_DATE, 1)
+    VALUES (${user.id}, ${vnToday()}, 1)
     ON CONFLICT (user_id, usage_date)
     DO UPDATE SET count = ai_usage.count + 1
     RETURNING count`;
-  if (usage && usage.count > DAILY_LIMIT) {
-    return json({ error: "rate_limited", limit: DAILY_LIMIT }, 429);
+  if (usage && usage.count > aiPerDay) {
+    return json({ error: "rate_limited", limit: aiPerDay }, 429);
   }
 
   const { lang, summary, songTitle } = parsed.data;
@@ -117,7 +125,7 @@ export async function POST(req: Request) {
   const refundUsage = async () => {
     await db`
       UPDATE ai_usage SET count = GREATEST(0, count - 1)
-      WHERE user_id = ${user.id} AND usage_date = CURRENT_DATE`;
+      WHERE user_id = ${user.id} AND usage_date = ${vnToday()}`;
   };
 
   try {
@@ -148,7 +156,7 @@ export async function POST(req: Request) {
       VALUES (${parsed.data.recordingId ?? null}, ${user.id}, ${parsed.data.songId ?? null}, ${lang}, ${summary.pitchScore}, ${summary.rhythmScore}, ${summary.toneScore}, ${JSON.stringify(summary)}::text::jsonb, ${text})
       RETURNING id`;
 
-    return json({ enabled: true, id: saved?.id, feedback: text, usedToday: usage?.count ?? 1, dailyLimit: DAILY_LIMIT });
+    return json({ enabled: true, id: saved?.id, feedback: text, usedToday: usage?.count ?? 1, dailyLimit: aiPerDay });
   } catch {
     await refundUsage().catch(() => undefined);
     return json({ enabled: true, error: "ai_unavailable" }, 502);

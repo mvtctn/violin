@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
+import { getVapid } from "@/lib/app-secrets";
 import { sql } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -16,9 +17,9 @@ const subSchema = z.object({
 export async function GET(req: Request) {
   const user = await guard(req, { write: false });
   if (user instanceof Response) return user;
-  const publicKey = process.env.VAPID_PUBLIC_KEY || null;
+  const publicKey = (await getVapid())?.publicKey ?? null;
   const [row] = await sql()<{ cnt: number }[]>`SELECT count(*)::int AS cnt FROM push_subscriptions WHERE user_id = ${user.id}`;
-  return json({ enabled: Boolean(publicKey && process.env.VAPID_PRIVATE_KEY), publicKey, subscribed: (row?.cnt ?? 0) > 0 });
+  return json({ enabled: publicKey !== null, publicKey, subscribed: (row?.cnt ?? 0) > 0 });
 }
 
 export async function POST(req: Request) {

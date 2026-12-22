@@ -52,7 +52,8 @@ export default function AdminSecretsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-bold">API Key Vault (Owner)</h1>
-          <p className="mt-1 text-xs text-muted">Mã hoá AES-256-GCM bằng APP_SECRETS_KEY. Giá trị gốc không bao giờ trả về trình duyệt.</p>
+          <p className="mt-1 text-xs text-muted">Mã hoá AES-256-GCM bằng APP_SECRETS_KEY. Giá trị gốc không bao giờ trả về trình duyệt. Khóa lưu ở đây được dùng trước, thiếu thì mới dùng biến môi trường.</p>
+          <p className="mt-1 text-xs text-muted">Hai khóa VAPID phải cùng một cặp. Đổi cặp VAPID thì người dùng phải bật lại thông báo đẩy.</p>
         </div>
         <button
           type="button"

@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { guard, json } from "@/lib/api";
 import { sql } from "@/lib/db";
+import { featureOnFor } from "@/lib/access";
+import { ensureProfile } from "@/lib/progress";
 import { detectEvidenceMime } from "@/lib/class-auth";
 
 export const dynamic = "force-dynamic";
@@ -52,6 +54,9 @@ export async function POST(req: Request) {
   if (open?.status === "submitted") return json({ error: "already_submitted" }, 409);
 
   if (!open) {
+    if (!(await featureOnFor("teacher_signups", await ensureProfile(user.id, user.email, user.name)))) {
+      return json({ error: "feature_disabled", feature: "teacher_signups" }, 403);
+    }
     const [created] = await db<{ id: string; status: string }[]>`
       INSERT INTO teacher_applications (user_id, status, form, files_meta, version)
       VALUES (${user.id}, 'draft', '{}'::jsonb, '[]'::jsonb, 1)

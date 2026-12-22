@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
+import { invalidateProfileCache } from "@/lib/progress";
 import { cleanText } from "@/lib/invite";
 import { isMailerConfigured, sendMail } from "@/lib/mailer";
 import { SITE_URL } from "@/lib/seo";
@@ -18,6 +19,14 @@ function emailHint(email: string): string {
   return `${prefix}***@${domain ?? "..."}`;
 }
 
+/** Chuẩn hóa để so sánh: bỏ phần +nhãn, và dấu chấm với Gmail. */
+function canonicalEmail(email: string): string {
+  const [local = "", domain = ""] = email.trim().toLowerCase().split("@");
+  const base = local.split("+")[0];
+  const gmail = domain === "gmail.com" || domain === "googlemail.com";
+  return gmail ? `${base.replaceAll(".", "")}@gmail.com` : `${base}@${domain}`;
+}
+
 const reqSchema = z.object({
   guardianEmail: z.string().trim().email().max(120),
   guardianName: z.string().trim().min(2).max(80),
@@ -30,10 +39,14 @@ export async function POST(req: Request) {
   if (!parsed.success) return json({ error: "bad_request" }, 400);
 
   const db = sql();
+  const [me] = await db<{ email: string | null }[]>`SELECT email FROM profiles WHERE user_id = ${user.id}`;
+  const own = [me?.email, user.email].filter((e): e is string => Boolean(e)).map(canonicalEmail);
+  if (own.includes(canonicalEmail(parsed.data.guardianEmail))) return json({ error: "guardian_email_is_own" }, 400);
+
   const [recentCnt] = await db<{ cnt: number }[]>`
     SELECT count(*)::int AS cnt
     FROM parental_consents
-    WHERE child_user_id = ${user.id} AND requested_at >= CURRENT_DATE`;
+    WHERE child_user_id = ${user.id} AND requested_at >= date_trunc('day', now(), 'Asia/Ho_Chi_Minh')`;
   if ((recentCnt?.cnt ?? 0) >= 3) return json({ error: "rate_limited" }, 429);
 
   const token = randomBytes(32).toString("hex");
@@ -56,6 +69,7 @@ export async function POST(req: Request) {
       )`;
   });
 
+  invalidateProfileCache(user.id);
   const url = `${SITE_URL}/consent/${token}`;
   const safeName = escapeHtml(gName);
   const safeUrl = escapeHtml(url);

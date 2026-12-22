@@ -2,6 +2,10 @@ import "server-only";
 import { errors, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { isStaffAdmin } from "./access";
+import { isMaintenanceMode } from "./flags";
+import { ensureProfile, SignupsClosedError } from "./progress";
+import { isSessionRevoked } from "./revoked";
 
 /**
  * Phiên đăng nhập VibeAuth: JWT HS256 riêng từng app (VIBEAUTH_JWT_SECRET / ISSUER / AUDIENCE do Vigebit cấp).
@@ -56,12 +60,23 @@ export async function verifyToken(token: string | undefined | null): Promise<Ses
 
 export async function getCurrentUser(): Promise<SessionUser | null> {
   const jar = await cookies();
-  return verifyToken(jar.get(sessionCookieName())?.value);
+  const user = await verifyToken(jar.get(sessionCookieName())?.value);
+  // Tài khoản đã xóa: phiên cũ coi như chưa đăng nhập, để không tự dựng lại hồ sơ
+  if (user && (await isSessionRevoked(user.id, user.issuedAt))) return null;
+  return user;
 }
 
+/** Guard cho mọi trang học viên. Mỗi trang đều gọi, nên chuyển trang trong app cũng bị chặn ngay. */
 export async function requireUser(): Promise<SessionUser> {
   const u = await getCurrentUser();
   if (!u) redirect("/login");
+  const p = await ensureProfile(u.id, u.email, u.name).catch((e) => {
+    if (e instanceof SignupsClosedError) return null;
+    throw e;
+  });
+  if (!p) redirect("/login?logged_out=1");
+  if (p.suspended_at) redirect("/suspended");
+  if ((await isMaintenanceMode()).on && !isStaffAdmin(p)) redirect("/maintenance");
   return u;
 }
 

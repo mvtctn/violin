@@ -4,6 +4,16 @@ import { adminFetch } from "@/lib/admin-client";
 
 type FlagCfg = { enabled: boolean; scope: "all" | "teachers" | "verified"; rolloutPct: number };
 
+const LIMIT_LABELS: Record<string, string> = {
+  maxClassesVerified: "Số lớp mỗi giáo viên đã duyệt",
+  maxClassesUnverified: "Số lớp mỗi giáo viên chờ duyệt lại",
+  maxStudentsUnverified: "Sĩ số lớp của giáo viên chờ duyệt lại",
+  joinRatePerHour: "Lần thử mã lớp mỗi giờ",
+  maxRecordingBytes: "Dung lượng một bản ghi (byte)",
+  maxMusicXmlFiles: "Số tệp MusicXML mỗi người",
+  aiPerDay: "Lượt AI nhận xét mỗi ngày",
+};
+
 export default function AdminFlagsPage() {
   const [flags, setFlags] = useState<Record<string, FlagCfg>>({});
   const [limits, setLimits] = useState<Record<string, number>>({});
@@ -137,7 +147,47 @@ export default function AdminFlagsPage() {
             PREMIUM_ENFORCED: {premiumEnforced ? "ON" : "OFF"}
           </button>
         </div>
-        <div className="text-[11px] text-muted">Giới hạn hiện tại: {JSON.stringify(limits)}</div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {([["messageVi", "Lời nhắn bảo trì (VI)"], ["messageEn", "Maintenance message (EN)"]] as const).map(([k, label]) => (
+            <label key={k} className="space-y-1 text-xs text-muted">
+              <span>{label}</span>
+              <input value={maint[k]} maxLength={240} onChange={(e) => setMaint((m) => ({ ...m, [k]: e.target.value }))} className="input bg-[#171020] text-sm" />
+            </label>
+          ))}
+        </div>
+        <p className="text-xs text-muted">Khi bảo trì, chỉ quản trị viên vào được ứng dụng. Trang công khai và trang đăng nhập vẫn mở. Thay đổi ở trang này có hiệu lực trong tối đa 30 giây.</p>
+      </div>
+
+      <div className="rounded-3xl border border-white/10 bg-[#2A1B37] p-5 space-y-3">
+        <h2 className="text-sm font-semibold text-[#EED9A4]">Giới hạn</h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {Object.entries(LIMIT_LABELS).map(([k, label]) => (
+            <label key={k} className="space-y-1 text-xs text-muted">
+              <span>{label}</span>
+              <input
+                type="number"
+                value={limits[k] ?? ""}
+                onChange={(e) => setLimits((l) => ({ ...l, [k]: Number(e.target.value) }))}
+                className="input bg-[#171020] text-sm tabular-nums"
+              />
+            </label>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={async () => {
+            try {
+              await adminFetch("/api/admin/flags", { method: "POST", body: JSON.stringify({ kind: "limits", limits }) });
+              setMsg("Đã lưu giới hạn.");
+              await load();
+            } catch {
+              setMsg("Không lưu được: có giá trị ngoài khoảng cho phép.");
+            }
+          }}
+          className="rounded-full bg-[#CFA55B] px-5 py-2 text-xs font-bold text-[#171020]"
+        >
+          Lưu giới hạn
+        </button>
       </div>
     </div>
   );

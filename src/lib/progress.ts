@@ -2,7 +2,11 @@ import "server-only";
 import { sql } from "./db";
 import { ALL_LESSONS, LEVELS } from "@/content/curriculum";
 import { BoundedTtlCache, cached } from "./cache";
+import { isFeatureOn } from "./flags";
 import type { TeacherStatus } from "./class-auth";
+
+/** Đang đóng đăng ký và người này chưa có tài khoản. */
+export class SignupsClosedError extends Error {}
 
 const g = globalThis as unknown as { __violinProfileCache?: BoundedTtlCache<Profile> };
 function profileCache() {
@@ -59,6 +63,10 @@ function dayDiff(a: string, b: string) {
 export async function ensureProfile(userId: string, email: string | null, name: string | null): Promise<Profile> {
   return cached(profileCache(), userId, async () => {
     const db = sql();
+    if (!(await isFeatureOn("signups", { id: userId }))) {
+      const [known] = await db<{ user_id: string }[]>`SELECT user_id FROM profiles WHERE user_id = ${userId}`;
+      if (!known) throw new SignupsClosedError();
+    }
     const rows = await db<Profile[]>`
       INSERT INTO profiles (user_id, email, display_name)
       VALUES (${userId}, ${email}, ${(name ?? "").slice(0, 60)})
@@ -85,7 +93,8 @@ export type LearnerState = {
 
 export async function getState(userId: string, email: string | null, name: string | null): Promise<LearnerState> {
   const db = sql();
-  const profile = await ensureProfile(userId, email, name);
+  // Bản sao: hồ sơ trong cache dùng chung cho mọi yêu cầu, không được sửa trực tiếp
+  const profile = { ...(await ensureProfile(userId, email, name)) };
   const [lp, tests, badges] = await Promise.all([
     db<{ lesson_id: string; best_score: number }[]>`SELECT lesson_id, best_score FROM lesson_progress WHERE user_id = ${userId} AND status = 'completed'`,
     db<{ level_id: string; best: number; passed: boolean }[]>`
@@ -148,6 +157,7 @@ export async function touchPractice(userId: string, addXp: number, addMinutes: n
     UPDATE profiles SET xp = xp + ${addXp}, total_minutes = total_minutes + ${addMinutes}, streak = ${streak},
       best_streak = GREATEST(best_streak, ${streak}), last_practice_date = ${today}::date, updated_at = now()
     WHERE user_id = ${userId} RETURNING xp, streak, total_minutes`;
+  invalidateProfileCache(userId);
   return row;
 }
 
@@ -174,6 +184,6 @@ export async function practiceHistory(userId: string, days = 84) {
   const db = sql();
   return db<{ d: string; minutes: number }[]>`
     SELECT to_char(practice_date, 'YYYY-MM-DD') AS d, sum(minutes)::int AS minutes
-    FROM practice_sessions WHERE user_id = ${userId} AND practice_date >= CURRENT_DATE - ${days}::int
+    FROM practice_sessions WHERE user_id = ${userId} AND practice_date >= ${vnToday()}::date - ${days}::int
     GROUP BY practice_date ORDER BY practice_date`;
 }
