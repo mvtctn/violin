@@ -279,7 +279,7 @@ export function EnsemblePlayer({
   const centsClamped = Math.max(-50, Math.min(50, pa.heardCents));
 
   return (
-    <div className="card relative flex h-full max-h-[700px] min-h-0 flex-col overflow-hidden xl:h-full xl:max-h-none">
+    <div className="card relative flex h-auto max-h-[700px] min-h-0 flex-col overflow-hidden xl:h-full xl:max-h-none">
       {/* Row 1: Tiêu đề bản nhạc rõ ràng; nút điều khiển nằm hàng dưới trên mobile/tablet/Surface */}
       <div className="relative flex shrink-0 flex-col gap-2 border-b border-white/8 bg-white/[0.025] px-3 py-2.5 sm:px-4 xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0 flex-1">
@@ -606,7 +606,7 @@ export function EnsemblePlayer({
         const dispStr = dispFing ? STRINGS[dispFing.string] : null;
         const nextNoteStr = pa.nextNote ? noteName(pa.nextNote, lang) : null;
         return (
-          <div className="flex min-h-[180px] flex-1 flex-col justify-center overflow-hidden bg-[#171020] px-2.5 py-2 sm:px-4 md:min-h-[200px]">
+          <div className="flex min-h-[140px] flex-1 flex-col justify-center overflow-hidden bg-[#171020] px-2.5 py-2 sm:px-4 md:min-h-[160px]">
             <div className={`grid h-full min-h-0 items-center gap-2.5 ${showFb ? "grid-rows-[1fr_auto] xl:grid-cols-[1fr_196px] xl:grid-rows-1" : "grid-cols-1"}`}>
               {showFb && (
                 <div className="flex h-full max-h-[42vh] min-h-[140px] w-full items-center justify-center">
@@ -697,7 +697,7 @@ export function EnsemblePlayer({
       })()}
 
       {/* Row 4: Thanh điều khiển (Transport Bar dính đáy) */}
-      <div className="shrink-0 border-t border-white/10 bg-[#140e19]/90 px-3 pt-2 pb-2.5 backdrop-blur-xl sm:px-4">
+      <div className="shrink-0 border-t border-white/10 bg-[#140e19]/90 px-3 pt-2 pb-3 backdrop-blur-xl sm:px-4">
         <EnsembleSeekBar
           elapsed={pa.elapsed}
           duration={pa.duration}
@@ -776,7 +776,7 @@ export function EnsemblePlayer({
               }}
               aria-label={pa.playing ? t("pa.pause") : pa.paused ? t("pa.resume") : t("pa.play")}
               title={pa.playing ? t("pa.pause") : pa.paused ? t("pa.resume") : t("pa.play")}
-              className="grid h-12 w-12 place-items-center rounded-full bg-gradient-to-br from-[#f5d48a] to-[#c98a2e] text-[#1b1206] shadow-lg shadow-gold/30 transition active:scale-95 sm:h-14 sm:w-14"
+              className="grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-[#f5d48a] to-[#c98a2e] text-[#1b1206] shadow-lg shadow-gold/30 transition active:scale-95 xl:h-14 xl:w-14"
             >
               <Icon name={pa.playing ? "pause" : "play"} className="h-6 w-6" />
             </button>

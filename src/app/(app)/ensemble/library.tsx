@@ -319,7 +319,7 @@ export function EnsembleLibrary({ songs }: { songs: Song[] }) {
       </div>
 
       {/* Danh sách bài: tự giãn hết phần không gian còn lại dưới trình phát trên iPad/Surface, cột phải trên Desktop xl */}
-      <aside className="card hidden min-h-[220px] overflow-hidden md:flex md:h-full md:flex-col xl:h-auto">{renderPlaylistBody(false)}</aside>
+      <aside className="card hidden min-h-[180px] overflow-hidden md:flex md:h-full md:flex-col xl:h-auto">{renderPlaylistBody(false)}</aside>
 
       {/* Bottom Sheet danh sách bài cho điện thoại (< 768px) */}
       {mobileSheetOpen && (
