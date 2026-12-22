@@ -135,13 +135,13 @@ export function DashboardHub(props: DashboardHubProps) {
           </span>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {visibleCards.map((c) => (
             <button
               key={c.key}
               type="button"
               onClick={() => setOpenModal(c.key)}
-              className="card group flex items-start gap-3.5 p-4 text-left transition hover:-translate-y-0.5 hover:border-gold/50"
+              className="card group flex w-full min-w-0 items-start gap-3 overflow-hidden p-3.5 text-left transition hover:-translate-y-0.5 hover:border-gold/50 sm:gap-3.5 sm:p-4"
             >
               <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl border ${c.accent}`}>
                 <Icon name={c.icon} className="h-5 w-5" />

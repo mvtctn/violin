@@ -12,7 +12,7 @@ export function AppMain({ children }: { children: React.ReactNode }) {
     );
   }
   return (
-    <main className="mx-auto max-w-7xl px-3.5 pt-5 pb-28 sm:px-6 md:px-8 lg:pt-7 lg:pb-12 xl:px-10">
+    <main className="mx-auto w-full min-w-0 max-w-7xl px-3.5 pt-5 pb-28 sm:px-6 md:px-8 lg:pt-7 lg:pb-12 xl:px-10">
       {children}
     </main>
   );

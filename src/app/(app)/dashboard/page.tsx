@@ -75,9 +75,9 @@ export default async function Dashboard() {
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5">
       {/* Compact Hero */}
-      <section className="card relative overflow-hidden p-5 sm:p-6">
+      <section className="card relative min-w-0 overflow-hidden p-5 sm:p-6">
         <ViolinSvg className="pointer-events-none absolute -top-10 -right-6 h-64 rotate-[25deg] opacity-20 sm:opacity-45" />
         <div className="relative max-w-2xl">
           <p className="text-xs text-muted">{greet},</p>
@@ -118,7 +118,7 @@ export default async function Dashboard() {
           { l: t("d.progress"), v: `${pct}%`, icon: "book", color: "text-teal", s: t("d.lessonsOf", { a: done, b: ALL_LESSONS.length }) },
           { l: t("d.totalTime"), v: t("d.minutes", { n: p.total_minutes }), icon: "clock", color: "text-rose" },
         ].map((c) => (
-          <div key={c.l} className="card flex items-center gap-3 p-3.5 sm:p-4">
+          <div key={c.l} className="card flex min-w-0 items-center gap-3 overflow-hidden p-3.5 sm:p-4">
             <Icon name={c.icon} className={`h-5 w-5 shrink-0 ${c.color}`} />
             <div className="min-w-0">
               <div className="truncate font-display text-xl font-bold sm:text-2xl">{c.v}</div>
