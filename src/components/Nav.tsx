@@ -192,7 +192,7 @@ export function Nav({
   return (
     <>
       {/* Desktop Compact Sidebar (no vertical scrollbar on standard screens) */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/10 bg-ink/80 px-3.5 py-4 backdrop-blur-xl lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/10 bg-ink/80 px-3.5 py-4 backdrop-blur-xl xl:flex">
         <Link href="/dashboard" className="mb-4 flex items-center px-1.5">
           <ThemedViolitLockup variant="header" className="h-9 w-auto" />
         </Link>
@@ -257,7 +257,7 @@ export function Nav({
       </aside>
 
       {/* Desktop Top Header (User menu + stats + theme/lang controls) */}
-      <header className="sticky top-0 z-30 hidden h-14 items-center justify-between border-b border-white/10 bg-ink/85 px-6 backdrop-blur-xl lg:flex">
+      <header className="sticky top-0 z-30 hidden h-14 items-center justify-between border-b border-white/10 bg-ink/85 px-6 backdrop-blur-xl xl:flex">
         <div className="flex items-center gap-3">
           <HeaderTimerPill />
           <Link href="/schedule" className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-cream/80 transition hover:border-gold/40 hover:text-gold">
@@ -306,7 +306,7 @@ export function Nav({
       </header>
 
       {/* Mobile & Tablet Top Header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-white/10 bg-ink/85 px-2.5 py-2.5 backdrop-blur-xl sm:px-3.5 lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-white/10 bg-ink/85 px-2.5 py-2.5 backdrop-blur-xl sm:px-3.5 xl:hidden">
         <Link href="/dashboard" className="flex shrink-0 items-center">
           <ThemedViolitMark className="h-7 w-7 sm:h-8 sm:w-8" />
         </Link>
@@ -339,7 +339,7 @@ export function Nav({
 
       {/* Mobile & Tablet "More" Sheet */}
       {moreOpen && (
-        <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs lg:hidden" onClick={() => setMoreOpen(false)}>
+        <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs xl:hidden" onClick={() => setMoreOpen(false)}>
           <div className="fixed inset-x-0 bottom-16 mx-auto max-h-[70vh] max-w-lg overflow-y-auto rounded-t-3xl border border-white/10 bg-[#17111d] p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {extraMobile.map((it) => (
@@ -361,7 +361,7 @@ export function Nav({
       )}
 
       {/* Mobile Bottom Nav */}
-      <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-white/10 bg-ink/90 backdrop-blur-xl lg:hidden">
+      <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-white/10 bg-ink/90 backdrop-blur-xl xl:hidden">
         {primaryMobile.map((it) => (
           <Link
             key={it.href}

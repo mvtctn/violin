@@ -296,7 +296,7 @@ export function EnsembleLibrary({ songs }: { songs: Song[] }) {
   if (!song) return null;
 
   return (
-    <div className="grid h-full min-h-0 gap-3 md:grid-cols-[1fr_250px] lg:grid-cols-[1fr_260px] xl:grid-cols-[1fr_320px]">
+    <div className="grid h-full min-h-0 grid-cols-1 grid-rows-[1fr_auto] gap-3 xl:grid-cols-[1fr_320px] xl:grid-rows-1">
       {/* Cột trái: Trình phát */}
       <div className="min-h-0 min-w-0">
         <EnsemblePlayer
@@ -318,8 +318,8 @@ export function EnsembleLibrary({ songs }: { songs: Song[] }) {
         />
       </div>
 
-      {/* Cột phải: Danh sách bài (Tablet & Desktop) */}
-      <aside className="card hidden min-h-0 overflow-hidden md:flex md:flex-col">{renderPlaylistBody(false)}</aside>
+      {/* Danh sách bài: dưới trình phát trên iPad/Surface, cột phải trên Desktop xl */}
+      <aside className="card hidden min-h-0 overflow-hidden md:flex md:h-[260px] md:flex-col xl:h-auto">{renderPlaylistBody(false)}</aside>
 
       {/* Bottom Sheet danh sách bài cho điện thoại (< 768px) */}
       {mobileSheetOpen && (

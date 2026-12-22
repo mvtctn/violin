@@ -48,7 +48,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <PracticeTimerProvider>
-      <div className="lg:pl-64">
+      <div className="xl:pl-64">
         <Nav
           name={displayName(user, p.display_name)}
           xp={p.xp}
