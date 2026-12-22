@@ -12,6 +12,7 @@ const TXT = {
     about: "Học violin online miễn phí, song ngữ Việt – Anh, kết hợp âm thanh mẫu thật, công cụ luyện cao độ và lớp học cộng đồng.",
     learn: "Khám phá",
     c6: "Giáo trình 8 cấp độ",
+    sheets: "Kho bản nhạc & Sheet Violin",
     tg: "Tuner & hướng dẫn lên dây",
     metronome: "Máy đếm nhịp online",
     scales: "Âm giai & thế tay violin",
@@ -22,6 +23,7 @@ const TXT = {
     about: "Free bilingual online violin learning with self-hosted real samples, intonation tools, and teacher-student classes.",
     learn: "Explore",
     c6: "8-level curriculum",
+    sheets: "Violin sheet music library",
     tg: "Tuner & tuning guide",
     metronome: "Online violin metronome",
     scales: "Scales & fingerboard chart",
@@ -60,6 +62,11 @@ export async function PublicFooter() {
             <li>
               <Link href="/giao-trinh" className="hover:text-gold">
                 {x.c6}
+              </Link>
+            </li>
+            <li>
+              <Link href="/ban-nhac" className="hover:text-gold">
+                {x.sheets}
               </Link>
             </li>
             <li>

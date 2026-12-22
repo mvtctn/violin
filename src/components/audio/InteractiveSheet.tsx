@@ -11,7 +11,7 @@ import { Icon } from "@/components/art/Icons";
 
 type SavedScore = { id: string; title: string; size_bytes: number; created_at: string };
 
-export function InteractiveSheet({ songs }: { songs: Song[] }) {
+export function InteractiveSheet({ songs, publicMode = false }: { songs: Song[]; publicMode?: boolean }) {
   const t = useT();
   const lang = useLang();
   const en = lang === "en";
@@ -76,13 +76,15 @@ export function InteractiveSheet({ songs }: { songs: Song[] }) {
   }, [transposedSong]);
 
   useEffect(() => {
-    fetch("/api/scores")
-      .then((r) => r.json())
-      .then((d: { items?: SavedScore[] }) => setUploads(d.items ?? []))
-      .catch(() => undefined);
+    if (!publicMode) {
+      fetch("/api/scores")
+        .then((r) => r.json())
+        .then((d: { items?: SavedScore[] }) => setUploads(d.items ?? []))
+        .catch(() => undefined);
+    }
     return () => stopAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [publicMode]);
 
   useEffect(() => {
     if (activeIdx >= 0 && noteRefs.current[activeIdx]) {
@@ -369,38 +371,40 @@ export function InteractiveSheet({ songs }: { songs: Song[] }) {
       </div>
 
       {/* Private MusicXML Upload */}
-      <div className="card space-y-3 p-5">
-        <h3 className="font-display text-lg font-bold">{t("sh.uploadTitle")}</h3>
-        <label className="flex items-start gap-2 text-xs text-muted">
-          <input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} className="mt-0.5 accent-[#e2b45b]" />
-          <span>{t("sh.rightsLabel")}</span>
-        </label>
-        <input
-          type="file"
-          accept=".xml,.musicxml"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) void handleUpload(f);
-          }}
-          className="text-xs text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-gold file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-ink"
-        />
-        {uploadMsg && <p className="text-xs text-teal">{uploadMsg}</p>}
-        {uploads.length > 0 && (
-          <ul className="divide-y divide-white/5 text-xs">
-            {uploads.map((u) => (
-              <li key={u.id} className="flex items-center justify-between gap-2 py-2">
-                <span>{u.title}</span>
-                <div className="flex items-center gap-3">
-                  <span className="text-muted">{(u.size_bytes / 1024).toFixed(1)} KB</span>
-                  <button type="button" onClick={() => void deleteUpload(u.id)} className="text-red-400 hover:underline">
-                    {t("p.delete")}
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      {!publicMode && (
+        <div className="card space-y-3 p-5">
+          <h3 className="font-display text-lg font-bold">{t("sh.uploadTitle")}</h3>
+          <label className="flex items-start gap-2 text-xs text-muted">
+            <input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} className="mt-0.5 accent-[#e2b45b]" />
+            <span>{t("sh.rightsLabel")}</span>
+          </label>
+          <input
+            type="file"
+            accept=".xml,.musicxml"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void handleUpload(f);
+            }}
+            className="text-xs text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-gold file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-ink"
+          />
+          {uploadMsg && <p className="text-xs text-teal">{uploadMsg}</p>}
+          {uploads.length > 0 && (
+            <ul className="divide-y divide-white/5 text-xs">
+              {uploads.map((u) => (
+                <li key={u.id} className="flex items-center justify-between gap-2 py-2">
+                  <span>{u.title}</span>
+                  <div className="flex items-center gap-3">
+                    <span className="text-muted">{(u.size_bytes / 1024).toFixed(1)} KB</span>
+                    <button type="button" onClick={() => void deleteUpload(u.id)} className="text-red-400 hover:underline">
+                      {t("p.delete")}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </div>
   );
 }

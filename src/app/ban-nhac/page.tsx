@@ -1,0 +1,122 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { getLang } from "@/i18n/server";
+import { SONGS } from "@/content/songs";
+import { songsFor } from "@/content/localize";
+import { PublicFooter, PublicHeader } from "@/components/PublicShell";
+import { JsonLd, SITE_URL, alternates } from "@/lib/seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const en = (await getLang()) === "en";
+  return {
+    title: en
+      ? `Violin Sheet Music Library (${SONGS.length}+ Free Pieces & Play-Along)`
+      : `Kho Bản Nhạc & Sheet Violin Miễn Phí (${SONGS.length}+ Tác Phẩm)`,
+    description: en
+      ? `Browse ${SONGS.length}+ public-domain violin sheet music pieces from beginner open strings to Paganini & Vivaldi, with real-sample play-along, fingerings, and MusicXML export.`
+      : `Tổng hợp ${SONGS.length}+ bản nhạc & sheet violin miễn phí từ cơ bản đến nâng cao (Canon in D, Vivaldi, Mozart, Bach, Paganini...) kèm nghe mẫu hòa tấu, ngón bấm và tải MusicXML.`,
+    keywords: [
+      "sheet nhạc violin",
+      "bản nhạc violin",
+      "tập violin miễn phí",
+      "violin sheet music",
+      "violin play along",
+      "musicxml violin",
+    ],
+    alternates: alternates("/ban-nhac"),
+  };
+}
+
+const GROUPS = [
+  { key: "Cơ bản", vi: "Cơ bản (Dây buông & Ngón 1–2)", en: "Foundations (Open Strings & Fingers 1–2)" },
+  { key: "Sơ cấp", vi: "Sơ cấp (Dân gian & Nhập môn)", en: "Beginner (Folk & Classics)" },
+  { key: "Trung cấp", vi: "Trung cấp (Hòa tấu & Etude)", en: "Intermediate (Ensemble & Etudes)" },
+  { key: "Nâng cao", vi: "Nâng cao (Cổ điển & Độc tấu)", en: "Advanced (Concert & Solo)" },
+] as const;
+
+export default async function PublicRepertoirePage() {
+  const lang = await getLang();
+  const en = lang === "en";
+  const songs = songsFor(lang);
+
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: en ? "Violin Sheet Music Library" : "Kho Bản Nhạc & Sheet Violin",
+    url: `${SITE_URL}/ban-nhac`,
+    inLanguage: lang,
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: songs.length,
+      itemListElement: songs.slice(0, 50).map((s, idx) => ({
+        "@type": "ListItem",
+        position: idx + 1,
+        name: `${s.title} – ${s.composer}`,
+        url: `${SITE_URL}/ban-nhac/${s.id}`,
+      })),
+    },
+  };
+
+  return (
+    <>
+      <JsonLd data={schema} />
+      <PublicHeader />
+      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-8">
+        <nav aria-label="Breadcrumb" className="mb-4 text-xs text-muted">
+          <Link href="/" className="hover:text-gold">{en ? "Home" : "Trang chủ"}</Link>
+          <span className="mx-2">/</span>
+          <span className="text-cream">{en ? "Violin Sheet Music" : "Kho bản nhạc Violin"}</span>
+        </nav>
+
+        <h1 className="font-display text-4xl font-bold sm:text-5xl">
+          {en ? (
+            <>Violin <span className="text-gradient">Sheet Music</span> Library</>
+          ) : (
+            <>Kho Bản Nhạc &amp; <span className="text-gradient">Sheet Violin</span></>
+          )}
+        </h1>
+        <p className="mt-3 max-w-3xl text-cream/80">
+          {en
+            ? `Explore ${songs.length}+ public-domain violin pieces. Every piece has its own interactive sheet page with audio play-along, bowings, fingerings, tempo control, mic pitch tracking, and free MusicXML download.`
+            : `Khám phá ${songs.length}+ bản nhạc violin miễn phí bản quyền. Mỗi bài đều có trang sheet riêng với nghe mẫu 4 bè, ký hiệu kéo vĩ, ngón bấm thế 1, chỉnh tempo, theo dõi micro và tải MusicXML miễn phí.`}
+        </p>
+
+        <div className="mt-10 space-y-10">
+          {GROUPS.map((g) => {
+            const list = songs.filter((s) => s.difficulty === g.key);
+            if (list.length === 0) return null;
+            return (
+              <section key={g.key} className="space-y-4">
+                <div className="flex items-baseline justify-between border-b border-white/10 pb-2">
+                  <h2 className="font-display text-2xl font-bold text-gold">{en ? g.en : g.vi}</h2>
+                  <span className="text-xs text-muted">{list.length} {en ? "pieces" : "bản nhạc"}</span>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {list.map((s) => (
+                    <Link
+                      key={s.id}
+                      href={`/ban-nhac/${s.id}`}
+                      className="card group flex flex-col justify-between p-4 transition hover:border-gold/50"
+                    >
+                      <div>
+                        <div className="font-display text-lg font-bold group-hover:text-gold">{s.title}</div>
+                        <div className="mt-0.5 text-xs text-muted">{s.composer}</div>
+                        <p className="mt-2 line-clamp-2 text-xs text-cream/75">{s.description}</p>
+                      </div>
+                      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/5 pt-2.5 text-[11px] text-muted">
+                        <span className="chip !px-2 !py-0.5">{s.bpm} BPM</span>
+                        <span className="chip !px-2 !py-0.5">{s.beatsPerBar}/4</span>
+                        <span className="ml-auto text-gold">{en ? "View sheet →" : "Xem sheet →"}</span>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      </main>
+      <PublicFooter />
+    </>
+  );
+}
