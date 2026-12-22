@@ -8,6 +8,8 @@ import { INTERMEDIATE_SONGS } from "./repertoire/intermediate";
 import { MODERN_SONGS } from "./repertoire/modern";
 import { ADVANCED_SONGS } from "./repertoire/advanced";
 import { ETUDE_SONGS } from "./repertoire/etudes";
+import { CLASSICS_50_A } from "./repertoire/classics50a";
+import { CLASSICS_50_B } from "./repertoire/classics50b";
 
 export type Measure = { n: string; c: string };
 export type Song = {
@@ -45,6 +47,8 @@ export const SONGS: Song[] = [
   ...MODERN_SONGS,
   ...ETUDE_SONGS,
   ...ADVANCED_SONGS,
+  ...CLASSICS_50_A,
+  ...CLASSICS_50_B,
 ].map(withFullLength);
 
 export const songById = (id: string) => SONGS.find((s) => s.id === id);
