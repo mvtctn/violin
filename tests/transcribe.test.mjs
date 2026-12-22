@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { estimateTempo, transcribe, TranscribeError } from "../src/lib/arrange/transcribe.ts";
+import { estimateTempo, listen, rawToMelody, transcribe, TranscribeError } from "../src/lib/arrange/transcribe.ts";
 import { noteToMidi, parseSeq } from "../src/lib/music.ts";
 import { EIGHTHS, ODE, PICKUP, PICKUP4, TWINKLE, WALTZ } from "./tunes.mjs";
 
@@ -52,6 +52,37 @@ function accuracy(notes, spec, scale = 1) {
   for (const t of truth) if (notes.some((n) => Math.abs((n.s - off) * scale - t.s) < 0.13 && (n.m - t.m) % 12 === 0)) hit++;
   return hit / Math.max(truth.length, notes.length);
 }
+
+/** Bè đệm: hợp âm rải nhỏ hơn giai điệu, có âm đầu gảy rồi tắt dần như piano. */
+function backing({ x, sr }, bpm, chords, level) {
+  const step = 30 / bpm;
+  for (let k = 0; 0.4 + k * step < x.length / sr - 0.6; k++) {
+    const chord = chords[Math.floor(k / 8) % chords.length];
+    const f = 440 * 2 ** ((chord[k % chord.length] - 69) / 12);
+    const from = Math.floor((0.4 + k * step) * sr);
+    for (let i = 0; i < step * 1.6 * sr && from + i < x.length; i++) {
+      const t = i / sr;
+      const env = Math.min(1, t / 0.005) * Math.exp(-t * 3);
+      for (let h = 1; h <= 4; h++) x[from + i] += (level * env * Math.sin(2 * Math.PI * f * h * t)) / h;
+    }
+  }
+  return { x, sr };
+}
+
+test("có nhạc đệm nhỏ: vẫn chép được giai điệu và báo là có đệm", async (t) => {
+  const { x, sr } = backing(perform(ODE, 100, { vibrato: 20, jitter: 0.015 }), 100, [[50, 57, 62, 66], [45, 52, 57, 61]], 0.07);
+  const heard = await listen(x, sr);
+  const r = rawToMelody(heard.raw);
+  const acc = accuracy(r.notes, ODE);
+  t.diagnostic(`đúng ${Math.round(acc * 100)}%`);
+  assert.equal(heard.mixed, true);
+  assert.ok(acc >= 0.85, `chỉ đúng ${acc}`);
+});
+
+test("một mình, phòng ồn: không nhận nhầm là có nhạc đệm", async () => {
+  const { x, sr } = perform(TWINKLE, 96, { noise: 0.03, vibrato: 25 });
+  assert.equal((await listen(x, sr)).mixed, false);
+});
 
 const cases = [
   ["Ode to Joy, chuẩn", ODE, 100, 4, {}],
