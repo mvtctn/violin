@@ -215,23 +215,31 @@ export function TeachClassClient({ classId }: { classId: string }) {
               </span>
             )}
           </div>
-          {cls.invite_code && (
-            <div className="flex items-center gap-2 rounded-2xl bg-[#171020]/90 px-4 py-2">
-              <span className="font-mono text-lg font-bold tracking-widest text-[#CFA55B]">{cls.invite_code}</span>
-              <button
-                type="button"
-                onClick={async () => {
-                  const url = `${window.location.origin}/join/${cls.invite_code}`;
-                  await navigator.clipboard?.writeText(url);
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 1800);
-                }}
-                className="rounded-full bg-[#CFA55B] px-3 py-1 text-[11px] font-bold text-[#171020]"
-              >
-                {copied ? t("tc.copied") : t("tc.copyLink")}
-              </button>
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/classes/${classId}/live`}
+              className="rounded-2xl bg-[#CFA55B] px-4 py-2 text-xs font-bold text-[#171020] shadow-lg transition hover:brightness-110"
+            >
+              🎙️ Mở phòng học Live
+            </Link>
+            {cls.invite_code && (
+              <div className="flex items-center gap-2 rounded-2xl bg-[#171020]/90 px-4 py-2">
+                <span className="font-mono text-lg font-bold tracking-widest text-[#CFA55B]">{cls.invite_code}</span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const url = `${window.location.origin}/join/${cls.invite_code}`;
+                    await navigator.clipboard?.writeText(url);
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 1800);
+                  }}
+                  className="rounded-full bg-[#CFA55B] px-3 py-1 text-[11px] font-bold text-[#171020]"
+                >
+                  {copied ? t("tc.copied") : t("tc.copyLink")}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

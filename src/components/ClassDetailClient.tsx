@@ -124,6 +124,9 @@ export function ClassDetailClient({ classId }: { classId: string }) {
             </p>
           )}
         </div>
+        <Link href={`/classes/${classId}/live`} className="btn btn-gold flex items-center gap-2 text-sm">
+          🎙️ Vào phòng học Live
+        </Link>
       </div>
 
       {msg && <p className="rounded-xl bg-teal/15 px-4 py-2 text-sm text-teal">{msg}</p>}

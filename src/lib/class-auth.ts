@@ -118,7 +118,7 @@ export async function logClassAudit(
   try {
     await sql()`
       INSERT INTO class_audit (class_id, actor_id, action, target_id, meta)
-      VALUES (${classId}, ${actorId}, ${action}, ${targetId ?? null}, ${meta ? JSON.stringify(meta) : null}::jsonb)`;
+      VALUES (${classId}, ${actorId}, ${action}, ${targetId ?? null}, ${meta ? JSON.stringify(meta) : null}::text::jsonb)`;
   } catch {
     /* ignore */
   }
