@@ -564,7 +564,7 @@ export function EnsemblePlayer({
             beatsPerBar={song.beatsPerBar}
             playheadBeat={pa.currentBeat}
             onSeekBeat={pa.seekToBeat}
-            className="h-full w-auto shrink-0"
+            className="h-28 w-auto shrink-0 sm:h-36 md:h-full md:max-h-[180px]"
           />
         </div>
       </div>
