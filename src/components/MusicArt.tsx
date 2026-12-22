@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { fingeringFor, noteName, STRINGS, stringLabel, type Ev } from "@/lib/music";
 import { useLang, useT } from "@/lib/i18n-client";
+import { useTheme } from "@/lib/theme-client";
 import { BowShape } from "./art/Bow";
 import { Violinist } from "./art/Violinist";
 import { BowHand, BOW_FINGERS } from "./art/BowHand";
@@ -92,6 +93,13 @@ export function Staff({
   onSeekBeat?: (beat: number) => void;
   preserveAspectRatio?: string;
 }) {
+  const { theme } = useTheme();
+  const isLight = theme === "light";
+  const inkColor = isLight ? "#1F1727" : "#f6eddf";
+  const staffColor = isLight ? "#6E6054" : "#cbbfae";
+  const barNumColor = isLight ? "#5F5347" : "#b8ab9b";
+  const goldColor = isLight ? "#A37524" : "#e2b45b";
+
   const layout = computeStaffLayout(events, beatsPerBar);
   const { width, bars, positions } = layout;
   const items: React.ReactNode[] = [];
@@ -100,7 +108,7 @@ export function Staff({
     const cx = pos.cx;
     if (!ev.note) {
       items.push(
-        <text key={i} x={cx - 6} y={BOTTOM - 14} fontSize="30" fontFamily="'Noto Music'" fill="#cbbfae">
+        <text key={i} x={cx - 6} y={BOTTOM - 14} fontSize="30" fontFamily="'Noto Music'" fill={staffColor}>
           𝄽
         </text>,
       );
@@ -109,7 +117,7 @@ export function Staff({
       const on = myIdx === active;
       const s = step(ev.note);
       const y = BOTTOM - (s - E4) * (GAP / 2);
-      const color = on ? "#e2b45b" : "#f6eddf";
+      const color = on ? goldColor : inkColor;
       const hollow = ev.beats >= 2;
       const up = s < 34;
       const ledgers: number[] = [];
@@ -129,9 +137,9 @@ export function Staff({
               : undefined
           }
         >
-          {on && <circle cx={cx} cy={y} r="16" fill="#e2b45b" opacity=".2" />}
+          {on && <circle cx={cx} cy={y} r="16" fill={goldColor} opacity=".2" />}
           {ledgers.map((ly) => (
-            <line key={ly} x1={cx - 11} x2={cx + 11} y1={ly} y2={ly} stroke="#cbbfae" strokeWidth="1.2" />
+            <line key={ly} x1={cx - 11} x2={cx + 11} y1={ly} y2={ly} stroke={staffColor} strokeWidth="1.2" />
           ))}
           {ev.note.includes("#") && (
             <text x={cx - 22} y={y + 5} fontSize="16" fill={color} fontFamily="'Noto Music', serif">
@@ -180,25 +188,25 @@ export function Staff({
       }
     >
       {[0, 1, 2, 3, 4].map((k) => (
-        <line key={k} x1="4" x2={width - 6} y1={BOTTOM - k * GAP} y2={BOTTOM - k * GAP} stroke="#cbbfae" strokeOpacity=".7" strokeWidth="1" />
+        <line key={k} x1="4" x2={width - 6} y1={BOTTOM - k * GAP} y2={BOTTOM - k * GAP} stroke={staffColor} strokeOpacity={isLight ? ".85" : ".7"} strokeWidth="1" />
       ))}
-      <text x="6" y={BOTTOM - 1} fontSize="62" fontFamily="'Noto Music'" fill="#e2b45b">
+      <text x="6" y={BOTTOM - 1} fontSize="62" fontFamily="'Noto Music'" fill={goldColor}>
         𝄞
       </text>
       {bars.map((bx, bi) => (
         <g key={bx}>
-          <line x1={bx} x2={bx} y1={BOTTOM} y2={BOTTOM - 4 * GAP} stroke="#cbbfae" strokeOpacity={bi % 4 === 3 ? ".95" : ".55"} strokeWidth={bi % 4 === 3 ? 1.5 : 1} />
-          <text x={bx + 4} y={BOTTOM - 4 * GAP - 8} fontSize="9" fill="#b8ab9b" fillOpacity=".7">
+          <line x1={bx} x2={bx} y1={BOTTOM} y2={BOTTOM - 4 * GAP} stroke={staffColor} strokeOpacity={bi % 4 === 3 ? ".95" : isLight ? ".7" : ".55"} strokeWidth={bi % 4 === 3 ? 1.5 : 1} />
+          <text x={bx + 4} y={BOTTOM - 4 * GAP - 8} fontSize="9" fill={barNumColor} fillOpacity={isLight ? ".9" : ".7"}>
             {bi + 2}
           </text>
         </g>
       ))}
-      <line x1={width - 10} x2={width - 10} y1={BOTTOM} y2={BOTTOM - 4 * GAP} stroke="#cbbfae" strokeWidth="1" />
-      <line x1={width - 6} x2={width - 6} y1={BOTTOM} y2={BOTTOM - 4 * GAP} stroke="#cbbfae" strokeWidth="3" />
+      <line x1={width - 10} x2={width - 10} y1={BOTTOM} y2={BOTTOM - 4 * GAP} stroke={staffColor} strokeWidth="1" />
+      <line x1={width - 6} x2={width - 6} y1={BOTTOM} y2={BOTTOM - 4 * GAP} stroke={staffColor} strokeWidth="3" />
       {playX !== null && (
         <g pointerEvents="none">
-          <line x1={playX} x2={playX} y1={24} y2={138} stroke="#e2b45b" strokeWidth="2" strokeOpacity="0.9" />
-          <polygon points={`${playX - 4},22 ${playX + 4},22 ${playX},29`} fill="#e2b45b" />
+          <line x1={playX} x2={playX} y1={24} y2={138} stroke={goldColor} strokeWidth="2" strokeOpacity="0.9" />
+          <polygon points={`${playX - 4},22 ${playX + 4},22 ${playX},29`} fill={goldColor} />
         </g>
       )}
       {items}
