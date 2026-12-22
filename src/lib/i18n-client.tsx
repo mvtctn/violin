@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useCallback, useContext, useTransition } from "react";
+import { createContext, useCallback, useContext, useMemo, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { makeT, type Lang, type TFn } from "@/i18n/dict";
 
@@ -10,9 +10,10 @@ export function LangProvider({ lang, children }: { lang: Lang; children: React.R
 }
 
 export const useLang = () => useContext(Ctx);
+/** Hàm dịch giữ nguyên giữa các lần render, để đưa vào danh sách phụ thuộc của useEffect mà không chạy lặp vô hạn. */
 export function useT(): TFn {
   const lang = useContext(Ctx);
-  return makeT(lang);
+  return useMemo(() => makeT(lang), [lang]);
 }
 
 /** Nút chuyển VI / EN — lưu lựa chọn vào cookie 1 năm rồi tải lại dữ liệu server. */

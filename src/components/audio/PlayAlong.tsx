@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import type { RoomId } from "@/lib/audio/engine";
 import { noteName } from "@/lib/music";
 import type { Song } from "@/content/songs";
+import { barsLabel } from "@/lib/song-length";
 import { useLang, useT } from "@/lib/i18n-client";
 import { Fingerboard, NoteBadge, Staff } from "../MusicArt";
 import { Icon } from "../art/Icons";
@@ -32,7 +33,7 @@ export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (s
             <div className="chip mb-2">{t(`tier.${song.difficulty}`)}</div>
             <h3 className="font-display text-2xl">{song.title}</h3>
             <p className="text-sm text-muted">
-              {song.composer} · {song.beatsPerBar}/4 · {t("pa.bars", { n: song.measures.length })}
+              {song.composer} · {song.beatsPerBar}/4 · {barsLabel(song, lang === "en")}
             </p>
             {!compact && <p className="mt-2 max-w-xl text-sm text-cream/80">{song.description}</p>}
           </div>

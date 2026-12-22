@@ -1,4 +1,5 @@
 "use client";
+import { track } from "@/lib/analytics-client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -124,6 +125,7 @@ export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLab
   async function submit(score: number, extra: ScoreExtra = {}) {
     if (guestMode) {
       const passed = score >= 70;
+      track("trial_lesson_complete", { passed });
       setResult({ passed, xp: passed ? 25 : 0, score, self: extra.self });
       return;
     }

@@ -6,6 +6,8 @@ import { LangToggle } from "@/lib/i18n-client";
 import { ThemeToggle } from "@/lib/theme-client";
 import { ThemedViolitLockup } from "@/components/art/ThemedLogo";
 import { siteBanners } from "@/lib/notices";
+import { AnalyticsSettingsButton } from "./analytics/Analytics";
+import { gaId } from "./analytics/AnalyticsGate";
 import { NoticeBar } from "./NoticeBar";
 import { PublicHeaderClient } from "./PublicHeaderClient";
 
@@ -102,6 +104,7 @@ export async function PublicFooter() {
         <div className="text-xs leading-relaxed text-muted">
           {x.legal}
           <div className="mt-3 text-sm text-cream/70">© {new Date().getFullYear()} Violit</div>
+          {gaId() && <AnalyticsSettingsButton className="mt-2 text-sm underline hover:text-gold" />}
         </div>
       </div>
     </footer>

@@ -169,7 +169,7 @@ export function AiTeacherShowcase({ en }: { en: boolean }) {
               : "Âm thanh được phân tích ngay trên máy bạn (cao độ YIN, tách nốt, căn chỉnh DTW, tần số/độ rộng vibrato, tỉ lệ rít vĩ). Khi bật Giáo viên AI, chỉ số liệu JSON tóm tắt được gửi đi."}
           </p>
           <p className="text-xs text-teal">
-            {en ? "🔒 Audio files, email, and real name NEVER leave your browser." : "🔒 File âm thanh, email và tên thật KHÔNG bao giờ rời khỏi máy bạn."}
+            {en ? "🔒 Audio is uploaded only when you save, submit, or record it for an ensemble. AI Teacher never receives your audio, email, or name." : "🔒 Âm thanh chỉ được tải lên khi bạn lưu, nộp bài hoặc thu hòa tấu. Giáo viên AI không nhận file âm thanh, email hay tên của bạn."}
           </p>
         </div>
 

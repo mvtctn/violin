@@ -1,4 +1,4 @@
-/** Giáo trình: 6 cấp độ từ Cơ bản tới Nâng cao & Hòa tấu. Dùng chung client + server (không chứa đáp án bài kiểm tra). */
+/** Giáo trình: 8 cấp độ từ Cơ bản tới Nâng cao & Hòa tấu. Dùng chung client + server (không chứa đáp án bài kiểm tra). */
 
 export type Step =
   | { kind: "text"; title: string; body: string[] }

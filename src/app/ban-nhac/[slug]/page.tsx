@@ -6,7 +6,9 @@ import { getSongByIdFromDb, getSongsFromDb } from "@/lib/songs-db";
 import { fingeringFor, noteName, parseSeq } from "@/lib/music";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
 import { InteractiveSheet } from "@/components/audio/InteractiveSheet";
-import { JsonLd, SITE_URL, alternates } from "@/lib/seo";
+import { JsonLd, SITE_NAME, SITE_URL, alternates } from "@/lib/seo";
+import { barsLabel } from "@/lib/song-length";
+import { songPageTitle } from "@/lib/song-seo";
 
 export const dynamic = "force-dynamic";
 
@@ -21,15 +23,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!song || !songVi || !songEn) return { title: "Not found" };
 
   const en = lang === "en";
-  const altTitle = songVi.title !== songEn.title ? ` (${en ? songVi.title : songEn.title})` : "";
+  const title = songPageTitle(song.title, en ? songVi.title : songEn.title, en);
+  const shareTitle = en ? `${song.title} – Violin Sheet & Play-Along` : `${song.title} – Sheet Violin & Nghe Mẫu`;
+  const url = `/ban-nhac/${song.id}`;
 
   return {
-    title: en
-      ? `${song.title}${altTitle} – Violin Sheet Music, Fingerings & Audio`
-      : `${song.title}${altTitle} – Sheet & Bản Nhạc Violin (Nghe mẫu & Tập miễn phí)`,
+    title,
     description: en
-      ? `Play ${song.title} by ${song.composer} on violin (${song.bpm} BPM, ${song.beatsPerBar}/4). Free interactive violin sheet, fingerings, tempo control, mic pitch check, and MusicXML export.`
-      : `Tập bản nhạc ${song.title} (${song.composer}) cho đàn violin: xem sheet nốt, thế bấm ngón, ký hiệu kéo vĩ, nghe mẫu hòa tấu ${song.bpm} BPM, kiểm tra cao độ qua mic và tải MusicXML miễn phí.`,
+      ? `${song.title} (${song.composer})${song.excerpt ? ", excerpt" : ""}: free violin sheet with fingerings and bowings, play-along audio, tempo control, and mic pitch check.`
+      : `${song.title} (${song.composer})${song.excerpt ? ", trích đoạn" : ""}: sheet violin miễn phí có ngón bấm và ký hiệu vĩ, nghe mẫu, chỉnh tốc độ, chấm cao độ qua micro.`,
     keywords: [
       `${songVi.title} violin sheet`,
       `${songVi.title} bản nhạc violin`,
@@ -39,11 +41,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       "học violin miễn phí",
       "bản nhạc violin",
     ],
-    alternates: alternates(`/ban-nhac/${song.id}`),
-    openGraph: {
-      title: `${song.title} – Violin Sheet & Play-Along`,
-      description: song.description,
-    },
+    alternates: alternates(url),
+    openGraph: { type: "website", siteName: SITE_NAME, locale: en ? "en_US" : "vi_VN", url, title: shareTitle, description: song.description },
+    twitter: { card: "summary_large_image", title: shareTitle, description: song.description },
   };
 }
 
@@ -58,7 +58,7 @@ export default async function SongSeoPage({ params }: { params: Promise<{ slug: 
   if (!song) notFound();
   const related = allLocalized.filter((s) => s.id !== song.id && s.difficulty === song.difficulty).slice(0, 6);
 
-  const previewBars = song.measures.slice(0, 12).map((m, idx) => {
+  const previewBars = song.measures.slice(0, Math.min(12, song.sourceBars ?? 12)).map((m, idx) => {
     const notes = parseSeq(m.n)
       .filter((e) => e.note)
       .map((e) => {
@@ -120,7 +120,8 @@ export default async function SongSeoPage({ params }: { params: Promise<{ slug: 
             <span className="chip !border-gold/40 !text-gold">{song.difficulty}</span>
             <span className="chip">{song.bpm} BPM</span>
             <span className="chip">{song.beatsPerBar}/4</span>
-            <span className="chip">{song.measures.length} {en ? "bars" : "ô nhịp"}</span>
+            <span className="chip">{barsLabel(song, en)}</span>
+            {song.excerpt && <span className="chip !border-teal/40 !text-teal">{en ? "Excerpt" : "Trích đoạn"}</span>}
           </div>
           <h1 className="font-display text-3xl font-bold sm:text-5xl">
             {song.title} <span className="text-gradient">– Violin Sheet</span>

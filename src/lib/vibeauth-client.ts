@@ -41,11 +41,14 @@ export async function getAccessToken(): Promise<string | null> {
   return null;
 }
 
-export async function establishServerSession(): Promise<"ok" | "signups_closed" | "failed"> {
+export async function establishServerSession(): Promise<"ok" | "created" | "signups_closed" | "failed"> {
   const token = await getAccessToken();
   if (!token) return "failed";
   const res = await fetch("/api/auth/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
-  if (res.ok) return "ok";
+  if (res.ok) {
+    const data = (await res.json().catch(() => null)) as { created?: boolean } | null;
+    return data?.created ? "created" : "ok";
+  }
   const err = (await res.json().catch(() => null)) as { error?: string } | null;
   return err?.error === "signups_closed" ? "signups_closed" : "failed";
 }

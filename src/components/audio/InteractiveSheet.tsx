@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Ensemble } from "@/lib/audio/engine";
 import { Mic } from "@/lib/audio/pitch";
 import { songToMusicXML } from "@/lib/musicxml";
+import { barsLabel } from "@/lib/song-length";
+import { track } from "@/lib/analytics-client";
 import { api } from "@/lib/client";
 import { fingeringFor, freqToNote, midiToNote, noteName, noteToMidi, parseSeq } from "@/lib/music";
 import type { Song } from "@/content/songs";
@@ -264,11 +266,16 @@ export function InteractiveSheet({ songs, publicMode = false }: { songs: Song[];
           >
             {songs.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.title} ({s.measures.length} {en ? "bars" : "ô"})
+                {s.title} ({barsLabel(s, en)})
               </option>
             ))}
           </select>
-          <button type="button" onClick={() => (playing ? stopAll() : void startPlay())} className={`btn ${playing ? "btn-ghost" : "btn-gold"}`}>
+          <button type="button" onClick={() => {
+              if (playing) return stopAll();
+              // Bản nhạc người dùng tự tải lên không có trong kho: không gửi tên hay mã
+              track("play_sheet", publicMode ? { song_id: songId } : {});
+              void startPlay();
+            }} className={`btn ${playing ? "btn-ghost" : "btn-gold"}`}>
             {playing ? t("c.stop") : t("sh.play")}
           </button>
           <button type="button" onClick={downloadXml} className="btn btn-ghost text-xs">

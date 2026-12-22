@@ -6,12 +6,12 @@ const FRAME_ANCESTORS = "frame-ancestors 'self' https://vigebit.com https://*.vi
 /** Mới ở chế độ chỉ báo cáo: trình duyệt ghi vi phạm vào console chứ chưa chặn. */
 const CSP_REPORT_ONLY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://api.vigebit.com",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://api.vigebit.com https://www.googletagmanager.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "media-src 'self' blob: data:",
-  "connect-src 'self' blob: data: https://api.vigebit.com",
+  "connect-src 'self' blob: data: https://api.vigebit.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com",
   "worker-src 'self' blob:",
   "frame-src 'self' https://api.vigebit.com",
   "form-action 'self'",
@@ -30,6 +30,7 @@ const nextConfig: NextConfig = {
     "/api/certificates/[levelId]": ["./src/assets/fonts/**/*"],
     "/opengraph-image": ["./src/assets/fonts/**/*"],
     "/api/og/share": ["./src/assets/fonts/**/*"],
+    "/ban-nhac/[slug]/opengraph-image": ["./src/assets/fonts/**/*"],
     "/verify/[code]/opengraph-image": ["./src/assets/fonts/**/*"],
     "/recital/[code]/opengraph-image": ["./src/assets/fonts/**/*"],
   },

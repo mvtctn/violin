@@ -292,7 +292,7 @@ export function EnsemblePlayer({
             )}
           </div>
           <p className="mt-0.5 text-[11px] text-muted tabular-nums xl:truncate">
-            {song.composer} · {t(`tier.${song.difficulty}`)} · {song.beatsPerBar}/4 · {pa.tempo} BPM
+            {song.composer} · {t(`tier.${song.difficulty}`)} · {song.beatsPerBar}/4 ·{song.excerpt ? (lang === "en" ? " Excerpt ·" : " Trích đoạn ·") : ""} {pa.tempo} BPM
           </p>
         </div>
 

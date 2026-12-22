@@ -20,10 +20,12 @@ export async function POST(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: "bad_request" }, { status: 400 });
   const user = await verifyToken(parsed.data.token);
   if (!user || (await isSessionRevoked(user.id, user.issuedAt))) return NextResponse.json({ error: "invalid_token" }, { status: 401 });
+  let created = false;
   try {
     const existing = await sql()<{ user_id: string }[]>`SELECT user_id FROM profiles WHERE user_id = ${user.id} LIMIT 1`;
     const isNew = existing.length === 0;
     const profile = await ensureProfile(user.id, user.email, user.name);
+    created = isNew;
     if (isNew && user.email) {
       void sendMail(
         buildWelcomeEmail({ to: user.email, name: profile?.display_name || user.name, en: profile?.locale === "en" }),
@@ -34,7 +36,7 @@ export async function POST(req: Request) {
     if (e instanceof SignupsClosedError) return NextResponse.json({ error: "signups_closed" }, { status: 403 });
     console.error("[auth] tạo profile lỗi:", e instanceof Error ? e.message : e);
   }
-  const res = NextResponse.json({ ok: true });
+  const res = NextResponse.json({ ok: true, created });
   res.cookies.set(sessionCookieName(), parsed.data.token, sessionCookieOptions(user.expiresAt));
   res.headers.set("Cache-Control", "no-store");
   return res;
