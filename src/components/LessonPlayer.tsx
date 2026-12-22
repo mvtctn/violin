@@ -44,7 +44,7 @@ function BowDemo({ pattern, caption }: { pattern: ("down" | "up")[]; caption: st
   );
 }
 
-function StepView({ step }: { step: Step }) {
+function StepView({ step, guestMode = false }: { step: Step; guestMode?: boolean }) {
   const t = useT();
   const lang = useLang();
   switch (step.kind) {
@@ -92,7 +92,7 @@ function StepView({ step }: { step: Step }) {
       return <NoteValues />;
     case "tuner-link":
       return (
-        <Link href="/tuner" className="card flex items-center gap-4 p-5 transition hover:border-gold/40">
+        <Link href={guestMode ? "/len-day-violin" : "/tuner"} className="card flex items-center gap-4 p-5 transition hover:border-gold/40">
           <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gold/20 text-gold">
             <Icon name="tuner" className="h-7 w-7" />
           </span>
@@ -110,7 +110,7 @@ function StepView({ step }: { step: Step }) {
   }
 }
 
-export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLabel, alreadyDone }: { lesson: Lesson; levelTitle: string; levelColor: string; nextHref: string | null; nextLabel: string; alreadyDone: boolean }) {
+export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLabel, alreadyDone, guestMode = false }: { lesson: Lesson; levelTitle: string; levelColor: string; nextHref: string | null; nextLabel: string; alreadyDone: boolean; guestMode?: boolean }) {
   const router = useRouter();
   const t = useT();
   const lang = useLang();
@@ -122,6 +122,11 @@ export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLab
   const onExercise = i === lesson.steps.length;
 
   async function submit(score: number) {
+    if (guestMode) {
+      const passed = score >= 70;
+      setResult({ passed, xp: passed ? 25 : 0, score });
+      return;
+    }
     setSaving(true);
     setErr(null);
     try {
@@ -139,7 +144,7 @@ export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLab
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <Link href="/learn" className="text-muted hover:text-cream">
+        <Link href={guestMode ? "/giao-trinh" : "/learn"} className="text-muted hover:text-cream">
           {t("l.path")}
         </Link>
         <span className="chip" style={{ background: levelColor + "30" }}>
@@ -184,12 +189,17 @@ export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLab
                   <button onClick={() => setResult(null)} className="btn btn-ghost">
                     {t("c.retry")}
                   </button>
-                  {result.passed && nextHref && (
+                  {result.passed && guestMode && (
+                    <Link href="/login" className="btn btn-gold">
+                      {lang === "en" ? "Sign in free to save progress & unlock Lesson 2 →" : "Đăng nhập miễn phí để lưu tiến độ & học Bài 2 →"}
+                    </Link>
+                  )}
+                  {result.passed && !guestMode && nextHref && (
                     <Link href={nextHref} className="btn btn-gold">
                       {nextLabel} →
                     </Link>
                   )}
-                  {result.passed && !nextHref && (
+                  {result.passed && !guestMode && !nextHref && (
                     <Link href="/learn" className="btn btn-gold">
                       {t("l.backPath")}
                     </Link>
@@ -217,7 +227,7 @@ export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLab
             {err && <p className="mt-3 rounded-xl bg-red-500/15 px-4 py-2 text-sm text-red-200">{err}</p>}
           </div>
         ) : (
-          <StepView step={lesson.steps[i]} />
+          <StepView step={lesson.steps[i]} guestMode={guestMode} />
         )}
       </div>
 

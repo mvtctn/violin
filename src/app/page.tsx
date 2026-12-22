@@ -91,8 +91,11 @@ export default async function HomePage() {
                   : "Lộ trình 8 cấp độ kết hợp hòa tấu mẫu thật, Tuner AudioWorklet YIN, âm nền Drone luyện cao độ, huấn luyện tư thế cục bộ và lớp học giáo viên."}
               </p>
               <div className="flex flex-wrap gap-3">
-                <Link href="/login" className="btn btn-gold">
-                  {en ? "Start learning free" : "Bắt đầu miễn phí"}
+                <Link href="/hoc-thu" className="btn btn-gold">
+                  {en ? "Try Lesson 1 free" : "Học thử Bài 1 ngay"}
+                </Link>
+                <Link href="/login" className="btn btn-ghost">
+                  {en ? "Sign in / Sign up" : "Đăng ký miễn phí"}
                 </Link>
                 <HeroListenBtn
                   labelPlay={en ? "Listen to violin sample (8s)" : "Nghe thử âm thanh (8s)"}
