@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import "./globals.css";
 import { OG_TITLE, SITE_NAME, SITE_URL, TAGLINE, alternates, siteDesc } from "@/lib/seo";
 import { PwaRegister } from "@/components/PwaRegister";
 import { getLang } from "@/i18n/server";
 import { LangProvider } from "@/lib/i18n-client";
+import { ThemeProvider, type Theme } from "@/lib/theme-client";
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
@@ -43,14 +45,18 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const lang = await getLang();
+  const [lang, jar] = await Promise.all([getLang(), cookies()]);
+  const themeCookie = jar.get("violit_theme")?.value;
+  const initialTheme: Theme = themeCookie === "light" ? "light" : "dark";
   return (
-    <html lang={lang}>
+    <html lang={lang} data-theme={initialTheme} className={initialTheme} suppressHydrationWarning>
       <body className="antialiased">
-        <LangProvider lang={lang}>
-          {children}
-          <PwaRegister />
-        </LangProvider>
+        <ThemeProvider initialTheme={initialTheme}>
+          <LangProvider lang={lang}>
+            {children}
+            <PwaRegister />
+          </LangProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

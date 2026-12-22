@@ -3,7 +3,8 @@ import { getLang } from "@/i18n/server";
 import { displayName, getCurrentUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { LangToggle } from "@/lib/i18n-client";
-import { ViolitLockup } from "@/components/art/ViolitLogo";
+import { ThemeToggle } from "@/lib/theme-client";
+import { ThemedViolitLockup } from "@/components/art/ThemedLogo";
 import { PublicHeaderClient } from "./PublicHeaderClient";
 
 const TXT = {
@@ -46,9 +47,12 @@ export async function PublicFooter() {
     <footer className="mt-20 border-t border-white/5 bg-black/20">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 text-sm sm:grid-cols-3 sm:px-8">
         <div>
-          <ViolitLockup variant="horizontal" className="h-12 w-auto" />
+          <ThemedViolitLockup variant="horizontal" className="h-12 w-auto" />
           <p className="mt-3 text-muted">{x.about}</p>
-          <LangToggle className="mt-4" />
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <LangToggle />
+            <ThemeToggle />
+          </div>
         </div>
         <div>
           <div className="mb-3 font-semibold text-cream">{x.learn}</div>

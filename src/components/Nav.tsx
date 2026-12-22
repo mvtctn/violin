@@ -4,8 +4,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { signOutEverywhere } from "@/lib/vibeauth-client";
 import { LangToggle, useLang, useT } from "@/lib/i18n-client";
+import { ThemeToggle } from "@/lib/theme-client";
 import { Icon } from "@/components/art/Icons";
-import { ViolitLockup, ViolitMark } from "@/components/art/ViolitLogo";
+import { ThemedViolitLockup, ThemedViolitMark } from "@/components/art/ThemedLogo";
 import { HeaderTimerPill } from "@/components/practice/HeaderTimerPill";
 
 type NavItem = { href: string; key: string; icon: string };
@@ -82,7 +83,7 @@ export function Nav({
     <>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/5 bg-ink/70 p-4 backdrop-blur-xl lg:flex">
         <Link href="/dashboard" className="mb-5 flex items-center px-1">
-          <ViolitLockup variant="header" className="h-10 w-auto" />
+          <ThemedViolitLockup variant="header" className="h-10 w-auto" />
         </Link>
         <nav className="flex flex-1 flex-col gap-4 overflow-y-auto pr-1">
           {canTeach && (
@@ -144,8 +145,8 @@ export function Nav({
         </nav>
         <div className="mt-3 flex items-center justify-between gap-2 px-1">
           <HeaderTimerPill />
-          <div className="ml-auto flex items-center gap-2">
-            <span className="text-xs text-muted">{t("c.lang")}</span>
+          <div className="ml-auto flex items-center gap-1.5">
+            <ThemeToggle compact />
             <LangToggle compact />
           </div>
         </div>
@@ -192,10 +193,11 @@ export function Nav({
       {/* Mobile & Tablet Top Header */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/5 bg-ink/85 px-4 py-3 backdrop-blur-xl lg:hidden">
         <Link href="/dashboard" className="flex items-center">
-          <ViolitMark className="h-9 w-9" />
+          <ThemedViolitMark className="h-9 w-9" />
         </Link>
         <div className="flex items-center gap-2 text-sm">
           <HeaderTimerPill />
+          <ThemeToggle compact />
           <LangToggle compact />
           <Link href="/awards" aria-label={t("nav.awards")} className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1">

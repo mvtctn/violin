@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ViolitLockup } from "@/components/art/ViolitLogo";
+import { ThemedViolitLockup } from "@/components/art/ThemedLogo";
+import { ThemeToggle } from "@/lib/theme-client";
 import type { AdminRole } from "@/lib/admin-auth";
 
 const ITEMS: { href: string; label: string; roles: AdminRole[] }[] = [
@@ -23,14 +24,17 @@ export function AdminNav({ role, envLabel }: { role: AdminRole; envLabel: string
   const allowed = ITEMS.filter((it) => it.roles.includes(role));
 
   return (
-    <aside className="flex w-full shrink-0 flex-col border-b border-white/10 bg-[#0D0912] p-4 lg:w-64 lg:border-r lg:border-b-0">
+    <aside className="flex w-full shrink-0 flex-col border-b border-white/10 bg-ink p-4 lg:w-64 lg:border-r lg:border-b-0">
       <div className="mb-4 flex items-center justify-between gap-2">
         <Link href="/admin" className="flex items-center">
-          <ViolitLockup variant="header" className="h-8 w-auto" />
+          <ThemedViolitLockup variant="header" className="h-8 w-auto" />
         </Link>
-        <span className={`rounded px-2 py-0.5 text-[10px] font-bold tracking-wider ${envLabel === "PRODUCTION" ? "bg-[#C55D8A] text-white" : "bg-[#5FB3A1] text-[#171020]"}`}>
-          {envLabel}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <ThemeToggle compact />
+          <span className={`rounded px-2 py-0.5 text-[10px] font-bold tracking-wider ${envLabel === "PRODUCTION" ? "bg-[#C55D8A] text-white" : "bg-[#5FB3A1] text-[#171020]"}`}>
+            {envLabel}
+          </span>
+        </div>
       </div>
       <div className="mb-3 rounded-xl border border-[#CFA55B]/30 bg-[#171020] px-3 py-1.5 text-[11px] font-semibold text-[#EED9A4] uppercase">
         Role: {role}

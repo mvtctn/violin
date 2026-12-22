@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LangToggle, useLang } from "@/lib/i18n-client";
-import { ViolitLockup } from "@/components/art/ViolitLogo";
+import { ThemeToggle } from "@/lib/theme-client";
+import { ThemedViolitLockup } from "@/components/art/ThemedLogo";
 
 const TXT = {
   vi: {
@@ -70,7 +71,7 @@ export function PublicHeaderClient({ user = null }: { user?: { name: string } | 
       >
         <nav className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 sm:px-8" aria-label={x.nav}>
           <Link href="/" className="flex items-center">
-            <ViolitLockup variant="header" className={scrolled ? "h-9 w-auto transition-all" : "h-10 w-auto transition-all"} />
+            <ThemedViolitLockup variant="header" className={scrolled ? "h-9 w-auto transition-all" : "h-10 w-auto transition-all"} />
           </Link>
 
           <div className="hidden items-center gap-5 text-sm lg:flex">
@@ -89,6 +90,7 @@ export function PublicHeaderClient({ user = null }: { user?: { name: string } | 
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 text-sm sm:gap-2">
+            <ThemeToggle compact />
             <LangToggle compact />
             {user ? (
               <>
