@@ -296,7 +296,7 @@ export function EnsembleLibrary({ songs }: { songs: Song[] }) {
   if (!song) return null;
 
   return (
-    <div className="grid h-full min-h-0 gap-3 md:grid-cols-[1fr_280px] lg:grid-cols-[1fr_340px]">
+    <div className="grid h-full min-h-0 gap-3 md:grid-cols-[1fr_250px] lg:grid-cols-[1fr_260px] xl:grid-cols-[1fr_320px]">
       {/* Cột trái: Trình phát */}
       <div className="min-h-0 min-w-0">
         <EnsemblePlayer

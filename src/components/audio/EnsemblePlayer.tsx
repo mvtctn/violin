@@ -607,9 +607,9 @@ export function EnsemblePlayer({
         const nextNoteStr = pa.nextNote ? noteName(pa.nextNote, lang) : null;
         return (
           <div className="flex min-h-[180px] flex-1 flex-col justify-center overflow-hidden bg-[#171020] px-2.5 py-2 sm:px-4 md:min-h-[200px]">
-            <div className={`grid h-full min-h-0 items-center gap-3 ${showFb ? "md:grid-cols-[1fr_196px]" : "grid-cols-1"}`}>
+            <div className={`grid h-full min-h-0 items-center gap-2.5 ${showFb ? "grid-rows-[1fr_auto] xl:grid-cols-[1fr_196px] xl:grid-rows-1" : "grid-cols-1"}`}>
               {showFb && (
-                <div className="flex h-[28vh] max-h-[46vh] min-h-[150px] w-full items-center justify-center md:h-full">
+                <div className="flex h-full max-h-[42vh] min-h-[140px] w-full items-center justify-center">
                   <Fingerboard
                     note={displayNote}
                     nextNote={pa.nextNote}
@@ -622,19 +622,19 @@ export function EnsemblePlayer({
                 </div>
               )}
 
-              {/* Ô nốt hiện tại: dải ngang gọn trên mobile, cột phải chữ to trên desktop/tablet */}
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#2A1B37] px-3.5 py-2 md:h-full md:max-h-[260px] md:flex-col md:justify-center md:py-4 md:text-center">
-                <div className="flex items-center gap-3 md:flex-col md:gap-1.5">
-                  <span className="font-display text-xl leading-tight font-bold text-[#CFA55B] tabular-nums md:text-2xl">
+              {/* Ô nốt hiện tại: dải ngang gọn trên mobile/tablet/iPad, cột phải trên desktop xl */}
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#2A1B37] px-3.5 py-2 xl:h-full xl:max-h-[260px] xl:flex-col xl:justify-center xl:py-4 xl:text-center">
+                <div className="flex items-center gap-3 xl:flex-col xl:gap-1.5">
+                  <span className="font-display text-xl leading-tight font-bold text-[#CFA55B] tabular-nums xl:text-2xl">
                     {displayNote ? noteName(displayNote, lang) : "–"}
                   </span>
                   {dispStr && dispFing && (
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs md:flex-col md:gap-1">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs xl:flex-col xl:gap-1">
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-[#171020] px-2.5 py-0.5 font-semibold text-[#F6EDDF]">
                         <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: dispStr.color }} />
                         {stringLabel(dispFing.string, lang)}
                       </span>
-                      <span className="font-display text-sm font-bold text-[#EED9A4] tabular-nums md:text-base">
+                      <span className="font-display text-sm font-bold text-[#EED9A4] tabular-nums xl:text-base">
                         {dispFing.finger === 0 ? t("m.open") : t("m.finger", { n: dispFing.finger })}
                       </span>
                       <span className="rounded-full bg-[#171020] px-2 py-0.5 text-[10px] font-bold text-[#CFA55B]">
@@ -644,7 +644,7 @@ export function EnsemblePlayer({
                   )}
                 </div>
 
-                <div className="flex flex-col items-end gap-1 md:items-center">
+                <div className="flex flex-col items-end gap-1 xl:items-center">
                   {nextNoteStr && (
                     <span className="text-[11px] text-muted">
                       {lang === "en" ? "Next:" : "Tiếp:"} <b className="text-[#F6EDDF]">{nextNoteStr}</b>
