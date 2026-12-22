@@ -5,6 +5,7 @@ import { ensureProfile } from "@/lib/progress";
 import { sql } from "@/lib/db";
 import { sendMail } from "@/lib/mailer";
 import { buildWelcomeEmail } from "@/lib/email-templates";
+import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 const body = z.object({ token: z.string().min(1).max(4096) });
@@ -12,6 +13,8 @@ const body = z.object({ token: z.string().min(1).max(4096) });
 /** Đổi JWT VibeAuth thành cookie phiên httpOnly của app. */
 export async function POST(req: Request) {
   if (!isSameOrigin(req.headers)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  const rl = checkRateLimit(`auth:${getClientIp(req)}`, 30, 60_000);
+  if (!rl.ok) return rateLimitResponse(rl.retryAfterSec);
   const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "bad_request" }, { status: 400 });
   const user = await verifyToken(parsed.data.token);

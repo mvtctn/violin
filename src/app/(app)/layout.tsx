@@ -1,5 +1,6 @@
 import { requireUser, displayName } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { BoundedTtlCache, cached } from "@/lib/cache";
 import { ensureProfile, vnToday } from "@/lib/progress";
 import { rankForLang } from "@/content/localize";
 import { getLang } from "@/i18n/server";
@@ -7,6 +8,12 @@ import { Nav } from "@/components/Nav";
 import { BadgeToast } from "@/components/BadgeToast";
 import { AppMain } from "@/components/AppMain";
 import { PracticeTimerProvider } from "@/components/practice/PracticeTimerContext";
+
+const gLayout = globalThis as unknown as { __violinPendingGrades?: BoundedTtlCache<number> };
+function pendingGradesCache() {
+  if (!gLayout.__violinPendingGrades) gLayout.__violinPendingGrades = new BoundedTtlCache<number>(1000, 20_000);
+  return gLayout.__violinPendingGrades;
+}
 
 export const dynamic = "force-dynamic";
 
@@ -23,18 +30,20 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   let pendingGrades = 0;
   if (canTeach) {
-    const rows = await sql()<{ cnt: number }[]>`
-      SELECT count(*)::int AS cnt
-      FROM submissions s
-      JOIN assignments a ON a.id = s.assignment_id
-      JOIN classes c ON c.id = a.class_id
-      WHERE s.grade IS NULL
-        AND (c.teacher_id = ${user.id} OR EXISTS (
-          SELECT 1 FROM class_members cm
-          WHERE cm.class_id = c.id AND cm.user_id = ${user.id}
-            AND cm.status = 'active' AND (cm.role = 'teacher' OR cm.member_role = 'co_teacher')
-        ))`;
-    pendingGrades = rows[0]?.cnt ?? 0;
+    pendingGrades = await cached(pendingGradesCache(), user.id, async () => {
+      const rows = await sql()<{ cnt: number }[]>`
+        SELECT count(*)::int AS cnt
+        FROM submissions s
+        JOIN assignments a ON a.id = s.assignment_id
+        JOIN classes c ON c.id = a.class_id
+        WHERE s.grade IS NULL
+          AND (c.teacher_id = ${user.id} OR EXISTS (
+            SELECT 1 FROM class_members cm
+            WHERE cm.class_id = c.id AND cm.user_id = ${user.id}
+              AND cm.status = 'active' AND (cm.role = 'teacher' OR cm.member_role = 'co_teacher')
+          ))`;
+      return rows[0]?.cnt ?? 0;
+    });
   }
 
   return (

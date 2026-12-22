@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { sql } from "./db";
+import { singleflight } from "./cache";
 
 export type FlagConfig = {
   enabled: boolean;
@@ -52,15 +53,18 @@ export function invalidateSettingsCache() {
 
 async function loadSettings(): Promise<Map<string, unknown>> {
   if (Date.now() - cache.at < TTL_MS && cache.map.size > 0) return cache.map;
-  try {
-    const rows = await sql()<{ key: string; value: unknown }[]>`SELECT key, value FROM app_settings`;
-    const m = new Map<string, unknown>();
-    for (const r of rows) m.set(r.key, r.value);
-    cache = { at: Date.now(), map: m };
-    return m;
-  } catch {
-    return cache.map;
-  }
+  return singleflight("app_settings", async () => {
+    if (Date.now() - cache.at < TTL_MS && cache.map.size > 0) return cache.map;
+    try {
+      const rows = await sql()<{ key: string; value: unknown }[]>`SELECT key, value FROM app_settings`;
+      const m = new Map<string, unknown>();
+      for (const r of rows) m.set(r.key, r.value);
+      cache = { at: Date.now(), map: m };
+      return m;
+    } catch {
+      return cache.map;
+    }
+  });
 }
 
 export async function getSetting<T>(key: string, fallback: T): Promise<T> {

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { sql } from "@/lib/db";
+import { BoundedTtlCache, cached } from "@/lib/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
 import { RecitalPlayer } from "@/components/RecitalPlayer";
@@ -20,18 +21,31 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
   };
 }
 
+type RecitalRow = { title: string; share_code: string; is_public: boolean; user_id: string; holder: string; created_at: string };
+const gRec = globalThis as unknown as { __violinRecitalCache?: BoundedTtlCache<RecitalRow | null> };
+function recitalCache() {
+  if (!gRec.__violinRecitalCache) gRec.__violinRecitalCache = new BoundedTtlCache<RecitalRow | null>(2000, 30_000);
+  return gRec.__violinRecitalCache;
+}
+
 export default async function RecitalPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
-  const user = await getCurrentUser().catch(() => null);
-  const [row] = await sql()<{ title: string; share_code: string; is_public: boolean; user_id: string; holder: string; created_at: string }[]>`
-    SELECT
-      rc.title, rc.share_code, rc.is_public, rc.user_id,
-      to_char(rc.created_at, 'YYYY-MM-DD') AS created_at,
-      CASE WHEN p.show_on_leaderboard THEN COALESCE(NULLIF(trim(p.display_name), ''), 'Violinist #' || substr(rc.user_id, 1, 4))
-           ELSE 'Violinist #' || substr(rc.user_id, 1, 4) END AS holder
-    FROM recitals rc
-    JOIN profiles p ON p.user_id = rc.user_id
-    WHERE upper(rc.share_code) = ${code.toUpperCase()}`;
+  const normCode = code.toUpperCase();
+  const [user, row] = await Promise.all([
+    getCurrentUser().catch(() => null),
+    cached(recitalCache(), normCode, async () => {
+      const [r] = await sql()<RecitalRow[]>`
+        SELECT
+          rc.title, rc.share_code, rc.is_public, rc.user_id,
+          to_char(rc.created_at, 'YYYY-MM-DD') AS created_at,
+          CASE WHEN p.show_on_leaderboard THEN COALESCE(NULLIF(trim(p.display_name), ''), 'Violinist #' || substr(rc.user_id, 1, 4))
+               ELSE 'Violinist #' || substr(rc.user_id, 1, 4) END AS holder
+        FROM recitals rc
+        JOIN profiles p ON p.user_id = rc.user_id
+        WHERE upper(rc.share_code) = ${normCode}`;
+      return r ?? null;
+    }),
+  ]);
 
   if (!row || (!row.is_public && row.user_id !== user?.id)) notFound();
 

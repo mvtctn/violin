@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { sql } from "@/lib/db";
+import { BoundedTtlCache, cached } from "@/lib/cache";
 import { getT } from "@/i18n/server";
 import { badgesFor, rankForLang } from "@/content/localize";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
@@ -15,10 +16,8 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
   };
 }
 
-export default async function PublicProfilePage({ params }: { params: Promise<{ handle: string }> }) {
-  const [{ handle }, { lang, t }] = await Promise.all([params, getT()]);
-  const db = sql();
-  const [p] = await db<{
+type PublicProfileBundle = {
+  p: {
     user_id: string;
     display_name: string;
     role: string;
@@ -29,25 +28,46 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
     is_minor: boolean;
     public_profile: boolean;
     show_certificates: boolean;
-  }[]>`
-    SELECT user_id, display_name, role, avatar_data, bio, xp, streak, is_minor, public_profile, show_certificates
-    FROM profiles
-    WHERE lower(handle) = ${handle.toLowerCase()}
-      AND public_profile = true
-      AND is_minor = false`;
+  };
+  badges: { badge_id: string }[];
+  teacher: { headline: string | null; experience_years: number | null; teaching_levels: string[]; languages: string[]; verified: boolean }[];
+  certs: { code: string; level_id: string }[];
+};
 
-  if (!p) notFound();
+const gPub = globalThis as unknown as { __violinPublicProfileCache?: BoundedTtlCache<PublicProfileBundle | null> };
+function publicProfileCache() {
+  if (!gPub.__violinPublicProfileCache) gPub.__violinPublicProfileCache = new BoundedTtlCache<PublicProfileBundle | null>(2000, 30_000);
+  return gPub.__violinPublicProfileCache;
+}
 
-  const [badges, teacher, certs] = await Promise.all([
-    db<{ badge_id: string }[]>`SELECT badge_id FROM achievements WHERE user_id = ${p.user_id} ORDER BY earned_at DESC LIMIT 12`,
-    p.role === "teacher"
-      ? db<{ headline: string | null; experience_years: number | null; teaching_levels: string[]; languages: string[]; verified: boolean }[]>`
-          SELECT headline, experience_years, teaching_levels, languages, verified FROM teacher_profiles WHERE user_id = ${p.user_id}`
-      : Promise.resolve([]),
-    p.show_certificates
-      ? db<{ code: string; level_id: string }[]>`SELECT code, level_id FROM certificates WHERE user_id = ${p.user_id} ORDER BY issued_at DESC`
-      : Promise.resolve([]),
-  ]);
+export default async function PublicProfilePage({ params }: { params: Promise<{ handle: string }> }) {
+  const [{ handle }, { lang, t }] = await Promise.all([params, getT()]);
+  const normHandle = handle.toLowerCase();
+  const bundle = await cached(publicProfileCache(), normHandle, async () => {
+    const db = sql();
+    const [p] = await db<PublicProfileBundle["p"][]>`
+      SELECT user_id, display_name, role, avatar_data, bio, xp, streak, is_minor, public_profile, show_certificates
+      FROM profiles
+      WHERE lower(handle) = ${normHandle}
+        AND public_profile = true
+        AND is_minor = false`;
+    if (!p) return null;
+
+    const [badges, teacher, certs] = await Promise.all([
+      db<{ badge_id: string }[]>`SELECT badge_id FROM achievements WHERE user_id = ${p.user_id} ORDER BY earned_at DESC LIMIT 12`,
+      p.role === "teacher"
+        ? db<PublicProfileBundle["teacher"]>`
+            SELECT headline, experience_years, teaching_levels, languages, verified FROM teacher_profiles WHERE user_id = ${p.user_id}`
+        : Promise.resolve([]),
+      p.show_certificates
+        ? db<{ code: string; level_id: string }[]>`SELECT code, level_id FROM certificates WHERE user_id = ${p.user_id} ORDER BY issued_at DESC`
+        : Promise.resolve([]),
+    ]);
+    return { p, badges, teacher, certs };
+  });
+
+  if (!bundle) notFound();
+  const { p, badges, teacher, certs } = bundle;
 
   const rank = rankForLang(p.xp, lang);
   const badgeMap = new Map(badgesFor(lang).map((b) => [b.id, b]));

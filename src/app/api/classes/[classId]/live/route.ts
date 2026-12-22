@@ -4,6 +4,7 @@ import { sql } from "@/lib/db";
 import { getClassAccess, logClassAudit } from "@/lib/class-auth";
 import { getTurnIceServers, isTurnConfigured } from "@/lib/ensemble-auth";
 import { cleanText } from "@/lib/invite";
+import { bumpRoom } from "@/lib/live-hub";
 
 export const dynamic = "force-dynamic";
 
@@ -223,6 +224,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ classId
   if (d.action === "setTempo") {
     if (!access.isStaff) return json({ error: "forbidden" }, 403);
     await db`UPDATE class_live_sessions SET tempo_bpm = ${d.tempoBpm} WHERE id = ${session.id}`;
+    bumpRoom(`class:${session.id}`);
     return json({ ok: true });
   }
 
@@ -251,6 +253,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ classId
     await db`
       INSERT INTO class_live_signals (session_id, from_user_id, to_user_id, kind, payload)
       VALUES (${session.id}, ${user.id}, ${d.toUserId ?? null}, ${d.kind}, ${JSON.stringify(cleanPayload)}::text::jsonb)`;
+    bumpRoom(`class:${session.id}`);
     return json({ ok: true });
   }
 

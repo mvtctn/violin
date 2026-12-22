@@ -1,7 +1,18 @@
 import "server-only";
 import { sql } from "./db";
 import { ALL_LESSONS, LEVELS } from "@/content/curriculum";
+import { BoundedTtlCache, cached } from "./cache";
 import type { TeacherStatus } from "./class-auth";
+
+const g = globalThis as unknown as { __violinProfileCache?: BoundedTtlCache<Profile> };
+function profileCache() {
+  if (!g.__violinProfileCache) g.__violinProfileCache = new BoundedTtlCache<Profile>(5000, 45_000);
+  return g.__violinProfileCache;
+}
+
+export function invalidateProfileCache(userId: string) {
+  profileCache().delete(userId);
+}
 
 export type Profile = {
   user_id: string;
@@ -46,20 +57,22 @@ function dayDiff(a: string, b: string) {
 }
 
 export async function ensureProfile(userId: string, email: string | null, name: string | null): Promise<Profile> {
-  const db = sql();
-  const rows = await db<Profile[]>`
-    INSERT INTO profiles (user_id, email, display_name)
-    VALUES (${userId}, ${email}, ${(name ?? "").slice(0, 60)})
-    ON CONFLICT (user_id) DO UPDATE SET email = COALESCE(EXCLUDED.email, profiles.email)
-    RETURNING
-      user_id, email, display_name, xp, streak, best_streak,
-      to_char(last_practice_date, 'YYYY-MM-DD') AS last_practice_date,
-      daily_goal_min, total_minutes, show_on_leaderboard,
-      role, onboarded, avatar_data, bio, city, skill_level, goals,
-      instrument_size, practice_reminder, locale, timezone,
-      is_minor, public_profile, handle, show_certificates, is_admin, admin_role, suspended_at::text, guardian_status,
-      teacher_status, teacher_grace_until::text`;
-  return rows[0];
+  return cached(profileCache(), userId, async () => {
+    const db = sql();
+    const rows = await db<Profile[]>`
+      INSERT INTO profiles (user_id, email, display_name)
+      VALUES (${userId}, ${email}, ${(name ?? "").slice(0, 60)})
+      ON CONFLICT (user_id) DO UPDATE SET email = COALESCE(EXCLUDED.email, profiles.email)
+      RETURNING
+        user_id, email, display_name, xp, streak, best_streak,
+        to_char(last_practice_date, 'YYYY-MM-DD') AS last_practice_date,
+        daily_goal_min, total_minutes, show_on_leaderboard,
+        role, onboarded, avatar_data, bio, city, skill_level, goals,
+        instrument_size, practice_reminder, locale, timezone,
+        is_minor, public_profile, handle, show_certificates, is_admin, admin_role, suspended_at::text, guardian_status,
+        teacher_status, teacher_grace_until::text`;
+    return rows[0];
+  });
 }
 
 export type LearnerState = {

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -65,6 +66,8 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const user = await guard(req);
   if (user instanceof Response) return user;
+  const rl = checkRateLimit(`ai:${user.id}`, 6, 60_000);
+  if (!rl.ok) return rateLimitResponse(rl.retryAfterSec);
   const parsed = bodySchema.safeParse(await readJson(req));
   if (!parsed.success) return json({ error: "bad_request" }, 400);
 

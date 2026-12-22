@@ -17,6 +17,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ code: s
 
   return new Response(new Uint8Array(row.data), {
     status: 200,
-    headers: { "Content-Type": row.mime || "audio/webm", "Cache-Control": "private, no-store" },
+    headers: {
+      "Content-Type": row.mime || "audio/webm",
+      "Cache-Control": row.is_public ? "public, max-age=300, stale-while-revalidate=600" : "private, no-store",
+    },
   });
 }
