@@ -1,19 +1,19 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { Hand, TIP_R, type DigitTarget } from "./hand";
-import { lerp, mixPose, poseAt, SCRIPTS, smooth, STRING_LEN, type Pose, type TechId } from "./motion";
+import { demoOf, type DemoId, type Focus, type Frame, type Shot, type ViewId } from "./demos";
+import { lerp, mixPose, smooth, STRING_LEN, type Pose } from "./motion";
 import { Player3D } from "./player3d";
 import { boardGap, Bow3D, makeMaterials, planeAngle, stringAt, Violin3D } from "./violin3d";
 
 /**
- * Sân khấu 3D: một cảnh duy nhất, ba máy quay. Mỗi khung hình lấy `poseAt`, đặt đàn – vĩ – tay – người theo đó,
+ * Sân khấu 3D: một cảnh duy nhất, ba máy quay. Mỗi khung hình lấy tư thế của hoạt hình đang chọn, đặt đàn – vĩ – tay – người theo đó,
  * rồi quay góc chính lên canvas lớn và lần lượt chép các góc còn lại sang canvas nhỏ.
  */
-export type ViewId = "bow" | "left" | "body";
+export type { ViewId };
 export type Anchor = { x: number; y: number; show: boolean };
 
 const V = THREE.Vector3;
-type Shot = { pos: [number, number, number]; look: [number, number, number]; fov: number };
 
 /** Góc máy cận cảnh tính theo trục của đàn; góc toàn thân theo trục của người, chếch phía cuộn đàn để tay vĩ không che mặt. */
 const SHOTS: Record<ViewId, Shot> = {
@@ -21,24 +21,27 @@ const SHOTS: Record<ViewId, Shot> = {
   left: { pos: [-17, 12, 17], look: [0.8, 27, 0.6], fov: 31 },
   body: { pos: [48, 28, 118], look: [7, 4, 14], fov: 34 },
 };
-const SHOT_FIX: Partial<Record<TechId, Partial<Record<ViewId, Partial<Shot>>>>> = {
+const SHOT_FIX: Partial<Record<DemoId, Partial<Record<ViewId, Partial<Shot>>>>> = {
   tremolo: { bow: { pos: [38, 50, 34], look: [24, -3, -6], fov: 38 } },
   harmonic: { left: { pos: [-13, 4, 31], look: [0.4, 16.6, 1.5], fov: 35 } },
   shifting: { left: { look: [0.8, 24, 1.2], fov: 33 } },
 };
 
-/** Khớp phát lực của từng kỹ thuật, được khoanh sáng. */
-type Driver = "lwrist" | "lknuckle" | "ltip" | "rwrist" | "rindex";
-const DRIVER: Record<TechId, Driver> = {
-  vibrato: "lwrist",
-  tremolo: "rwrist",
-  trill: "lknuckle",
-  spiccato: "rwrist",
-  pizzicato: "rindex",
-  harmonic: "ltip",
-  bariolage: "rwrist",
-  shifting: "lwrist",
-};
+/** Đàn dựng trước ngực (chưa đưa lên vai). */
+const LOW = basis(new V(0.52, 0.85, 0.05), new V(-0.05, -0.1, 1), new V(1, -19, 21));
+/** Tay phải cầm vĩ buông bên hông: vĩ chĩa ra trước, cán vĩ quay ra ngoài. */
+const BOW_REST = basis(new V(-0.96, 0.1, 0.12), new V(-0.05, -0.93, -0.3), new V(-25, -38, 8));
+/** Tay trái buông bên hông, ngón cái hướng ra trước. */
+const LEFT_REST = basis(new V(0.12, -1, 0.12), new V(1, 0.1, 0.1), new V(24, -51, 1));
+/** Vĩ đưa ngang trước ngực để xem cách cầm. */
+const BOW_SHOW = basis(new V(-0.12, 1, 0.1), new V(-0.12, -0.1, 1), new V(-15, -14, 26));
+
+/** Ma trận từ trục y, trục z (được nắn vuông góc với y) và gốc. */
+function basis(y: THREE.Vector3, z: THREE.Vector3, o: THREE.Vector3) {
+  const b = y.clone().normalize();
+  const c = z.clone().addScaledVector(b, -z.dot(b)).normalize();
+  return new THREE.Matrix4().makeBasis(new V().crossVectors(b, c), b, c).setPosition(o);
+}
 
 function softTexture(draw: (c: CanvasRenderingContext2D, s: number) => void) {
   const s = 128;
@@ -77,7 +80,7 @@ export class TechniqueStage {
   private placed = false;
   private thumbTurn = 0;
 
-  tech: TechId = "vibrato";
+  tech: DemoId = "vibrato";
   view: ViewId = "left";
   playing = true;
   rate = 1;
@@ -89,6 +92,10 @@ export class TechniqueStage {
   private last: Pose;
   private raf = 0;
   private prev = 0;
+  /** Vị trí đàn khi đặt trên vai */
+  private onShoulder = new THREE.Matrix4();
+  /** Đồng hồ của âm thanh: khi có, hoạt hình chạy theo tiếng đàn thay vì theo khung hình */
+  follow: (() => number | null) | null = null;
   private size = { w: 0, h: 0, dpr: 1 };
   private slow = 0;
   visible = true;
@@ -149,6 +156,7 @@ export class TechniqueStage {
     m.setPosition(new V(4.6, 3, 5.4).sub(new V(0, -15.5, 0).applyMatrix4(m)));
     this.rig.matrixAutoUpdate = false;
     this.rig.matrix.copy(m);
+    this.onShoulder.copy(m);
     scene.add(this.rig);
 
     const mats = makeMaterials();
@@ -212,11 +220,11 @@ export class TechniqueStage {
 
     const cam = () => new THREE.PerspectiveCamera(34, 1.6, 1, 600);
     this.cams = { bow: cam(), left: cam(), body: cam() };
-    this.last = poseAt(this.tech, 0);
+    this.last = demoOf(this.tech).pose(0);
   }
 
   /* ---------- Điều khiển ---------- */
-  setTech(t: TechId) {
+  setTech(t: DemoId) {
     if (t === this.tech) return;
     this.from = this.last;
     this.fade = 0;
@@ -273,6 +281,8 @@ export class TechniqueStage {
     });
     this.scene.environment?.dispose();
     this.renderer.dispose();
+    // Trình duyệt chỉ cho mở khoảng 16 ngữ cảnh WebGL; lật nhiều bài học thì phải trả lại ngay
+    this.renderer.forceContextLoss();
   }
 
   /* ---------- Một khung hình ---------- */
@@ -280,9 +290,11 @@ export class TechniqueStage {
     // Tốc độ đổi mềm khi bấm chậm / dừng
     this.speed = lerp(this.speed, this.playing ? this.rate : 0, 1 - Math.exp(-dt * 14));
     if (!this.playing && this.speed < 0.02) this.speed = 0;
-    this.time = (this.time + dt * this.speed) % SCRIPTS[this.tech].len;
+    const demo = demoOf(this.tech);
+    const heard = this.follow?.() ?? null;
+    this.time = heard ?? (this.time + dt * this.speed) % demo.len;
     this.clock += dt * (this.playing ? 1 : 0);
-    let pose = poseAt(this.tech, this.time);
+    let pose = demo.pose(this.time);
     if (this.from && this.fade < 1) {
       this.fade = Math.min(1, this.fade + dt / 0.7);
       pose = mixPose(this.from, pose, smooth(0, 1, this.fade));
@@ -311,19 +323,28 @@ export class TechniqueStage {
 
   private apply(p: Pose) {
     const { rig, player } = this;
+    if (p.raise < 1) {
+      // Đưa đàn vòng ra trước một chút để không xuyên qua ngực
+      blend(LOW, this.onShoulder, p.raise, rig.matrix);
+      rig.matrix.elements[14] += 9 * Math.sin(Math.PI * p.raise);
+    } else rig.matrix.copy(this.onShoulder);
+    this.violin.group.visible = p.violin > 0.5;
     const M = rig.matrix;
+    const inv = new THREE.Matrix4().copy(M).invert();
     const sway = Math.sin(this.clock * 0.9);
     const breathe = Math.sin(this.clock * 1.7);
 
     /* --- Vĩ và tay phải --- */
-    const bm = this.bowMatrix(p);
+    let bm = this.bowMatrix(p);
+    if (p.bowRest > 0) bm = blend(bm, new THREE.Matrix4().multiplyMatrices(inv, BOW_REST), p.bowRest);
+    if (p.bowShow > 0) bm = blend(bm, new THREE.Matrix4().multiplyMatrices(inv, BOW_SHOW), p.bowShow);
     const press = 0.22 * (p.bowLift < 0.03 ? 1 : 0) * (0.6 + 0.4 * p.bowFlex);
     const twist = p.wrist * 0.2;
     // Thế cầm vĩ, tính trong trục của vĩ
     const F = new V(0.42 + twist, -0.3, 0.85).normalize();
     const D = new V(0.22, 1, 0.1).addScaledVector(F, -new V(0.22, 1, 0.1).dot(F)).normalize();
     const palmB = new THREE.Matrix4().makeBasis(new V().crossVectors(F, D), F, D);
-    palmB.setPosition(new V(0.9, 5.4, -2.3).addScaledVector(F, -8.6));
+    palmB.setPosition(new V(0.9, 5.4 - p.squeeze * 0.9, -2.3 - p.squeeze * 0.5).addScaledVector(F, -8.6));
     const hold: [number, number, number][] = [
       [4.5, 1.75, 1.0],
       [1.7, 1.15, 1.15],
@@ -331,6 +352,12 @@ export class TechniqueStage {
       [-3.5, 2.95, 0.15],
       [0.7, 1.15, -0.95],
     ];
+    // Ngón chưa đặt lên vĩ thì nhấc ra; ngón cái ở phía dưới cán
+    hold.forEach((h, i) => {
+      const g = p.grip[i];
+      h[1] += i === 4 ? -1.6 * g : 2.3 * g;
+      h[2] += i === 4 ? -2.4 * g : 1.7 * g;
+    });
     const palmBow = new THREE.Matrix4().multiplyMatrices(bm, palmB);
     const tipsBow = hold.map((h) => new V(...h).applyMatrix4(bm));
     const poleBow = new V(0.15, 1, -0.05).transformDirection(bm);
@@ -403,16 +430,41 @@ export class TechniqueStage {
     });
     lt.push(new V(-1.95, p.handY + 0.5 + p.rock * 0.1, 0.85));
     lq.push(new V(-0.75, 0.35, -0.35));
+    const place = (goal: THREE.Matrix4, tipsTo: THREE.Vector3[], polesTo: THREE.Vector3[], k: number) => {
+      blend(lp, goal, k, lp);
+      lt.forEach((v, i) => v.lerp(tipsTo[i], k));
+      lq.forEach((v, i) => v.lerp(polesTo[i], k).normalize());
+    };
+    if (p.leftPeg > 0) {
+      const g = pegGrip(p.pegTurn);
+      place(g.palm, g.tips, g.poles, p.leftPeg);
+    }
+    if (p.leftBow > 0) {
+      // Tay trái đỡ giữa cán vĩ, đối xứng với tay phải
+      const f = new V(-0.3, -0.3, 0.85).normalize();
+      const d = new V(-0.1, 1, 0.1);
+      d.addScaledVector(f, -d.dot(f)).normalize();
+      const g = new THREE.Matrix4().makeBasis(new V().crossVectors(f, d), f, d).setPosition(new V(43, 4.6, -2.3).addScaledVector(f, -8.6)).premultiply(bm);
+      const at = [[40.5, 0.6, 1], [42.6, 0.4, 1.1], [44.9, 0.5, 1.1], [47, 1.2, 1], [42.8, 0.5, -0.9]].map(([x, y, z]) => new V(x, y, z).applyMatrix4(bm));
+      const up = new V(0, 1, 0.25).transformDirection(bm), th = new V(-0.3, -0.2, -1).transformDirection(bm);
+      place(g, at, [up, up, up, up, th], p.leftBow);
+    }
+    if (p.leftOff > 0) {
+      const g = new THREE.Matrix4().multiplyMatrices(inv, LEFT_REST);
+      const at = [[2.7, 16.4, -2.6], [0.9, 17.2, -2.8], [-1, 16.4, -2.8], [-2.9, 14.2, -2.6], [4.6, 8.6, -2.4]].map(([x, y, z]) => new V(x, y, z).applyMatrix4(g));
+      const back = new V(0, 0.2, 1).transformDirection(g), side = new V(0.8, 0.2, 0.5).transformDirection(g);
+      place(g, at, [back, back, back, back, side], p.leftOff);
+    }
     const lpW = new THREE.Matrix4().multiplyMatrices(M, lp);
     const wl = new V().setFromMatrixPosition(lpW);
-    const elbL = player.solveArm(0, wl, new V(0.15, -1, 0.35));
+    const elbL = player.solveArm(0, wl, new V(0.15, -1, 0.35).lerp(new V(0.7, 0, -0.7), p.leftOff));
     this.left.pose(lpW, elbL, targets(lt, lq));
     player.dressArm(0, wl);
 
     /* --- Dây --- */
     const pulling = p.pizz > 0.99 && p.pluckZ < 0.001;
     p.strings.forEach((s, i) => {
-      const f = p.fingers.reduce((a, q) => (Math.abs(q.str - i) < 0.01 && q.press > a.press ? q : a), { press: 0, y: s.stop } as { press: number; y: number });
+      const f = p.fingers.reduce((a, q) => (Math.abs(q.str - i) < 0.01 && q.press > 0.02 && (a.press < 0.5 || q.y < a.y) ? q : a), { press: 0, y: s.stop } as { press: number; y: number });
       this.violin.setString(i, {
         amp: s.amp,
         mode: s.mode,
@@ -423,10 +475,13 @@ export class TechniqueStage {
       });
     });
 
+    this.violin.turnPeg(p.pegTurn);
+
     /* --- Đầu và nét mặt: nghiêng theo câu nhạc, chớp mắt --- */
     const stroke = (p.bowS - 32) / 24;
-    player.head.position.set(1.9, 16.8 + breathe * 0.1, 3.4);
-    player.head.rotation.set(0.22 + 0.02 * sway, 0.7 + 0.03 * stroke, -0.16 - 0.03 * sway - 0.02 * stroke, "YXZ");
+    const c = p.chin;
+    player.head.position.set(1.9 * c, lerp(18.2, 16.8, c) + breathe * 0.1, lerp(1.6, 3.4, c));
+    player.head.rotation.set(lerp(0.06, 0.22, c) + 0.02 * sway, lerp(0.22, 0.7, c) + 0.03 * stroke, -0.16 * c - 0.03 * sway - 0.02 * stroke, "YXZ");
     player.torso.rotation.set(0, 0.02 * stroke, 0.012 * sway);
     const b = this.clock % 3.7;
     const blink = b < 0.16 ? Math.abs(b / 0.08 - 1) : 1;
@@ -436,18 +491,15 @@ export class TechniqueStage {
   }
 
   private effects(p: Pose) {
-    /* Vòng sáng ở khớp phát lực */
-    const d = DRIVER[this.tech];
-    const at = new V();
-    if (d === "lwrist" || d === "rwrist") at.setFromMatrixPosition((d === "lwrist" ? this.left : this.right).mesh.skeleton.bones[0].matrixWorld);
-    else if (d === "lknuckle") at.copy(this.left.joints[1][0]);
-    else if (d === "ltip") at.copy(this.left.joints[3][3]);
-    else at.copy(this.right.joints[0][3]);
-    this.ring.position.copy(at);
+    /* Vòng sáng ở chỗ đang nói tới */
+    const focus = demoOf(this.tech).focus?.(this.time) ?? null;
     const pulse = 0.5 + 0.5 * Math.sin(this.clock * 4);
-    const size = d.endsWith("wrist") ? 7.5 : 3.4;
-    this.ring.scale.setScalar(size * (1 + 0.1 * pulse));
-    (this.ring.material as THREE.SpriteMaterial).opacity = 0.3 + 0.3 * pulse;
+    this.ring.visible = focus !== null;
+    if (focus) {
+      const size = this.focusPoint(focus, this.ring.position);
+      this.ring.scale.setScalar(size * (1 + 0.1 * pulse));
+      (this.ring.material as THREE.SpriteMaterial).opacity = 0.3 + 0.3 * pulse;
+    }
 
     /* Điểm nút của bồi âm */
     const nodeOn = Math.max(...p.strings.map((s) => s.mode));
@@ -461,14 +513,15 @@ export class TechniqueStage {
     const col = this.dust.geometry.getAttribute("color") as THREE.BufferAttribute;
     const rate = 46, life = 1.3;
     const lastId = Math.floor(this.time * rate);
+    const demo = demoOf(this.tech);
     for (let i = 0; i < DUST; i++) {
       const id = lastId - i;
       const born = id / rate;
       const age = this.time - born;
       let a = 0;
       if (born >= 0 && age < life && p.pizz < 0.5 && this.fade === 1) {
-        const q = poseAt(this.tech, born);
-        const q0 = poseAt(this.tech, Math.max(0, born - 0.02));
+        const q = demo.pose(born);
+        const q0 = demo.pose(Math.max(0, born - 0.02));
         const v = Math.abs(q.bowS - q0.bowS) / 0.02;
         const touch = q.bowLift < 0.05;
         // Vĩ nảy tung bụi mạnh ngay lúc chạm dây
@@ -493,7 +546,7 @@ export class TechniqueStage {
       const span = this.tech === "tremolo" || this.tech === "trill" ? 0.12 : 0.42;
       const a = new V(), b = new V(), m = new THREE.Matrix4();
       for (let i = 0; i < TRAIL; i++) {
-        const q = poseAt(this.tech, Math.max(0, this.time - (i / TRAIL) * span));
+        const q = demo.pose(Math.max(0, this.time - (i / TRAIL) * span));
         if (this.tech === "pizzicato") {
           const s = stringAt(q.pluckStr, 8.4);
           a.set(s.x + q.pluckX - 0.3, 8.0, s.z + q.pluckZ + 0.1);
@@ -519,14 +572,35 @@ export class TechniqueStage {
     }
   }
 
-  private shot(view: ViewId): { pos: THREE.Vector3; look: THREE.Vector3; fov: number } {
-    const s = { ...SHOTS[view], ...SHOT_FIX[this.tech]?.[view] };
-    const pos = new V(...s.pos), look = new V(...s.look);
-    if (view !== "body") {
-      this.toWorld(pos);
-      this.toWorld(look);
+  /** Đặt `out` vào chỗ cần nhấn mạnh, trả về cỡ vòng sáng. */
+  private focusPoint(f: Focus, out: THREE.Vector3): number {
+    if ("at" in f) {
+      this.place(out.set(...f.at), f.frame);
+      return f.size ?? 6;
     }
-    return { pos, look, fov: s.fov };
+    if ("rfinger" in f) out.copy(this.right.joints[f.rfinger][3]);
+    else if ("lfinger" in f) out.copy(this.left.joints[f.lfinger][3]);
+    else if (f.driver === "lwrist" || f.driver === "rwrist") {
+      out.setFromMatrixPosition((f.driver === "lwrist" ? this.left : this.right).mesh.skeleton.bones[0].matrixWorld);
+      return 7.5;
+    } else if (f.driver === "lknuckle") out.copy(this.left.joints[1][0]);
+    else if (f.driver === "ltip") out.copy(this.left.joints[3][3]);
+    else out.copy(this.right.joints[0][3]);
+    return 3.4;
+  }
+
+  /** Đổi một điểm từ trục đàn / trục vĩ sang trục của cảnh. */
+  private place(v: THREE.Vector3, frame: Frame) {
+    if (frame === "bow") v.applyMatrix4(this.bow.group.matrix);
+    return frame === "world" ? v : this.toWorld(v);
+  }
+
+  private shot(view: ViewId, main = false): { pos: THREE.Vector3; look: THREE.Vector3; fov: number } {
+    const demo = demoOf(this.tech);
+    const own = (main && demo.tour?.[demo.cue(this.time)]) || demo.shots?.[view];
+    const s: Shot = own ?? { ...SHOTS[view], ...SHOT_FIX[this.tech]?.[view] };
+    const frame = s.frame ?? (view === "body" ? "world" : "rig");
+    return { pos: this.place(new V(...s.pos), frame), look: this.place(new V(...s.look), frame), fov: s.fov };
   }
 
   private aim(cam: THREE.PerspectiveCamera, pos: THREE.Vector3, look: THREE.Vector3, fov: number, aspect: number) {
@@ -570,7 +644,7 @@ export class TechniqueStage {
     }
 
     // Góc chính: máy bay mềm sang vị trí mới, hơi trôi nhẹ như cầm tay
-    const s = this.shot(this.view);
+    const s = this.shot(this.view, true);
     const o = this.orbit;
     if (!o.held) {
       const k = Math.exp(-dt * 2.2);
@@ -608,16 +682,40 @@ export class TechniqueStage {
     else if (this.tech === "shifting") main.copy(this.left.joints[0][3]);
     else if (this.tech === "pizzicato") main.copy(this.right.joints[0][3]);
     else this.toWorld(stringAt(p.bowPlane, p.bowY, main));
-    return [main, this.ring.position.clone()].map((v) => {
+    const d = demoOf(this.tech);
+    if (d.melody) {
+      // Bài có nốt: góc tay trái theo ngón đang bấm, góc toàn thân theo cổ tay phải
+      const f = d.focus?.(this.time);
+      if (this.view === "left" && f) this.focusPoint(f, main);
+    }
+    const lit = this.ring.position.clone();
+    if (d.melody) this.focusPoint({ driver: "rwrist" }, lit);
+    const pointed = d.melody ? true : this.ring.visible;
+    return [main, lit].map((v, i) => {
       v.project(this.main);
-      return { x: (v.x * 0.5 + 0.5) * this.size.w, y: (-v.y * 0.5 + 0.5) * this.size.h, show: Math.abs(v.x) < 0.94 && Math.abs(v.y) < 0.9 && v.z < 1 };
+      return { x: (v.x * 0.5 + 0.5) * this.size.w, y: (-v.y * 0.5 + 0.5) * this.size.h, show: (i === 0 || pointed) && Math.abs(v.x) < 0.94 && Math.abs(v.y) < 0.9 && v.z < 1 };
     });
   }
 }
 
-function blend(a: THREE.Matrix4, b: THREE.Matrix4, k: number) {
+function blend(a: THREE.Matrix4, b: THREE.Matrix4, k: number, out = new THREE.Matrix4()) {
   const pa = new V(), pb = new V(), s = new V(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
   a.decompose(pa, qa, s);
   b.decompose(pb, qb, s);
-  return new THREE.Matrix4().compose(pa.lerp(pb, k), qa.slerp(qb, k), new V(1, 1, 1));
+  return out.compose(pa.lerp(pb, k), qa.slerp(qb, k), new V(1, 1, 1));
+}
+
+/** Tay trái nắm trục dây La (trong trục đàn): ngón cái và ngón trỏ kẹp hai mặt trục, xoay cùng trục. */
+function pegGrip(turn: number) {
+  const head = new V(4.1, 38.8, 0.1);
+  const f = new V(-0.86, 0.38, 0.34).normalize();
+  const d = new V(0.1, 0.5, 0.86);
+  d.addScaledVector(f, -d.dot(f)).normalize();
+  const palm = new THREE.Matrix4().makeBasis(new V().crossVectors(f, d), f, d).setPosition(head.clone().addScaledVector(f, -14.2).addScaledVector(d, 1.6));
+  palm.premultiply(new THREE.Matrix4().makeTranslation(head.x, head.y, head.z).multiply(new THREE.Matrix4().makeRotationX(turn * 0.5)).multiply(new THREE.Matrix4().makeTranslation(-head.x, -head.y, -head.z)));
+  const around = (r: number, a: number, x = 0) => new V(head.x + x, head.y + r * Math.cos(a), head.z + r * Math.sin(a));
+  const a = turn + 0.6;
+  const tips = [around(0.95, a, 0.1), around(1.15, a - 0.75, 0.7), around(2.4, a - 0.9, 1.6), around(3.2, a - 1, 2.4), around(0.95, a + Math.PI, 0.1)];
+  const poles = [d, d, d, d, d.clone().negate()].map((v, i) => v.clone().add(new V(i === 4 ? 0.4 : 0, i === 4 ? -0.4 : 0.6, 0)).normalize());
+  return { palm, tips, poles };
 }

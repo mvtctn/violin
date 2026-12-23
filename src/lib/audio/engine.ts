@@ -1040,13 +1040,13 @@ export class Ensemble {
 export function playSpec(
   spec: string,
   bpm = 80,
-  opts: { vibrato?: boolean; staccato?: boolean; pizzicato?: boolean; tremolo?: boolean; trill?: boolean; harmonic?: boolean } = {},
+  opts: { vibrato?: boolean; staccato?: boolean; pizzicato?: boolean; tremolo?: boolean; trill?: boolean; harmonic?: boolean; /** giây chờ trước nốt đầu */ delay?: number } = {},
 ) {
   const c = audio();
   void preloadEnsembleSamples(["violin", "woodblock"]);
   const bus = makeBus(1, 0, "violin");
   const track: Tracked[] = [];
-  const t0 = c.currentTime + 0.08;
+  const t0 = c.currentTime + 0.08 + (opts.delay ?? 0);
   const spb = 60 / bpm;
   if (spec.startsWith("CHORD:")) {
     const pBus = makeBus(1, 0);

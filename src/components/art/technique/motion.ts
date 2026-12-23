@@ -48,6 +48,30 @@ export type Pose = {
   pitch: number;
   /** Độ to 0..1 */
   level: number;
+
+  /* --- Chỉ dùng trong hoạt hình bài học --- */
+  /** 1 = đàn trên vai, 0 = đàn dựng trước ngực */
+  raise: number;
+  /** 1 = cằm tựa lên cằm tì, 0 = đầu ngẩng thẳng */
+  chin: number;
+  /** 0 = giấu đàn (bài tập cầm vĩ) */
+  violin: number;
+  /** 1 = tay trái buông xuống bên hông */
+  leftOff: number;
+  /** 1 = tay trái đỡ giữa cán vĩ */
+  leftBow: number;
+  /** 1 = tay trái vặn trục dây La */
+  leftPeg: number;
+  /** Góc xoay của trục dây La (rad) */
+  pegTurn: number;
+  /** 1 = tay phải cầm vĩ buông bên hông */
+  bowRest: number;
+  /** 1 = vĩ đưa ra trước ngực để xem cách cầm */
+  bowShow: number;
+  /** Độ nhấc của năm ngón tay phải khỏi cán vĩ: trỏ, giữa, áp út, út, cái */
+  grip: number[];
+  /** Bàn tay phải nhún: −1 duỗi … 1 co */
+  squeeze: number;
 };
 
 export type Script = { len: number; /** mốc bắt đầu của từng phụ đề */ cues: number[] };
@@ -78,7 +102,7 @@ export function cueAt(tech: TechId, time: number): number {
 
 /* ---------- Hàm nhịp chuyển động ---------- */
 const TAU = Math.PI * 2;
-const mod = (a: number, n: number) => ((a % n) + n) % n;
+export const mod = (a: number, n: number) => ((a % n) + n) % n;
 export const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 /** Vào chậm – ra chậm */
@@ -114,10 +138,10 @@ export function cycles(keys: [number, number][], t: number): number {
 
 /** Điểm bấm của nốt cao hơn dây buông `semi` nửa cung. */
 export const stopY = (semi: number) => STRING_LEN * 2 ** (-semi / 12);
-const OPEN = [-14, -7, 0, 7];
+export const OPEN = [-14, -7, 0, 7];
 
 /** Kéo vĩ dài qua lại giữa hai điểm, chậm lại ở chỗ đổi chiều. */
-function legato(t: number, period: number, from: number, to: number) {
+export function legato(t: number, period: number, from: number, to: number) {
   const p = mod(t / period, 1);
   const tri = p < 0.5 ? p * 2 : 2 - p * 2;
   const e = 0.08;
@@ -134,7 +158,7 @@ function hammer(p: number) {
   return 1;
 }
 
-function base(): Pose {
+export function base(): Pose {
   return {
     bowS: 30,
     bowLift: 0,
@@ -152,10 +176,21 @@ function base(): Pose {
     strings: [0, 1, 2, 3].map(() => ({ amp: 0, mode: 0, stop: STRING_LEN })),
     pitch: 0,
     level: 0,
+    raise: 1,
+    chin: 1,
+    violin: 1,
+    leftOff: 0,
+    leftBow: 0,
+    leftPeg: 0,
+    pegTurn: 0,
+    bowRest: 0,
+    bowShow: 0,
+    grip: [0, 0, 0, 0, 0],
+    squeeze: 0,
   };
 }
 
-function hold(p: Pose, finger: number, str: number, semi: number, press = 1) {
+export function hold(p: Pose, finger: number, str: number, semi: number, press = 1) {
   p.fingers[finger] = { y: stopY(semi), str, lift: 0, press };
   if (press > 0.5) p.strings[str].stop = stopY(semi);
 }

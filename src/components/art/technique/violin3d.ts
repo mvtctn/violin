@@ -413,6 +413,7 @@ export class Violin3D {
       peg.rotation.z = (-s * Math.PI) / 2;
       peg.rotation.y = 0.5 * s;
       peg.position.set(s * 1.4, y, 0.1);
+      this.pegs.push({ peg, at: peg.quaternion.clone() });
       g.add(peg);
     });
 
@@ -488,6 +489,13 @@ export class Violin3D {
     }
   }
   private radii: number[] = [];
+  private pegs: { peg: THREE.Group; at: THREE.Quaternion }[] = [];
+
+  /** Xoay trục dây La quanh thân trục. */
+  turnPeg(angle: number) {
+    const { peg, at } = this.pegs[3];
+    peg.quaternion.copy(at).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -angle));
+  }
 
   /**
    * Cập nhật dây. `press` là điểm ngón ấn (dây gập xuống bàn phím), `pull` là chỗ ngón gẩy kéo lệch dây.

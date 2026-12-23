@@ -8,8 +8,11 @@ import { REPERTOIRE_EN } from "./repertoire/en";
 function lessonEN(l: Lesson): Lesson {
   const tr = LESSONS_EN[l.id];
   if (!tr) return l;
-  const steps = l.steps.map((s, i) => {
-    const e = tr.steps[i];
+  // Bước hoạt hình không có trong bản dịch nên không tính vào thứ tự
+  let i = 0;
+  const steps = l.steps.map((s) => {
+    if (s.kind === "anim") return s;
+    const e = tr.steps[i++];
     if (!e) return s;
     const out = { ...s } as Record<string, unknown>;
     for (const k of ["title", "body", "text", "caption"] as const) if (e[k] !== undefined && k in out) out[k] = e[k];
