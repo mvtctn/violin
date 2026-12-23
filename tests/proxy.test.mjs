@@ -9,12 +9,27 @@ test("khách mở Phòng hòa tấu được chuyển sang trang nghe nhạc, gi
   const res = go("/ensemble?song=twinkle");
   assert.equal(res.status, 307);
   const to = new URL(res.headers.get("location"));
-  assert.equal(to.pathname + to.search, "/nghe-nhac?song=twinkle");
+  assert.equal(to.pathname + to.search, "/nghe-nhac/twinkle");
+  const direct = go("/ensemble/twinkle?lang=en");
+  assert.equal(direct.status, 307);
+  assert.equal(direct.headers.get("location"), "https://violin.test/nghe-nhac/twinkle?lang=en");
+});
+
+test("link cũ ?song= chuyển hẳn sang địa chỉ riêng của bài, giữ tham số khác", () => {
+  const listen = go("/nghe-nhac?song=twinkle&utm_source=fb");
+  assert.equal(listen.status, 308);
+  assert.equal(listen.headers.get("location"), "https://violin.test/nghe-nhac/twinkle?utm_source=fb");
+  const room = go("/ensemble?song=twinkle&bars=1-4", "violin_session=x");
+  assert.equal(room.status, 308);
+  assert.equal(room.headers.get("location"), "https://violin.test/ensemble/twinkle?bars=1-4");
+  for (const p of ["/nghe-nhac", "/nghe-nhac/twinkle", "/nghe-nhac?song=", "/nghe-nhac?song=..%2Fadmin", "/nghe-nhac?song=%2F%2Fevil.com"]) {
+    assert.equal(go(p).headers.get("location"), null, p);
+  }
 });
 
 test("người có phiên đăng nhập vẫn vào Phòng hòa tấu", () => {
   for (const c of ["__Host-violin_session=x", "violin_session=x"]) {
-    assert.equal(go("/ensemble?song=twinkle", c).headers.get("location"), null);
+    assert.equal(go("/ensemble/twinkle", c).headers.get("location"), null);
   }
 });
 

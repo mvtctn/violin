@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { safeNext } from "@/lib/safe-next";
 
 test("giữ đường dẫn trong site", () => {
-  for (const p of ["/join/ABC123", "/ensemble?song=twinkle", "/ban-nhac/twinkle#sheet", "/", "/apify"]) assert.equal(safeNext(p), p);
+  for (const p of ["/join/ABC123", "/ensemble/twinkle?bars=1-4", "/ban-nhac/twinkle#sheet", "/", "/apify"]) assert.equal(safeNext(p), p);
 });
 
 test("bỏ địa chỉ dẫn ra ngoài site", () => {

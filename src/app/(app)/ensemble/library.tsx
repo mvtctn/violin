@@ -1,10 +1,11 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import type { Song, SongInfo } from "@/content/songs";
 import type { Mix } from "@/lib/audio/engine";
 import { useLang, useT } from "@/lib/i18n-client";
 import { fetchSong, useOpenSong } from "@/lib/song-client";
+import { songListenTitle } from "@/lib/song-seo";
 import { EnsemblePlayer, type LoopMode } from "@/components/audio/EnsemblePlayer";
 import { DEFAULT_MIX, formatTime, songDurationAt } from "@/components/audio/usePlayAlong";
 import { Icon } from "@/components/art/Icons";
@@ -38,7 +39,10 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
   const t = useT();
   const lang = useLang();
   const searchParams = useSearchParams();
-  const urlSong = searchParams.get("song");
+  const base = guest ? "/nghe-nhac" : "/ensemble";
+  // Đọc từ địa chỉ chứ không từ props: chuyển bài chỉ đổi địa chỉ, nên props còn giữ bài cũ khi bấm Quay lại
+  const pathname = usePathname();
+  const urlSong = pathname.startsWith(`${base}/`) ? pathname.slice(base.length + 1) : null;
   const urlBars = /^(\d{1,4})-(\d{1,4})$/.exec(searchParams.get("bars") ?? "");
 
   const [tier, setTier] = useState<TierKey>("all");
@@ -60,7 +64,7 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
   const listRef = useRef<HTMLDivElement>(null);
   const sheetTouchStartY = useRef<number | null>(null);
 
-  // Đọc localStorage một lần khi mount (ưu tiên ?song= trên URL nếu có)
+  // Đọc localStorage một lần khi mount (ưu tiên bài ghi trên URL nếu có)
   useEffect(() => {
     try {
       const savedTier = localStorage.getItem("violit-ens-tier") as TierKey | null;
@@ -72,18 +76,22 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
       // Khách không bật lại được nhạc cụ đã tắt từ lần đăng nhập trước, nên luôn nghe đủ các bè
       const rawMix = guest ? null : localStorage.getItem("violit-ens-mix");
       if (rawMix) setSavedMix({ ...DEFAULT_MIX, ...JSON.parse(rawMix) });
-      if (!urlSong) {
-        const lastSong = localStorage.getItem("violit-ens-song");
-        if (lastSong && lastSong !== initial.id && songs.some((s) => s.id === lastSong)) {
-          setSel(lastSong);
-          void open(lastSong);
-        }
+      const wanted = urlSong ?? localStorage.getItem("violit-ens-song");
+      if (wanted && wanted !== initial.id && songs.some((s) => s.id === wanted)) {
+        setSel(wanted);
+        void open(wanted);
       }
     } catch {
       /* ignore */
     }
     setHydrated(true);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Chuyển bài không tải lại trang nên tiêu đề tab phải tự đổi theo địa chỉ
+  const urlTitle = songs.find((s) => s.id === urlSong)?.title;
+  useEffect(() => {
+    if (urlTitle) document.title = `${guest ? songListenTitle(urlTitle, lang === "en") : `${urlTitle} – ${t("nav.ensemble")}`} · Violit`;
+  }, [guest, lang, t, urlTitle]);
 
   const list = useMemo(() => {
     const query = q.trim().toLowerCase();
@@ -127,15 +135,16 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
       } catch {
         /* ignore */
       }
-      if (hydrated) {
+      // Đang tải mà người dùng đã sang trang khác thì không ghi đè địa chỉ trang đó
+      if (hydrated && (window.location.pathname === base || window.location.pathname.startsWith(`${base}/`))) {
         const params = new URLSearchParams(searchParams.toString());
-        params.set("song", id);
         params.delete("bars");
+        const query = params.toString();
         // Chỉ đổi địa chỉ, không tải lại dữ liệu cả kho nhạc mỗi lần chuyển bài
-        window.history.replaceState(null, "", `${guest ? "/nghe-nhac" : "/ensemble"}?${params.toString()}`);
+        window.history.replaceState(null, "", `${base}/${id}${query ? `?${query}` : ""}`);
       }
     },
-    [guest, hydrated, open, searchParams],
+    [base, hydrated, open, searchParams],
   );
 
   const pickPrev = useCallback(() => {
@@ -347,7 +356,7 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
           isLastInList={activeIdx < 0 || activeIdx >= list.length - 1}
           onLocked={guest ? setLocked : undefined}
         />
-        {locked && <SignInDialog feature={locked} next={`/nghe-nhac?song=${song.id}`} onClose={closeLocked} />}
+        {locked && <SignInDialog feature={locked} next={`/nghe-nhac/${song.id}`} onClose={closeLocked} />}
       </div>
 
       {/* Danh sách bài: tự giãn hết phần không gian còn lại dưới trình phát trên iPad/Surface, cột phải trên Desktop xl */}
