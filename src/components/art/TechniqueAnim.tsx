@@ -1,34 +1,80 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointer } from "react";
 import { useLang } from "@/lib/i18n-client";
-import { BowShape } from "./Bow";
-import { ViolinShape } from "./Violin";
+import { cueAt, poseAt, SCRIPTS, type TechId } from "./technique/motion";
+import type { Anchor, TechniqueStage, ViewId } from "./technique/stage";
 
-export type TechId = "vibrato" | "tremolo" | "trill" | "spiccato" | "pizzicato" | "harmonic" | "bariolage" | "shifting";
-type Angle = "all" | "bow" | "left" | "body";
+export type { TechId };
+
+const VIEWS: ViewId[] = ["bow", "left", "body"];
+/** Góc máy nơi thấy rõ nhất chuyển động chính */
+const HOME: Record<TechId, ViewId> = {
+  vibrato: "left",
+  tremolo: "bow",
+  trill: "left",
+  spiccato: "bow",
+  pizzicato: "bow",
+  harmonic: "left",
+  bariolage: "bow",
+  shifting: "left",
+};
+/** Các nốt làm mốc trên dải cao độ: [nửa cung trên La 4, tên Việt, tên Anh] */
+const GUIDES: Record<TechId, [number, string, string][]> = {
+  vibrato: [[4, "Đô♯5", "C♯5"]],
+  tremolo: [[7, "Mi5", "E5"], [9, "Fa♯5", "F♯5"]],
+  trill: [[2, "Si4", "B4"], [4, "Đô♯5", "C♯5"]],
+  spiccato: [[-2, "Sol4", "G4"]],
+  pizzicato: [[-7, "Rê4", "D4"], [0, "La4", "A4"], [5, "Rê5", "D5"], [9, "Fa♯5", "F♯5"]],
+  harmonic: [[0, "La4", "A4"], [12, "La5", "A5"]],
+  bariolage: [[0, "La4", "A4"], [9, "Fa♯5", "F♯5"]],
+  shifting: [[2, "Si4", "B4"], [5, "Rê5", "D5"]],
+};
 
 const TXT = {
   vi: {
-    all: "Cả 3 góc",
-    bow: "Góc cây vĩ & tiếp xúc",
-    left: "Góc ngón tay & dây đàn",
-    body: "Góc khớp chuyển động",
+    bow: "Cây vĩ và dây",
+    left: "Ngón tay trái",
+    body: "Toàn thân",
     slow: "0.5× Chậm",
     normal: "1× Chuẩn",
     pause: "❚❚ Tạm dừng",
     play: "▶ Chạy hoạt hình",
-    frog: "Gót",
-    bal: "Cân bằng",
-    mid: "Giữa",
-    tip: "Ngọn",
-    bridge: "Ngựa đàn",
-    fb: "Bàn phím",
-    pos1: "Thế 1",
-    pos3: "Thế 3",
-    node: "Nút ½ dây (không ấn phím)",
-    gap: "Hở phím",
-    anchored: "Đầu ngón cố định",
-    uArc: "Quỹ đạo chữ U",
+    stage: "Hoạt hình 3D",
+    drag: "Kéo để xoay góc nhìn",
+    pitch: "Cao độ nghe được",
+    seek: "Tua hoạt hình",
+    loading: "Đang dựng sân khấu…",
+    failed: "Trình duyệt này không hiện được hình 3D. Bạn vẫn có thể đọc các bước và nghe mẫu ở bên cạnh.",
+    point: {
+      vibrato: "Đầu ngón giữ nguyên chỗ",
+      tremolo: "Chỉ dùng 2–3 cm lông vĩ",
+      trill: "Ngón rơi xuống như búa đàn",
+      spiccato: "Vĩ vẽ hình chữ U",
+      pizzicato: "Gẩy bằng thịt đầu ngón",
+      harmonic: "Nút ½ dây: chạm hờ, không ấn",
+      bariolage: "Vĩ lăn giữa dây La và dây Mi",
+      shifting: "Ngón vẫn chạm dây khi lướt",
+    },
+    driver: {
+      vibrato: "Cổ tay trái lắc",
+      tremolo: "Cổ tay phải lắc",
+      trill: "Khớp gốc ngón tay",
+      spiccato: "Cổ tay phải mềm",
+      pizzicato: "Ngón trỏ phải",
+      harmonic: "Ngón út chạm nhẹ",
+      bariolage: "Cổ tay phải xoay",
+      shifting: "Cả bàn tay cùng trượt",
+    },
+    cues: {
+      vibrato: ["Bấm nốt, thả lỏng", "Lăn chậm về phía cuộn đàn rồi trở lại", "Nhanh dần, biên độ nhỏ lại", "Đều 5–6 lần mỗi giây"],
+      tremolo: ["Đặt vĩ ở 1/3 phía ngọn", "Lắc cổ tay chậm", "Nhanh dần, biên độ nhỏ lại", "Rung liên tục, cánh tay trên yên"],
+      trill: ["Ngón 1 giữ dây, ngón 2 chờ phía trên", "Thả rơi, rồi để ngón bật lên", "Nhanh dần, nhấc thấp dần", "Láy đều, bàn tay lỏng"],
+      spiccato: ["Tìm điểm cân bằng của vĩ", "Vẽ chữ U chậm: rơi, chạm, nảy", "Để cán vĩ tự nảy theo nhịp"],
+      pizzicato: ["Đặt thịt đầu ngón lên dây", "Kéo dây sang ngang", "Thả ra, tay vẽ vòng tròn"],
+      harmonic: ["Dây buông: rung một bụng sóng", "Ngón út hạ xuống giữa dây", "Chạm hờ: dây chia thành hai bụng", "Vĩ nhanh và nhẹ, gần ngựa đàn"],
+      bariolage: ["Giữ ngón 1 trên dây Mi", "Lăn vĩ chậm: Mi, La, Mi, La", "Cổ tay vẽ số 8 nhỏ, đều nhịp"],
+      shifting: ["Bấm chắc nốt", "Thả lỏng, ngón vẫn chạm dây", "Bàn tay và ngón cái trượt cùng lúc", "Tới nơi rồi mới bấm lại"],
+    },
     bowNote: {
       vibrato: "Kéo vĩ dài đều ở nửa giữa, gần ngựa đàn vừa phải",
       tremolo: "Rung cổ tay ở 1/3 ngọn vĩ, biên độ nhỏ 2–3 cm",
@@ -61,26 +107,49 @@ const TXT = {
     },
   },
   en: {
-    all: "All 3 angles",
-    bow: "Bow & Contact Point",
-    left: "Finger & String Profile",
-    body: "Joint Mechanics",
+    bow: "Bow and strings",
+    left: "Left-hand fingers",
+    body: "Whole body",
     slow: "0.5× Slow",
     normal: "1× Normal",
     pause: "❚❚ Pause",
     play: "▶ Animate",
-    frog: "Frog",
-    bal: "Balance",
-    mid: "Middle",
-    tip: "Tip",
-    bridge: "Bridge",
-    fb: "Fingerboard",
-    pos1: "1st Pos",
-    pos3: "3rd Pos",
-    node: "½ Node (no press)",
-    gap: "Air gap",
-    anchored: "Tip anchored",
-    uArc: "U-shaped bounce",
+    stage: "3D animation",
+    drag: "Drag to turn the view",
+    pitch: "Pitch you hear",
+    seek: "Scrub the animation",
+    loading: "Setting the stage…",
+    failed: "This browser cannot show 3D. You can still read the steps and play the demo alongside.",
+    point: {
+      vibrato: "Fingertip stays in place",
+      tremolo: "Only 2–3 cm of hair",
+      trill: "Finger drops like a hammer",
+      spiccato: "The bow draws a U",
+      pizzicato: "Pluck with the fleshy pad",
+      harmonic: "½ node: touch, do not press",
+      bariolage: "Bow rolls between A and E",
+      shifting: "Finger stays on the string",
+    },
+    driver: {
+      vibrato: "Left wrist rocks",
+      tremolo: "Right wrist shakes",
+      trill: "Base knuckle",
+      spiccato: "Supple right wrist",
+      pizzicato: "Right index finger",
+      harmonic: "Pinky touches lightly",
+      bariolage: "Right wrist rolls",
+      shifting: "Whole hand glides",
+    },
+    cues: {
+      vibrato: ["Stop the note, stay loose", "Roll slowly towards the scroll and back", "Faster, with a narrower swing", "Steady at 5–6 per second"],
+      tremolo: ["Set the bow in the upper third", "Shake the wrist slowly", "Faster, with a smaller swing", "Continuous, upper arm still"],
+      trill: ["Finger 1 holds, finger 2 waits above", "Drop, then let it spring up", "Faster, lifting less", "Even trill, loose hand"],
+      spiccato: ["Find the balance point", "Slow U shape: drop, brush, bounce", "Let the stick bounce in time"],
+      pizzicato: ["Place the pad on the string", "Pull the string sideways", "Release and circle back"],
+      harmonic: ["Open string: one loop", "Pinky comes down at the middle", "Light touch: the string splits in two", "Fast, light bow near the bridge"],
+      bariolage: ["Hold finger 1 on E", "Roll slowly: E, A, E, A", "Small figure-8 in the wrist, in time"],
+      shifting: ["Stop the note firmly", "Release, finger still on the string", "Hand and thumb glide together", "Press again only on arrival"],
+    },
     bowNote: {
       vibrato: "Sustained legato stroke in the middle bow",
       tremolo: "Rapid wrist strokes in the upper third (2–3 cm)",
@@ -114,328 +183,258 @@ const TXT = {
   },
 };
 
-function BowContactAngle({ tech, playing, durMult }: { tech: TechId; playing: boolean; durMult: number }) {
-  const lang = useLang();
-  const l = TXT[lang];
-  const state = playing ? "running" : "paused";
+const STRIP = { w: 600, h: 74, pad: 14 };
 
-  // Vùng vĩ: 0 = gót, 1 = cân bằng, 2 = giữa, 3 = ngọn
-  const zoneRange =
-    tech === "tremolo" ? [0.68, 0.96] : tech === "spiccato" ? [0.22, 0.45] : tech === "bariolage" ? [0.35, 0.65] : [0.2, 0.8];
-
-  const bowAnim =
-    tech === "tremolo"
-      ? `tb-trem ${0.22 * durMult}s ease-in-out infinite`
-      : tech === "spiccato"
-        ? `tb-spic ${0.55 * durMult}s ease-in-out infinite`
-        : tech === "bariolage"
-          ? `tb-bari ${0.75 * durMult}s ease-in-out infinite`
-          : tech === "pizzicato"
-            ? "none"
-            : `tb-leg ${tech === "harmonic" ? 1.1 * durMult : 2.2 * durMult}s ease-in-out infinite`;
-
-  return (
-    <div className="space-y-1.5">
-      <svg viewBox="0 0 360 210" className="w-full rounded-xl bg-[#110c16] ring-1 ring-white/10" role="img" aria-label={l.bow}>
-        <style>{`
-          @keyframes tb-leg { 0%,100% { transform: translate(-115px, 102px) scale(0.36); } 50% { transform: translate(60px, 102px) scale(0.36); } }
-          @keyframes tb-trem { 0%,100% { transform: translate(78px, 102px) scale(0.36); } 50% { transform: translate(96px, 102px) scale(0.36); } }
-          @keyframes tb-spic { 0%,100% { transform: translate(-35px, 84px) rotate(-5deg) scale(0.36); } 50% { transform: translate(5px, 103px) rotate(1deg) scale(0.36); } }
-          @keyframes tb-bari { 0%,100% { transform: translate(-25px, 98px) rotate(-7deg) scale(0.36); } 50% { transform: translate(10px, 104px) rotate(7deg) scale(0.36); } }
-          @keyframes tb-pluck { 0%,100% { transform: translate(192px, 56px); } 45% { transform: translate(214px, 60px); } 65% { transform: translate(202px, 48px); } }
-          @keyframes tb-str { 0%,100% { stroke-width: 1.5; } 50% { stroke-width: 3.4; } }
-        `}</style>
-        {/* Thân đàn violin thật thu nhỏ vùng tiếp xúc */}
-        <g transform="translate(180 120) scale(0.82) translate(-150 -520)">
-          <ViolinShape id={`va-${tech}`} />
-        </g>
-
-        {/* Vùng tiếp xúc khuyên dùng */}
-        <rect x="128" y={tech === "harmonic" ? 114 : 96} width="104" height="10" rx="5" fill="#e2b45b" opacity=".22" />
-
-        {/* Cây vĩ hoặc bàn tay pizzicato */}
-        {tech === "pizzicato" ? (
-          <g>
-            {/* Ngón cái tựa góc bàn phím */}
-            <circle cx="152" cy="54" r="6.5" fill="#c58a64" stroke="#110c16" strokeWidth="1.5" />
-            <g style={{ animation: `tb-pluck ${0.7 * durMult}s ease-in-out infinite`, animationPlayState: state }}>
-              <path d="M0,0 L26,14" stroke="#e8b892" strokeWidth="9" strokeLinecap="round" />
-              <circle cx="0" cy="0" r="6" fill="#f3cba8" stroke="#110c16" strokeWidth="1.5" />
-            </g>
-            <line x1="186" y1="0" x2="195" y2="210" stroke="#5fb3a1" style={{ animation: `tb-str ${0.7 * durMult}s ease-in-out infinite`, animationPlayState: state }} />
-          </g>
-        ) : (
-          <g style={{ animation: bowAnim, animationPlayState: state }}>
-            <BowShape id={`ba-${tech}`} />
-          </g>
-        )}
-
-        {/* Thanh chỉ vùng cây vĩ (Gót - Cân bằng - Giữa - Ngọn) */}
-        {tech !== "pizzicato" && (
-          <g transform="translate(30 182)">
-            <rect x="0" y="0" width="300" height="6" rx="3" fill="#ffffff18" />
-            <rect x={zoneRange[0] * 300} y="-1" width={(zoneRange[1] - zoneRange[0]) * 300} height="8" rx="4" fill="#e2b45b" />
-            <circle cx={300 * 0.3} cy="3" r="3.5" fill="#5fb3a1" />
-            <text x="0" y="18" fontSize="9" fill="#b8ab9b">{l.frog}</text>
-            <text x="90" y="18" fontSize="9" fill="#5fb3a1" textAnchor="middle">{l.bal}</text>
-            <text x="150" y="18" fontSize="9" fill="#b8ab9b" textAnchor="middle">{l.mid}</text>
-            <text x="300" y="18" fontSize="9" fill="#b8ab9b" textAnchor="end">{l.tip}</text>
-          </g>
-        )}
-      </svg>
-      <p className="text-[11px] leading-snug text-cream/80">{l.bowNote[tech]}</p>
-    </div>
-  );
-}
-
-function FingerStringAngle({ tech, playing, durMult }: { tech: TechId; playing: boolean; durMult: number }) {
-  const lang = useLang();
-  const l = TXT[lang];
-  const state = playing ? "running" : "paused";
-
-  // Đối với spiccato & bariolage, góc 2 là mặt cắt ngang vòm ngựa đàn (bridge arch cross-section)!
-  if (tech === "spiccato" || tech === "bariolage") {
-    const strings = [
-      { x: 105, y: 124, label: "G", col: "#e0a040" },
-      { x: 152, y: 106, label: "D", col: "#d9734e" },
-      { x: 208, y: 106, label: "A", col: "#5fb3a1" },
-      { x: 255, y: 124, label: "E", col: "#6c8fe0" },
-    ];
-    return (
-      <div className="space-y-1.5">
-        <svg viewBox="0 0 360 210" className="w-full rounded-xl bg-[#110c16] ring-1 ring-white/10" role="img" aria-label={l.left}>
-          <style>{`
-            @keyframes tc-uarc { 0%,100% { transform: translate(-44px, -28px) rotate(-8deg); } 50% { transform: translate(0px, 0px) rotate(0deg); } }
-            @keyframes tc-rock { 0%,100% { transform: rotate(-11deg); } 50% { transform: rotate(15deg); } }
-          `}</style>
-          {/* Vòm ngựa đàn nhìn từ phía bàn phím */}
-          <path d="M72,190 L92,130 Q180,96 268,130 L288,190 Z" fill="#e5ca94" stroke="#9a7a45" strokeWidth="1.5" />
-          <text x="180" y="170" fontSize="11" fontWeight="700" fill="#3d1a08" textAnchor="middle">{l.bridge}</text>
-          {strings.map((s) => (
-            <g key={s.label}>
-              <circle cx={s.x} cy={s.y} r="5.5" fill={s.col} stroke="#110c16" strokeWidth="1.5" />
-              <text x={s.x} y={s.y + 18} fontSize="10" fontWeight="700" fill="#3d1a08" textAnchor="middle">{s.label}</text>
-            </g>
-          ))}
-          {tech === "spiccato" ? (
-            <>
-              <path d="M120,66 Q180,104 240,66" fill="none" stroke="#e2b45b" strokeWidth="1.5" strokeDasharray="4 3" />
-              <text x="180" y="42" fontSize="10" fill="#e2b45b" textAnchor="middle">{l.uArc}</text>
-              <g style={{ transformOrigin: "208px 98px", animation: `tc-uarc ${0.55 * durMult}s ease-in-out infinite`, animationPlayState: state }}>
-                <line x1="88" y1="98" x2="310" y2="98" stroke="#fffaf0" strokeWidth="4" strokeLinecap="round" />
-                <line x1="88" y1="92" x2="310" y2="92" stroke="#b8642e" strokeWidth="5" strokeLinecap="round" />
-              </g>
-            </>
-          ) : (
-            <g style={{ transformOrigin: "228px 104px", animation: `tc-rock ${0.75 * durMult}s ease-in-out infinite`, animationPlayState: state }}>
-              <line x1="100" y1="98" x2="320" y2="98" stroke="#fffaf0" strokeWidth="4" strokeLinecap="round" />
-              <line x1="100" y1="92" x2="320" y2="92" stroke="#b8642e" strokeWidth="5" strokeLinecap="round" />
-            </g>
-          )}
-        </svg>
-        <p className="text-[11px] leading-snug text-cream/80">{l.leftNote[tech]}</p>
-      </div>
-    );
+/** Dải cao độ: vị trí dọc là nốt đang nghe, bề dày là độ to. */
+function pitchRibbon(tech: TechId) {
+  const guides = GUIDES[tech].map((g) => g[0]);
+  let lo = Math.min(...guides), hi = Math.max(...guides);
+  if (hi - lo < 1.6) {
+    lo -= 0.9;
+    hi += 0.7;
   }
-
-  return (
-    <div className="space-y-1.5">
-      <svg viewBox="0 0 360 210" className="w-full rounded-xl bg-[#110c16] ring-1 ring-white/10" role="img" aria-label={l.left}>
-        <style>{`
-          @keyframes tl-vib { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-16deg); } }
-          @keyframes tl-trill { 0%,100% { transform: rotate(-18deg); } 50% { transform: rotate(0deg); } }
-          @keyframes tl-shift { 0%,100% { transform: translateX(0px); } 50% { transform: translateX(92px); } }
-          @keyframes tl-harm { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
-        `}</style>
-        {/* Mặt cắt ngang cần đàn & bàn phím gỗ mun */}
-        <rect x="24" y="138" width="312" height="22" rx="6" fill="#8b451c" />
-        <rect x="24" y="124" width="312" height="16" rx="3" fill="#171210" />
-        <rect x="22" y="120" width="8" height="20" rx="2" fill="#efe3c8" />
-
-        <line x1="95" y1="124" x2="95" y2="140" stroke="#e2b45b" strokeOpacity=".5" strokeDasharray="3 2" />
-        <text x="95" y="178" fontSize="9.5" fill="#b8ab9b" textAnchor="middle">{l.pos1}</text>
-        <line x1="187" y1="124" x2="187" y2="140" stroke="#5fb3a1" strokeOpacity=".6" strokeDasharray="3 2" />
-        <text x="187" y="178" fontSize="9.5" fill="#5fb3a1" textAnchor="middle">{l.pos3}</text>
-
-        {tech === "harmonic" ? (
-          <>
-            {/* Dây rung 2 bụng sóng dừng */}
-            <path d="M30,112 Q110,98 190,112 Q265,126 336,112" fill="none" stroke="#5fb3a1" strokeWidth="2.5" style={{ animation: `tl-harm ${0.4 * durMult}s ease-in-out infinite`, animationPlayState: state }} />
-            <circle cx="190" cy="112" r="4.5" fill="#5fb3a1" />
-            {/* Khe hở giữa dây và bàn phím */}
-            <path d="M190,112 L190,124" stroke="#e2b45b" strokeDasharray="2 2" />
-            <text x="234" y="121" fontSize="9" fill="#e2b45b">{l.gap}</text>
-            <text x="190" y="28" fontSize="10" fill="#5fb3a1" textAnchor="middle">{l.node}</text>
-            {/* Ngón tay chạm hờ */}
-            <path d="M180,44 Q188,74 190,104" stroke="#e8b892" strokeWidth="12" strokeLinecap="round" fill="none" />
-            <circle cx="190" cy="105" r="5.5" fill="#5fb3a1" />
-          </>
-        ) : tech === "vibrato" ? (
-          <>
-            {/* Dây bấm xuống bàn phím */}
-            <path d="M30,112 L140,123 L336,112" fill="none" stroke="#e2b45b" strokeWidth="2.2" />
-            {/* Điểm đầu ngón cố định */}
-            <circle cx="140" cy="120" r="6" fill="#5fb3a1" />
-            <text x="140" y="196" fontSize="9.5" fill="#5fb3a1" textAnchor="middle">{l.anchored}</text>
-            {/* Đốt 1 lăn lùi-tiến quanh đầu ngón cố định */}
-            <g style={{ transformOrigin: "140px 120px", animation: `tl-vib ${0.28 * durMult}s ease-in-out infinite`, animationPlayState: state }}>
-              <path d="M140,120 L130,78 L112,50" stroke="#e8b892" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-              <circle cx="130" cy="78" r="4" fill="#e2b45b" />
-            </g>
-          </>
-        ) : tech === "trill" ? (
-          <>
-            <path d="M30,112 L95,123 L336,112" fill="none" stroke="#e2b45b" strokeWidth="2.2" />
-            {/* Ngón 1 cố định */}
-            <path d="M84,48 L92,84 L95,120" stroke="#d9a27c" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            <circle cx="95" cy="120" r="5.5" fill="#5fb3a1" />
-            {/* Ngón 2 gõ từ khớp gốc (MCP) */}
-            <g style={{ transformOrigin: "118px 50px", animation: `tl-trill ${0.24 * durMult}s ease-in-out infinite`, animationPlayState: state }}>
-              <path d="M118,50 L128,84 L132,118" stroke="#f0c8a4" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-              <circle cx="132" cy="118" r="6" fill="#e2b45b" />
-            </g>
-            <circle cx="118" cy="50" r="5" fill="#e2b45b" opacity=".8" />
-          </>
-        ) : tech === "shifting" ? (
-          <>
-            <line x1="30" y1="114" x2="336" y2="114" stroke="#e2b45b" strokeWidth="2.2" />
-            {/* Bàn tay + ngón cái trượt cùng một khối */}
-            <g style={{ animation: `tl-shift ${1.9 * durMult}s ease-in-out infinite`, animationPlayState: state }}>
-              <path d="M95,160 L95,120 L84,54" stroke="#e8b892" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-              <circle cx="95" cy="120" r="6" fill="#e2b45b" />
-              <circle cx="95" cy="162" r="7" fill="#c58a64" stroke="#110c16" strokeWidth="1.5" />
-            </g>
-          </>
-        ) : (
-          <>
-            <path d="M30,112 L95,123 L336,112" fill="none" stroke="#e2b45b" strokeWidth="2.2" />
-            <path d="M84,50 L92,86 L95,120" stroke="#e8b892" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            <circle cx="95" cy="120" r="5.5" fill="#5fb3a1" />
-          </>
-        )}
-      </svg>
-      <p className="text-[11px] leading-snug text-cream/80">{l.leftNote[tech]}</p>
-    </div>
-  );
-}
-
-function JointMechanicsAngle({ tech, playing, durMult }: { tech: TechId; playing: boolean; durMult: number }) {
-  const lang = useLang();
-  const l = TXT[lang];
-  const state = playing ? "running" : "paused";
-
-  const isLeftTech = tech === "vibrato" || tech === "trill" || tech === "shifting" || tech === "harmonic";
-  const rightWristAnim =
-    tech === "tremolo"
-      ? `tm-rwrist ${0.22 * durMult}s ease-in-out infinite`
-      : tech === "spiccato" || tech === "bariolage"
-        ? `tm-rwrist ${0.65 * durMult}s ease-in-out infinite`
-        : "none";
-  const rightArmAnim = !isLeftTech && tech !== "tremolo" && tech !== "pizzicato" ? `tm-rarm ${1.8 * durMult}s ease-in-out infinite` : "none";
-
-  return (
-    <div className="space-y-1.5">
-      <svg viewBox="0 0 360 210" className="w-full rounded-xl bg-[#110c16] ring-1 ring-white/10" role="img" aria-label={l.body}>
-        <style>{`
-          @keyframes tm-rwrist { 0%,100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
-          @keyframes tm-rarm { 0%,100% { transform: rotate(-5deg); } 50% { transform: rotate(7deg); } }
-          @keyframes tm-lshift { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-12deg); } }
-        `}</style>
-        {/* Thân người chơi tỉ lệ chuẩn */}
-        <path d="M110,118 C118,96 144,92 175,92 C206,92 228,97 235,118 L238,210 L106,210 Z" fill="#231c2c" />
-        <path d="M162,92 L175,118 L188,92" fill="#e9e0d2" />
-        <g transform="rotate(12 164 56)">
-          <ellipse cx="164" cy="56" rx="20" ry="26" fill="#e8b892" />
-          <path d="M144,54 C142,30 158,24 170,26 C183,28 186,42 184,54 C178,43 156,41 144,54 Z" fill="#2c1a10" />
-        </g>
-
-        {/* Đàn violin đặt nghiêng 45° */}
-        <g transform="translate(178 96) rotate(64) scale(0.18) translate(-150 -700)">
-          <ViolinShape id={`vm-${tech}`} />
-        </g>
-
-        {/* Tay trái */}
-        <g style={{ transformOrigin: "234px 118px", animation: tech === "shifting" ? `tm-lshift ${1.9 * durMult}s ease-in-out infinite` : "none", animationPlayState: state }}>
-          <path d="M234,118 L254,158 L266,76" stroke="#2c2338" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          <circle cx="266" cy="74" r="7" fill="#e8b892" />
-        </g>
-
-        {/* Tay phải + vĩ */}
-        <path d="M116,118 L124,90" stroke="#2c2338" strokeWidth="17" strokeLinecap="round" fill="none" />
-        <g style={{ transformOrigin: "124px 90px", animation: rightArmAnim, animationPlayState: state }}>
-          <path d="M124,90 L192,66" stroke="#e8b892" strokeWidth="11" strokeLinecap="round" fill="none" />
-          <g style={{ transformOrigin: "192px 66px", animation: rightWristAnim, animationPlayState: state }}>
-            <circle cx="192" cy="66" r="6" fill="#e8b892" />
-            <line x1="176" y1="88" x2="238" y2="18" stroke="#c87838" strokeWidth="3.2" strokeLinecap="round" />
-          </g>
-        </g>
-
-        {/* Vòng tròn định vị khớp chuyển động chính */}
-        <circle
-          cx={isLeftTech ? 266 : 192}
-          cy={isLeftTech ? 74 : 66}
-          r="16"
-          fill="none"
-          stroke={isLeftTech ? "#5fb3a1" : "#e2b45b"}
-          strokeWidth="2"
-          strokeDasharray="4 3"
-        />
-      </svg>
-      <p className="text-[11px] leading-snug text-cream/80">{l.bodyNote[tech]}</p>
-    </div>
-  );
+  const y = (p: number) => STRIP.pad + (1 - (p - lo) / (hi - lo)) * (STRIP.h - STRIP.pad * 2);
+  const n = 1100;
+  const top: string[] = [], bottom: string[] = [];
+  for (let i = 0; i <= n; i++) {
+    const q = poseAt(tech, (Math.min(i, n - 0.01) / n) * SCRIPTS[tech].len);
+    const x = ((i / n) * STRIP.w).toFixed(1);
+    const h = q.level * 3.4 + 0.15;
+    top.push(`${x},${(y(q.pitch) - h).toFixed(1)}`);
+    bottom.push(`${x},${(y(q.pitch) + h).toFixed(1)}`);
+  }
+  return { d: `M${top.join("L")}L${bottom.reverse().join("L")}Z`, y };
 }
 
 export function TechniqueAnim({ tech }: { tech: TechId }) {
   const lang = useLang();
   const l = TXT[lang];
-  const [angle, setAngle] = useState<Angle>("all");
+  const [picked, setPicked] = useState<{ tech: TechId; view: ViewId } | null>(null);
+  // Đổi kỹ thuật thì về lại góc máy phù hợp nhất
+  const view = picked?.tech === tech ? picked.view : HOME[tech];
   const [playing, setPlaying] = useState(true);
   const [slow, setSlow] = useState(false);
-  const durMult = slow ? 2 : 1;
+  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
+  const [cue, setCue] = useState(0);
+
+  const box = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const small = useRef<Partial<Record<ViewId, HTMLCanvasElement | null>>>({});
+  const label = useRef<HTMLDivElement>(null);
+  const pin = useRef<HTMLDivElement>(null);
+  const head = useRef<HTMLDivElement>(null);
+  const range = useRef<HTMLInputElement>(null);
+  const stage = useRef<TechniqueStage | null>(null);
+  const ribbon = useMemo(() => pitchRibbon(tech), [tech]);
+  const live = useRef({ tech, view, playing, slow });
+
+  const point = view === "body" ? l.driver[tech] : view === HOME[tech] ? l.point[tech] : null;
+
+  useEffect(() => {
+    let gone = false;
+    let tidy = () => {};
+    import("./technique/stage")
+      .then(({ TechniqueStage }) => {
+        if (gone || !canvas.current || !box.current) return;
+        const s = new TechniqueStage(canvas.current);
+        stage.current = s;
+        const now = live.current;
+        s.tech = now.tech;
+        s.view = now.view;
+        s.rate = now.slow ? 0.5 : 1;
+        // Người dùng chọn giảm chuyển động: đứng ở một khung hình rõ ý, bấm chạy khi muốn
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          s.seek(SCRIPTS[now.tech].cues[1] + 0.2);
+          s.playing = false;
+          setPlaying(false);
+        } else s.playing = now.playing;
+        s.thumbs = VIEWS.flatMap((v) => (small.current[v] ? [{ view: v, canvas: small.current[v] }] : []));
+        const fit = () => {
+          const r = box.current?.getBoundingClientRect();
+          if (!r?.width) return;
+          const d = Math.min(window.devicePixelRatio || 1, 2);
+          for (const t of s.thumbs) {
+            const q = t.canvas.getBoundingClientRect();
+            t.canvas.width = Math.round(q.width * d);
+            t.canvas.height = Math.round(q.height * d);
+          }
+          s.resize(Math.round(r.width), Math.round(r.height));
+        };
+        s.onFrame = (time: number, anchors: Anchor[]) => {
+          const k = time / SCRIPTS[s.tech].len;
+          if (head.current) head.current.style.left = `${k * 100}%`;
+          if (range.current) range.current.value = String(k);
+          setCue(cueAt(s.tech, time));
+          const a = anchors[s.view === "body" ? 1 : 0];
+          const el = label.current;
+          if (el) {
+            const w = box.current?.clientWidth ?? 0;
+            const half = el.offsetWidth / 2 + 8;
+            const x = Math.max(half, Math.min(w - half, a.x));
+            el.style.transform = `translateX(${x}px) translateX(-50%)`;
+            el.style.opacity = a.show ? "1" : "0";
+          }
+          if (pin.current) {
+            // Đường dẫn thẳng đứng từ nhãn xuống đúng chỗ đang nói tới
+            pin.current.style.transform = `translateX(${a.x}px)`;
+            pin.current.style.height = `${Math.max(0, a.y - 40)}px`;
+            pin.current.style.opacity = a.show ? "1" : "0";
+          }
+        };
+        fit();
+        s.start();
+        setStatus("ready");
+        const ro = new ResizeObserver(fit);
+        ro.observe(box.current);
+        const io = new IntersectionObserver(([e]) => (s.visible = e.isIntersecting));
+        io.observe(box.current);
+        tidy = () => {
+          ro.disconnect();
+          io.disconnect();
+          s.dispose();
+          stage.current = null;
+        };
+      })
+      .catch(() => {
+        if (!gone) setStatus("failed");
+      });
+    return () => {
+      gone = true;
+      tidy();
+    };
+  }, []);
+
+  useEffect(() => {
+    live.current = { tech, view, playing, slow };
+    const s = stage.current;
+    if (!s) return;
+    s.setTech(tech);
+    s.view = view;
+    s.playing = playing;
+    s.rate = slow ? 0.5 : 1;
+  }, [tech, view, playing, slow]);
+
+  const drag = useRef<{ id: number; x: number; y: number } | null>(null);
+  const move = (e: RPointer) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    stage.current?.drag(e.clientX - d.x, e.clientY - d.y);
+    drag.current = { id: d.id, x: e.clientX, y: e.clientY };
+  };
+  const drop = () => {
+    drag.current = null;
+    stage.current?.release();
+  };
+
+  if (status === "failed") return <p className="rounded-xl bg-white/5 p-4 text-sm text-cream/85">{l.failed}</p>;
+
+  const cues = l.cues[tech];
+  const note = view === "bow" ? l.bowNote[tech] : view === "left" ? l.leftNote[tech] : l.bodyNote[tech];
 
   return (
     <div className="space-y-3">
+      <div
+        ref={box}
+        data-dark-stage="true"
+        className="relative aspect-[4/3] w-full touch-pan-y overflow-hidden rounded-2xl bg-[#110c16] ring-1 ring-white/10 select-none sm:aspect-[16/10]"
+      >
+        <canvas
+          ref={canvas}
+          role="img"
+          aria-label={`${l.stage}: ${l[view]}. ${note}`}
+          title={l.drag}
+          className="absolute inset-0 h-full w-full cursor-grab active:cursor-grabbing"
+          onPointerDown={(e) => {
+            drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={move}
+          onPointerUp={drop}
+          onPointerCancel={drop}
+        />
+        {status === "loading" && <div className="absolute inset-0 grid place-items-center text-sm text-cream/70">{l.loading}</div>}
+        <div ref={pin} className={`pointer-events-none absolute top-10 left-0 w-px bg-gold/80 ${status === "ready" && point ? "" : "hidden"}`}>
+          <span className="absolute -bottom-1 -left-1 h-2 w-2 rounded-full bg-gold ring-2 ring-black/50" />
+        </div>
+        <div
+          ref={label}
+          className={`pointer-events-none absolute top-3 left-0 rounded-full bg-[#110c16]/85 px-3 py-1 text-xs font-semibold whitespace-nowrap text-cream ring-1 ring-gold/60 ${status === "ready" && point ? "" : "hidden"}`}
+        >
+          {point}
+        </div>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-black/70 to-transparent px-4 pt-10 pb-3">
+          <p key={`${tech}-${cue}`} className="animate-fade-up text-center text-sm font-semibold text-cream sm:text-base">
+            {cues[cue] ?? cues[0]}
+          </p>
+        </div>
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5">
-          {(["all", "bow", "left", "body"] as Angle[]).map((a) => (
-            <button key={a} type="button" onClick={() => setAngle(a)} className={`chip !px-2.5 !py-1 text-xs ${angle === a ? "!bg-gold !text-ink" : ""}`}>
-              {l[a]}
-            </button>
+        <div className="flex gap-1.5" aria-hidden="true">
+          {cues.map((_, i) => (
+            <span key={i} className={`h-1.5 rounded-full transition-all duration-300 ${i === cue ? "w-7 bg-gold" : "w-3 bg-white/20"}`} />
           ))}
         </div>
         <div className="flex gap-1.5">
-          <button type="button" onClick={() => setSlow((s) => !s)} className={`chip !px-2.5 !py-1 text-xs ${slow ? "!border-teal/50 !text-teal" : ""}`}>
+          <button type="button" aria-pressed={slow} onClick={() => setSlow((s) => !s)} className={`chip min-h-10 !px-3 text-xs ${slow ? "!border-teal/50 !text-teal" : ""}`}>
             {slow ? l.slow : l.normal}
           </button>
-          <button type="button" onClick={() => setPlaying((p) => !p)} className="chip !px-2.5 !py-1 text-xs">
+          <button type="button" onClick={() => setPlaying((p) => !p)} className="chip min-h-10 !px-3 text-xs">
             {playing ? l.pause : l.play}
           </button>
         </div>
       </div>
 
-      {angle === "all" ? (
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div>
-            <div className="mb-1 text-[11px] font-semibold text-gold">{l.bow}</div>
-            <BowContactAngle tech={tech} playing={playing} durMult={durMult} />
-          </div>
-          <div>
-            <div className="mb-1 text-[11px] font-semibold text-teal">{l.left}</div>
-            <FingerStringAngle tech={tech} playing={playing} durMult={durMult} />
-          </div>
-          <div>
-            <div className="mb-1 text-[11px] font-semibold text-cream/85">{l.body}</div>
-            <JointMechanicsAngle tech={tech} playing={playing} durMult={durMult} />
-          </div>
+      <div className="grid grid-cols-3 gap-2">
+        {VIEWS.map((v) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={view === v}
+            onClick={() => setPicked({ tech, view: v })}
+            className={`overflow-hidden rounded-xl text-left ring-1 transition ${view === v ? "ring-2 ring-gold" : "ring-white/10 hover:ring-white/35"}`}
+          >
+            <canvas
+              ref={(el) => {
+                small.current[v] = el;
+              }}
+              aria-hidden="true"
+              className="aspect-[16/10] w-full bg-[#110c16]"
+            />
+            <span className={`block px-2 py-1.5 text-xs leading-snug font-semibold ${view === v ? "text-gold" : "text-cream/85"}`}>{l[v]}</span>
+          </button>
+        ))}
+      </div>
+      <p className="text-sm leading-snug text-cream/85">{note}</p>
+
+      <div>
+        <div className="mb-1 text-xs font-semibold text-cream/85">{l.pitch}</div>
+        <div className="relative overflow-hidden rounded-xl bg-white/5">
+          <svg viewBox={`0 0 ${STRIP.w} ${STRIP.h}`} preserveAspectRatio="none" className="block h-[74px] w-full" aria-hidden="true">
+            {GUIDES[tech].map(([p]) => (
+              <line key={p} x1="0" x2={STRIP.w} y1={ribbon.y(p)} y2={ribbon.y(p)} stroke="currentColor" strokeOpacity=".22" strokeDasharray="4 5" vectorEffect="non-scaling-stroke" />
+            ))}
+            <path d={ribbon.d} fill="var(--color-gold)" />
+          </svg>
+          <div ref={head} className="pointer-events-none absolute inset-y-0 w-0.5 bg-teal" />
+          {GUIDES[tech].map(([p, vi, en]) => (
+            <span key={p} className="pointer-events-none absolute left-1.5 -translate-y-1/2 rounded bg-[#171020]/85 px-1 text-[11px] leading-4 font-semibold text-cream" style={{ top: ribbon.y(p) }}>
+              {lang === "en" ? en : vi}
+            </span>
+          ))}
+          <input
+            ref={range}
+            type="range"
+            min={0}
+            max={0.999}
+            step={0.001}
+            defaultValue={0}
+            aria-label={l.seek}
+            onChange={(e) => stage.current?.seek(Number(e.target.value) * SCRIPTS[tech].len)}
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+          />
         </div>
-      ) : angle === "bow" ? (
-        <BowContactAngle tech={tech} playing={playing} durMult={durMult} />
-      ) : angle === "left" ? (
-        <FingerStringAngle tech={tech} playing={playing} durMult={durMult} />
-      ) : (
-        <JointMechanicsAngle tech={tech} playing={playing} durMult={durMult} />
-      )}
+      </div>
     </div>
   );
 }
