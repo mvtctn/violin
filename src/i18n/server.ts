@@ -13,6 +13,11 @@ export async function getLang(): Promise<Lang> {
   return "vi";
 }
 
+/** Ngôn ngữ ghi trên địa chỉ trang (`?lang=`), không tính cookie. Dùng cho canonical. */
+export async function urlLang(): Promise<Lang> {
+  return (await headers()).get("x-lang") === "en" ? "en" : "vi";
+}
+
 export async function getT() {
   const lang = await getLang();
   return { lang, t: makeT(lang) };

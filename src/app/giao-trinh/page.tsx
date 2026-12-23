@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { LEVELS } from "@/content/curriculum";
 import { levelsFor } from "@/content/localize";
 import { getSongsFromDb } from "@/lib/songs-db";
-import { getLang } from "@/i18n/server";
+import { getLang, urlLang } from "@/i18n/server";
 import { makeT } from "@/i18n/dict";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
 import { IconTile } from "@/components/art/Icons";
@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: en
       ? "Complete violin syllabus: anatomy, posture, bow hold, tuning, bowing, first position, reading notes, D/A/G major scales, vibrato and ensemble with piano & cello."
       : "Giáo trình violin chi tiết: cấu tạo đàn, tư thế, cầm vĩ, lên dây, kéo vĩ, thế bấm thứ nhất, đọc nốt, gam Rê–La–Sol trưởng, vibrato và hòa tấu với piano, cello.",
-    alternates: alternates("/giao-trinh"),
+    alternates: alternates("/giao-trinh", await urlLang()),
   };
 }
 

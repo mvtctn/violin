@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getLang } from "@/i18n/server";
+import { getLang, urlLang } from "@/i18n/server";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
 import { ScaleExplorerClient } from "@/components/ScaleExplorerClient";
 import { JsonLd, SITE_URL, alternates } from "@/lib/seo";
@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: en
       ? "Interactive 1st-position violin fingerboard chart and common scales (G, D, A, C major and minor) with real violin audio playback."
       : "Tra cứu thế bấm ngón tay violin thế 1 trên 4 dây G-D-A-E và nghe mẫu âm giai Sol trưởng, Rê trưởng, La trưởng, Đô trưởng miễn phí.",
-    alternates: alternates("/am-giai-violin"),
+    alternates: alternates("/am-giai-violin", await urlLang()),
   };
 }
 

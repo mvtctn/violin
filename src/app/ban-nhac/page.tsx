@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getLang } from "@/i18n/server";
+import { getLang, urlLang } from "@/i18n/server";
 import { getSongsFromDb } from "@/lib/songs-db";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
 import { JsonLd, SITE_URL, alternates } from "@/lib/seo";
@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
       "violin play along",
       "musicxml violin",
     ],
-    alternates: alternates("/ban-nhac"),
+    alternates: alternates("/ban-nhac", await urlLang()),
   };
 }
 
@@ -51,7 +51,7 @@ export default async function PublicRepertoirePage() {
     mainEntity: {
       "@type": "ItemList",
       numberOfItems: songs.length,
-      itemListElement: songs.slice(0, 50).map((s, idx) => ({
+      itemListElement: songs.map((s, idx) => ({
         "@type": "ListItem",
         position: idx + 1,
         name: `${s.title} – ${s.composer}`,
