@@ -7,6 +7,7 @@ import { useLang, useT } from "@/lib/i18n-client";
 import { beatToStaffX, computeStaffLayout, Fingerboard, Staff } from "../MusicArt";
 import { Icon } from "../art/Icons";
 import { EnsembleSeekBar } from "./EnsembleSeekBar";
+import type { LockedFeature } from "../SignInDialog";
 import { INSTR, usePlayAlong } from "./usePlayAlong";
 
 export type LoopMode = "off" | "one" | "all";
@@ -27,6 +28,7 @@ export function EnsemblePlayer({
   onOpenMobileList,
   onFocusSearch,
   isLastInList,
+  onLocked,
 }: {
   song: Song;
   loopMode: LoopMode;
@@ -43,6 +45,8 @@ export function EnsemblePlayer({
   onOpenMobileList: () => void;
   onFocusSearch: () => void;
   isLastInList: boolean;
+  /** Có khi người nghe chưa đăng nhập: chức năng luyện tập gọi hàm này thay vì chạy. */
+  onLocked?: (feature: LockedFeature) => void;
 }) {
   const t = useT();
   const lang = useLang();
@@ -202,6 +206,9 @@ export function EnsemblePlayer({
     onNext();
   };
 
+  const toggleMic = () => (onLocked ? onLocked("mic") : pa.setUseMic(!pa.useMic));
+  const lockNote = onLocked ? (lang === "en" ? " (sign in to use)" : " (cần đăng nhập)") : "";
+
   // Phím tắt toàn trang (bỏ qua khi đang nhập liệu)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -230,7 +237,7 @@ export function EnsemblePlayer({
         onCycleLoop();
       } else if (e.key.toLowerCase() === "m") {
         e.preventDefault();
-        pa.setUseMic(!pa.useMic);
+        toggleMic();
       } else if (e.key === "/") {
         e.preventDefault();
         onFocusSearch();
@@ -304,9 +311,9 @@ export function EnsemblePlayer({
               <button
                 key={i.key}
                 type="button"
-                onClick={() => pa.toggleMix(i.key)}
-                title={`${t(i.tKey)}: ${on ? t("pa.on") : t("pa.off")}`}
-                aria-label={`${t(i.tKey)}: ${on ? t("pa.on") : t("pa.off")}`}
+                onClick={() => (onLocked ? onLocked("mix") : pa.toggleMix(i.key))}
+                title={`${t(i.tKey)}: ${on ? t("pa.on") : t("pa.off")}${lockNote}`}
+                aria-label={`${t(i.tKey)}: ${on ? t("pa.on") : t("pa.off")}${lockNote}`}
                 aria-pressed={on}
                 className="grid h-8 w-8 place-items-center rounded-lg border text-[10px] font-bold transition"
                 style={{
@@ -417,6 +424,20 @@ export function EnsemblePlayer({
               </button>
             </div>
 
+            {onLocked ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSettingsOpen(false);
+                  onLocked("sound");
+                }}
+                className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-left font-medium text-cream"
+              >
+                <span>{lang === "en" ? "Room, reverb, and click" : "Phòng vang, độ vang, gõ nhịp"}</span>
+                <Icon name="lock" className="h-3.5 w-3.5 shrink-0 text-gold" />
+              </button>
+            ) : (
+            <>
             <div className="space-y-1.5">
               <div className="text-muted">{t("pa.audioSource")}</div>
               <button
@@ -480,6 +501,8 @@ export function EnsemblePlayer({
                 className="accent-[#5fb3a1]"
               />
             </label>
+            </>
+            )}
 
             <div className="space-y-1.5 border-t border-white/10 pt-2.5">
               <div className="text-muted">{lang === "en" ? "Layout priority" : "Chế độ bố cục"}</div>
@@ -811,17 +834,18 @@ export function EnsemblePlayer({
           <div className="relative flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => pa.setUseMic(!pa.useMic)}
-              title={`${t("pa.micShort")} (${t("pa.micPauseHint")})`}
-              aria-label={t("pa.micShort")}
+              onClick={toggleMic}
+              title={onLocked ? `${t("pa.micShort")}${lockNote}` : `${t("pa.micShort")} (${t("pa.micPauseHint")})`}
+              aria-label={`${t("pa.micShort")}${lockNote}`}
               aria-pressed={pa.useMic}
-              className={`grid h-11 w-11 place-items-center rounded-full border transition sm:h-9 sm:w-9 ${
+              className={`relative grid h-11 w-11 place-items-center rounded-full border transition sm:h-9 sm:w-9 ${
                 pa.useMic
                   ? "border-rose/60 bg-rose/20 text-rose"
                   : "border-white/10 bg-white/[0.03] text-muted hover:text-cream"
               }`}
             >
               <Icon name="mic" className="h-4 w-4" />
+              {onLocked && <Icon name="lock" className="absolute -top-0.5 -right-0.5 h-3 w-3 text-gold" />}
             </button>
 
             <button

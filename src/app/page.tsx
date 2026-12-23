@@ -154,13 +154,18 @@ export default async function HomePage() {
               </h2>
               <p className="mt-1.5 text-sm text-muted">
                 {en
-                  ? `${songs.length} folk songs, classical melodies, and études. Tap to listen, then open the sheet music free.`
-                  : `${songs.length} bài dân ca, cổ điển và bài luyện ngón. Bấm để nghe thử, rồi mở bản nhạc miễn phí.`}
+                  ? `${songs.length} folk songs, classical melodies, and études. Listen to every piece without an account.`
+                  : `${songs.length} bài dân ca, cổ điển và bài luyện ngón. Nghe trọn mọi bài, không cần đăng nhập.`}
               </p>
             </div>
-            <Link href="/ban-nhac" className="btn btn-ghost !py-2 text-sm">
-              {en ? "All pieces" : "Xem tất cả"} →
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/nghe-nhac" className="btn btn-gold !py-2 text-sm">
+                {en ? "Listen to all" : "Nghe toàn bộ"} →
+              </Link>
+              <Link href="/ban-nhac" className="btn btn-ghost !py-2 text-sm">
+                {en ? "Sheet music" : "Xem bản nhạc"}
+              </Link>
+            </div>
           </div>
           <RepertoireCarousel items={carouselItems} en={en} />
         </section>

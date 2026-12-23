@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Ensemble } from "@/lib/audio/engine";
 import { Mic } from "@/lib/audio/pitch";
 import { songToMusicXML } from "@/lib/musicxml";
@@ -11,10 +11,12 @@ import type { Song } from "@/content/songs";
 import { useLang, useT } from "@/lib/i18n-client";
 import { Icon } from "@/components/art/Icons";
 import { Fingerboard, NoteBadge, Staff } from "@/components/MusicArt";
+import { SignInDialog, type LockedFeature } from "@/components/SignInDialog";
 
 type SavedScore = { id: string; title: string; size_bytes: number; created_at: string };
 
-export function InteractiveSheet({ songs, publicMode = false }: { songs: Song[]; publicMode?: boolean }) {
+/** `publicMode`: trang bản nhạc công khai. `guest`: khách nghe và xem được, chức năng luyện tập cần đăng nhập. */
+export function InteractiveSheet({ songs, publicMode = false, guest = false }: { songs: Song[]; publicMode?: boolean; guest?: boolean }) {
   const t = useT();
   const lang = useLang();
   const en = lang === "en";
@@ -34,6 +36,8 @@ export function InteractiveSheet({ songs, publicMode = false }: { songs: Song[];
   const [uploads, setUploads] = useState<SavedScore[]>([]);
   const [rights, setRights] = useState(false);
   const [uploadMsg, setUploadMsg] = useState<string | null>(null);
+  const [locked, setLocked] = useState<LockedFeature | null>(null);
+  const closeLocked = useCallback(() => setLocked(null), []);
 
   const ensRef = useRef<Ensemble | null>(null);
   const micRef = useRef<Mic | null>(null);
@@ -217,6 +221,7 @@ export function InteractiveSheet({ songs, publicMode = false }: { songs: Song[];
 
   return (
     <div className="touch-area space-y-6">
+      {locked && <SignInDialog feature={locked} next={`/ban-nhac/${baseSong.id}`} onClose={closeLocked} />}
       <div className="card space-y-4 p-5">
         <div className="flex flex-wrap items-center gap-3">
           <select
@@ -245,8 +250,8 @@ export function InteractiveSheet({ songs, publicMode = false }: { songs: Song[];
             }} className={`btn ${playing ? "btn-ghost" : "btn-gold"}`}>
             {playing ? t("c.stop") : t("sh.play")}
           </button>
-          <button type="button" onClick={downloadXml} className="btn btn-ghost text-xs">
-            <Icon name="sheet" className="h-4 w-4" /> MusicXML
+          <button type="button" onClick={guest ? () => setLocked("xml") : downloadXml} className="btn btn-ghost text-xs">
+            <Icon name={guest ? "lock" : "sheet"} className="h-4 w-4" /> MusicXML
           </button>
           {countingIn && (
             <span className="rounded-full bg-gold/20 px-3 py-1 text-xs font-semibold text-gold animate-pulse">
@@ -326,18 +331,29 @@ export function InteractiveSheet({ songs, publicMode = false }: { songs: Song[];
             <input type="range" min={50} max={125} value={tempoPct} onChange={(e) => setTempoPct(Number(e.target.value))} className="w-24 accent-[#e2b45b]" />
             <b>{tempoPct}%</b>
           </label>
-          <label className="flex items-center gap-2">
+          {!guest && <label className="flex items-center gap-2">
             <span className="text-muted">{t("sh.transpose")}:</span>
             <input type="number" min={-12} max={12} value={transpose} onChange={(e) => setTranspose(Math.max(-12, Math.min(12, Number(e.target.value) || 0)))} className="input !w-16 !py-1" />
-          </label>
+          </label>}
           <label className="flex cursor-pointer items-center gap-1.5">
             <input type="checkbox" checked={showFingers} onChange={(e) => setShowFingers(e.target.checked)} className="accent-[#e2b45b]" />
             <span>{t("sh.fingers")}</span>
           </label>
+          {guest ? (
+            <>
+              {(["transpose", "mic"] as const).map((f) => (
+                <button key={f} type="button" onClick={() => setLocked(f)} className="inline-flex min-h-10 items-center gap-1.5 text-muted hover:text-gold md:min-h-0">
+                  <Icon name="lock" className="h-3.5 w-3.5 text-gold" />
+                  {t(f === "mic" ? "sh.followMic" : "sh.transpose")}
+                </button>
+              ))}
+            </>
+          ) : (
           <label className="flex cursor-pointer items-center gap-1.5">
             <input type="checkbox" checked={followMic} onChange={(e) => setFollowMic(e.target.checked)} className="accent-[#5fb3a1]" />
             <span>{t("sh.followMic")}</span>
           </label>
+          )}
         </div>
 
         <details className="rounded-2xl border border-gold/25 bg-gold/5 px-4 py-3 text-sm leading-relaxed">

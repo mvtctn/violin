@@ -1,12 +1,13 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import type { Song } from "@/content/songs";
 import type { Mix } from "@/lib/audio/engine";
 import { useT } from "@/lib/i18n-client";
 import { EnsemblePlayer, type LoopMode } from "@/components/audio/EnsemblePlayer";
 import { DEFAULT_MIX, formatTime, songDurationAt } from "@/components/audio/usePlayAlong";
 import { Icon } from "@/components/art/Icons";
+import { SignInDialog, type LockedFeature } from "@/components/SignInDialog";
 
 const TIERS = ["all", "Cơ bản", "Sơ cấp", "Trung cấp", "Nâng cao"] as const;
 type TierKey = (typeof TIERS)[number];
@@ -28,9 +29,9 @@ function EqBars({ playing }: { playing: boolean }) {
   );
 }
 
-export function EnsembleLibrary({ songs }: { songs: Song[] }) {
+/** `guest`: khách chưa đăng nhập chỉ nghe; chức năng luyện tập mở lời mời đăng nhập. */
+export function EnsembleLibrary({ songs, guest = false }: { songs: Song[]; guest?: boolean }) {
   const t = useT();
-  const router = useRouter();
   const searchParams = useSearchParams();
   const urlSong = searchParams.get("song");
 
@@ -47,6 +48,8 @@ export function EnsembleLibrary({ songs }: { songs: Song[] }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
+  const [locked, setLocked] = useState<LockedFeature | null>(null);
+  const closeLocked = useCallback(() => setLocked(null), []);
 
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -61,7 +64,8 @@ export function EnsembleLibrary({ songs }: { songs: Song[] }) {
       if (savedLoop === "off" || savedLoop === "one" || savedLoop === "all") setLoopMode(savedLoop);
       const savedTempos = localStorage.getItem("violit-ens-tempos");
       if (savedTempos) setTempoMap(JSON.parse(savedTempos));
-      const rawMix = localStorage.getItem("violit-ens-mix");
+      // Khách không bật lại được nhạc cụ đã tắt từ lần đăng nhập trước, nên luôn nghe đủ các bè
+      const rawMix = guest ? null : localStorage.getItem("violit-ens-mix");
       if (rawMix) setSavedMix({ ...DEFAULT_MIX, ...JSON.parse(rawMix) });
       if (!urlSong) {
         const lastSong = localStorage.getItem("violit-ens-song");
@@ -112,10 +116,11 @@ export function EnsembleLibrary({ songs }: { songs: Song[] }) {
       if (hydrated) {
         const params = new URLSearchParams(searchParams.toString());
         params.set("song", id);
-        router.replace(`/ensemble?${params.toString()}`, { scroll: false });
+        // Chỉ đổi địa chỉ, không tải lại dữ liệu cả kho nhạc mỗi lần chuyển bài
+        window.history.replaceState(null, "", `${guest ? "/nghe-nhac" : "/ensemble"}?${params.toString()}`);
       }
     },
-    [hydrated, router, searchParams],
+    [guest, hydrated, searchParams],
   );
 
   const pickPrev = useCallback(() => {
@@ -298,7 +303,8 @@ export function EnsembleLibrary({ songs }: { songs: Song[] }) {
   return (
     <div className="grid h-full min-h-0 grid-cols-1 grid-rows-[auto_1fr] gap-3 xl:grid-cols-[1fr_320px] xl:grid-rows-1">
       {/* Cột trái: Trình phát */}
-      <div className="min-h-0 min-w-0">
+      {/* Khách trên máy tính bảng: trang cuộn được, nên giữ trình phát (cả nút phát) vừa một màn hình */}
+      <div className={`min-h-0 min-w-0 ${guest ? "md:max-xl:flex md:max-xl:max-h-[calc(100dvh-125px)] md:max-xl:flex-col" : ""}`}>
         <EnsemblePlayer
           key={song.id}
           song={song}
@@ -315,11 +321,13 @@ export function EnsembleLibrary({ songs }: { songs: Song[] }) {
           onOpenMobileList={() => setMobileSheetOpen(true)}
           onFocusSearch={focusSearch}
           isLastInList={activeIdx < 0 || activeIdx >= list.length - 1}
+          onLocked={guest ? setLocked : undefined}
         />
+        {locked && <SignInDialog feature={locked} next={`/nghe-nhac?song=${song.id}`} onClose={closeLocked} />}
       </div>
 
       {/* Danh sách bài: tự giãn hết phần không gian còn lại dưới trình phát trên iPad/Surface, cột phải trên Desktop xl */}
-      <aside className="card hidden min-h-[180px] overflow-hidden md:flex md:h-full md:flex-col xl:h-auto">{renderPlaylistBody(false)}</aside>
+      <aside className={`card hidden min-h-[180px] overflow-hidden md:flex md:flex-col xl:h-auto ${guest ? "md:h-[480px]" : "md:h-full"}`}>{renderPlaylistBody(false)}</aside>
 
       {/* Bottom Sheet danh sách bài cho điện thoại (< 768px) */}
       {mobileSheetOpen && (

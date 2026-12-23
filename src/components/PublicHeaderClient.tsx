@@ -60,7 +60,8 @@ export function PublicHeaderClient({ user = null, variant = "classic" }: { user?
   const links = [
     { href: "/#features", id: "features", label: x.features },
     { href: "/#curriculum", id: "curriculum", label: x.curriculum },
-    { href: "/#repertoire", id: "repertoire", label: x.repertoire },
+    // Ai cũng nghe được; người đã đăng nhập được chuyển sang Phòng hòa tấu
+    { href: "/nghe-nhac", id: "repertoire", label: x.repertoire },
     { href: "/#faq", id: "faq", label: x.faq },
   ];
 

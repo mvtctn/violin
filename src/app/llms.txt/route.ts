@@ -29,6 +29,8 @@ Violit là nền tảng học violin song ngữ Việt – Anh (${LEVELS.length}
 
 ## Trang chính
 - [Trang chủ](${SITE_URL}/)
+- [Kho bản nhạc violin](${SITE_URL}/ban-nhac)
+- [Nghe toàn bộ kho nhạc, không cần đăng nhập](${SITE_URL}/nghe-nhac)
 - [Giáo trình 8 cấp độ](${SITE_URL}/giao-trinh)
 - [Tuner lên dây violin online](${SITE_URL}/len-day-violin)
 - [Máy đếm nhịp violin online](${SITE_URL}/metronome)

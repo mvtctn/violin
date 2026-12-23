@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getLang } from "@/i18n/server";
+import { getCurrentUser } from "@/lib/auth";
 import { getSongByIdFromDb, getSongsFromDb } from "@/lib/songs-db";
 import { fingeringFor, noteName, parseSeq } from "@/lib/music";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
@@ -30,8 +31,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title,
     description: en
-      ? `${song.title} (${song.composer})${song.excerpt ? ", excerpt" : ""}: free violin sheet with fingerings and bowings, play-along audio, tempo control, and mic pitch check.`
-      : `${song.title} (${song.composer})${song.excerpt ? ", trích đoạn" : ""}: sheet violin miễn phí có ngón bấm và ký hiệu vĩ, nghe mẫu, chỉnh tốc độ, chấm cao độ qua micro.`,
+      ? `${song.title} (${song.composer})${song.excerpt ? ", excerpt" : ""}: free violin sheet with fingerings and bowings. Listen without an account, change the tempo, and sign in to check your pitch.`
+      : `${song.title} (${song.composer})${song.excerpt ? ", trích đoạn" : ""}: sheet violin miễn phí có ngón bấm và ký hiệu vĩ. Nghe mẫu không cần đăng nhập, chỉnh tốc độ; đăng nhập để chấm cao độ.`,
     keywords: [
       `${songVi.title} violin sheet`,
       `${songVi.title} bản nhạc violin`,
@@ -51,9 +52,10 @@ export default async function SongSeoPage({ params }: { params: Promise<{ slug: 
   const { slug } = await params;
   const lang = await getLang();
   const en = lang === "en";
-  const [song, allLocalized] = await Promise.all([
+  const [song, allLocalized, user] = await Promise.all([
     getSongByIdFromDb(slug, lang),
     getSongsFromDb(lang),
+    getCurrentUser().catch(() => null),
   ]);
   if (!song) notFound();
   const related = allLocalized.filter((s) => s.id !== song.id && s.difficulty === song.difficulty).slice(0, 6);
@@ -130,7 +132,7 @@ export default async function SongSeoPage({ params }: { params: Promise<{ slug: 
           <p className="max-w-3xl text-cream/85">{song.description}</p>
         </header>
 
-        <InteractiveSheet songs={[song]} publicMode />
+        <InteractiveSheet songs={[song]} publicMode guest={!user} />
 
         <section className="card space-y-4 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -138,12 +140,14 @@ export default async function SongSeoPage({ params }: { params: Promise<{ slug: 
               {en ? "Measures, Chords & Violin Fingerings (Preview)" : "Chi tiết ô nhịp, hợp âm & thế bấm ngón Violin"}
             </h2>
             <div className="flex flex-wrap gap-2">
-              <Link href={`/ensemble?song=${song.id}`} className="btn btn-gold !py-2 text-xs">
-                {en ? "Play 4-Part Ensemble →" : "Mở Phòng Hòa tấu 4 bè →"}
+              <Link href={`${user ? "/ensemble" : "/nghe-nhac"}?song=${song.id}`} className="btn btn-gold !py-2 text-xs">
+                {user ? (en ? "Play 4-Part Ensemble →" : "Mở Phòng Hòa tấu 4 bè →") : en ? "Listen with all 4 parts →" : "Nghe đủ 4 bè →"}
               </Link>
-              <Link href="/login" className="btn btn-ghost !py-2 text-xs">
-                {en ? "Save Progress Free" : "Đăng nhập lưu tiến độ"}
-              </Link>
+              {!user && (
+                <Link href={`/login?next=${encodeURIComponent(`/ban-nhac/${song.id}`)}`} className="btn btn-ghost !py-2 text-xs">
+                  {en ? "Sign in to play along" : "Đăng nhập để chơi cùng"}
+                </Link>
+              )}
             </div>
           </div>
 

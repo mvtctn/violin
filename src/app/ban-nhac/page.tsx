@@ -80,9 +80,12 @@ export default async function PublicRepertoirePage() {
         </h1>
         <p className="mt-3 max-w-3xl text-cream/80">
           {en
-            ? `Explore ${songs.length}+ public-domain violin pieces. Every piece has its own interactive sheet page with audio play-along, bowings, fingerings, tempo control, mic pitch tracking, and free MusicXML download. Pieces marked “Excerpt” contain a short passage of the work, looped for practice.`
-            : `Khám phá ${songs.length}+ bản nhạc violin miễn phí bản quyền. Mỗi bài đều có trang sheet riêng với nghe mẫu 4 bè, ký hiệu kéo vĩ, ngón bấm thế 1, chỉnh tempo, theo dõi micro và tải MusicXML miễn phí. Bài ghi “Trích đoạn” gồm một đoạn ngắn của tác phẩm, lặp lại để luyện tập.`}
+            ? `Explore ${songs.length}+ public-domain violin pieces. Every piece has its own interactive sheet page with bowings, fingerings, tempo control, and audio you can play without an account. Sign in free for mic pitch tracking and MusicXML download. Pieces marked “Excerpt” contain a short passage of the work, looped for practice.`
+            : `Khám phá ${songs.length}+ bản nhạc violin miễn phí bản quyền. Mỗi bài đều có trang sheet riêng với nghe mẫu 4 bè không cần đăng nhập, ký hiệu kéo vĩ, ngón bấm thế 1 và chỉnh tempo. Đăng nhập miễn phí để chấm cao độ bằng micro và tải MusicXML. Bài ghi “Trích đoạn” gồm một đoạn ngắn của tác phẩm, lặp lại để luyện tập.`}
         </p>
+        <Link href="/nghe-nhac" className="btn btn-gold mt-5">
+          {en ? `Listen to all ${songs.length} pieces` : `Nghe toàn bộ ${songs.length} bài`} →
+        </Link>
 
         <div className="mt-10 space-y-10">
           {GROUPS.map((g) => {

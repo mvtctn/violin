@@ -7,6 +7,8 @@ import path from "node:path";
 const src = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src");
 registerHooks({
   resolve(spec, ctx, next) {
+    // Gói next không khai báo "exports", nên Node cần đuôi .js
+    if (spec === "next/server") return next("next/server.js", ctx);
     let base = null;
     if (spec.startsWith("@/")) base = path.join(src, spec.slice(2));
     else if (spec.startsWith(".") && ctx.parentURL?.endsWith(".ts")) base = path.resolve(path.dirname(fileURLToPath(ctx.parentURL)), spec);
