@@ -1,16 +1,22 @@
 import { Suspense } from "react";
+import { notFound } from "next/navigation";
 import { getSongsFromDb } from "@/lib/songs-db";
 import { getT } from "@/i18n/server";
-import { EnsembleLibrary } from "./library";
+import { EnsembleLibrary } from "../library";
 
-export async function generateMetadata() {
-  const { t } = await getT();
-  return { title: t("nav.ensemble") };
+type Props = { params: Promise<{ song?: string[] }> };
+
+export async function generateMetadata({ params }: Props) {
+  const [{ song: slug }, { lang, t }] = await Promise.all([params, getT()]);
+  const song = slug && (await getSongsFromDb(lang)).find((s) => s.id === slug[0]);
+  return { title: song ? `${song.title} – ${t("nav.ensemble")}` : t("nav.ensemble") };
 }
 
-export default async function EnsemblePage() {
-  const { lang, t } = await getT();
+/** `/ensemble` là cả kho nhạc, `/ensemble/<mã bài>` mở sẵn một bài. */
+export default async function EnsemblePage({ params }: Props) {
+  const [{ song: slug }, { lang, t }] = await Promise.all([params, getT()]);
   const songs = await getSongsFromDb(lang);
+  if (slug && (slug.length > 1 || !songs.some((s) => s.id === slug[0]))) notFound();
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
