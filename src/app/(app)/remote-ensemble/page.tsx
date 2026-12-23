@@ -1,5 +1,5 @@
 import { getT } from "@/i18n/server";
-import { getSongsFromDb } from "@/lib/songs-db";
+import { getSongListFromDb } from "@/lib/songs-db";
 import { RemoteEnsembleClient } from "@/components/RemoteEnsembleClient";
 
 export async function generateMetadata() {
@@ -9,7 +9,7 @@ export async function generateMetadata() {
 
 export default async function RemoteEnsemblePage() {
   const { lang, t } = await getT();
-  const songs = await getSongsFromDb(lang);
+  const songs = await getSongListFromDb(lang);
   return (
     <div className="space-y-6">
       <div>
@@ -18,7 +18,7 @@ export default async function RemoteEnsemblePage() {
         </h1>
         <p className="mt-2 max-w-2xl text-muted">{t("re.intro")}</p>
       </div>
-      <RemoteEnsembleClient songs={songs} />
+      <RemoteEnsembleClient songs={songs.map((s) => ({ id: s.id, title: s.title }))} />
     </div>
   );
 }

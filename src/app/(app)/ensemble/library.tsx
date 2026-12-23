@@ -1,9 +1,10 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import type { Song } from "@/content/songs";
+import type { Song, SongInfo } from "@/content/songs";
 import type { Mix } from "@/lib/audio/engine";
-import { useT } from "@/lib/i18n-client";
+import { useLang, useT } from "@/lib/i18n-client";
+import { fetchSong, useOpenSong } from "@/lib/song-client";
 import { EnsemblePlayer, type LoopMode } from "@/components/audio/EnsemblePlayer";
 import { DEFAULT_MIX, formatTime, songDurationAt } from "@/components/audio/usePlayAlong";
 import { Icon } from "@/components/art/Icons";
@@ -29,19 +30,22 @@ function EqBars({ playing }: { playing: boolean }) {
   );
 }
 
-/** `guest`: khách chưa đăng nhập chỉ nghe; chức năng luyện tập mở lời mời đăng nhập. */
-export function EnsembleLibrary({ songs, guest = false }: { songs: Song[]; guest?: boolean }) {
+/**
+ * `initial`: bài mở sẵn, kèm nốt nhạc. Các bài khác trong `songs` chỉ tải nốt khi được chọn.
+ * `guest`: khách chưa đăng nhập chỉ nghe; chức năng luyện tập mở lời mời đăng nhập.
+ */
+export function EnsembleLibrary({ songs, initial, guest = false }: { songs: SongInfo[]; initial: Song; guest?: boolean }) {
   const t = useT();
+  const lang = useLang();
   const searchParams = useSearchParams();
   const urlSong = searchParams.get("song");
   const urlBars = /^(\d{1,4})-(\d{1,4})$/.exec(searchParams.get("bars") ?? "");
 
   const [tier, setTier] = useState<TierKey>("all");
   const [q, setQ] = useState("");
-  const [sel, setSel] = useState<string>(() => {
-    if (urlSong && songs.some((s) => s.id === urlSong)) return urlSong;
-    return songs[0]?.id ?? "";
-  });
+  const { song, loading, failed, open } = useOpenSong(initial);
+  // Bài đang được chọn trong danh sách, đi trước `song` trong lúc chờ tải nốt nhạc
+  const [sel, setSel] = useState(initial.id);
   const [loopMode, setLoopMode] = useState<LoopMode>("off");
   const [tempoMap, setTempoMap] = useState<Record<string, number>>({});
   const [savedMix, setSavedMix] = useState<Mix>(DEFAULT_MIX);
@@ -70,7 +74,10 @@ export function EnsembleLibrary({ songs, guest = false }: { songs: Song[]; guest
       if (rawMix) setSavedMix({ ...DEFAULT_MIX, ...JSON.parse(rawMix) });
       if (!urlSong) {
         const lastSong = localStorage.getItem("violit-ens-song");
-        if (lastSong && songs.some((s) => s.id === lastSong)) setSel(lastSong);
+        if (lastSong && lastSong !== initial.id && songs.some((s) => s.id === lastSong)) {
+          setSel(lastSong);
+          void open(lastSong);
+        }
       }
     } catch {
       /* ignore */
@@ -91,24 +98,30 @@ export function EnsembleLibrary({ songs, guest = false }: { songs: Song[]; guest
     });
   }, [songs, tier, q]);
 
-  const song = songs.find((s) => s.id === sel) ?? list[0] ?? songs[0];
-  const activeIdx = list.findIndex((s) => s.id === song?.id);
+  const activeIdx = list.findIndex((s) => s.id === sel);
+
+  // Tải trước bài kế tiếp để chuyển bài không phải chờ
+  const nextId = activeIdx >= 0 ? list[activeIdx + 1]?.id : undefined;
+  useEffect(() => {
+    if (isPlaying && nextId) fetchSong(nextId, lang).catch(() => undefined);
+  }, [isPlaying, nextId, lang]);
 
   // Tự cuộn RIÊNG bên trong khung danh sách để bài đang phát nằm gần giữa
   useEffect(() => {
     const container = listRef.current;
-    if (!container || !song) return;
-    const item = container.querySelector<HTMLElement>(`[data-song-id="${song.id}"]`);
+    if (!container) return;
+    const item = container.querySelector<HTMLElement>(`[data-song-id="${sel}"]`);
     if (!item) return;
     const targetTop = item.offsetTop - container.clientHeight / 2 + item.offsetHeight / 2;
     container.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
-  }, [song?.id, tier, q]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sel, tier, q]);
 
   const selectSong = useCallback(
-    (id: string, autoPlay = true) => {
+    async (id: string, autoPlay = true) => {
       setSel(id);
-      if (autoPlay) setAutoPlayToken((n) => n + 1);
       setMobileSheetOpen(false);
+      if (!(await open(id))) return;
+      if (autoPlay) setAutoPlayToken((n) => n + 1);
       try {
         localStorage.setItem("violit-ens-song", id);
       } catch {
@@ -122,7 +135,7 @@ export function EnsembleLibrary({ songs, guest = false }: { songs: Song[]; guest
         window.history.replaceState(null, "", `${guest ? "/nghe-nhac" : "/ensemble"}?${params.toString()}`);
       }
     },
-    [guest, hydrated, searchParams],
+    [guest, hydrated, open, searchParams],
   );
 
   const pickPrev = useCallback(() => {
@@ -160,7 +173,6 @@ export function EnsembleLibrary({ songs, guest = false }: { songs: Song[]; guest
 
   const handleTempoChange = useCallback(
     (bpm: number) => {
-      if (!song) return;
       setTempoMap((prev) => {
         const next = { ...prev, [song.id]: bpm };
         try {
@@ -171,7 +183,7 @@ export function EnsembleLibrary({ songs, guest = false }: { songs: Song[]; guest
         return next;
       });
     },
-    [song],
+    [song.id],
   );
 
   const handleMixChange = useCallback((next: Mix) => {
@@ -198,9 +210,9 @@ export function EnsembleLibrary({ songs, guest = false }: { songs: Song[]; guest
       e.preventDefault();
       const idx = activeIdx >= 0 ? Math.max(0, activeIdx - 1) : 0;
       selectSong(list[idx].id, false);
-    } else if (e.key === "Enter" && song) {
+    } else if (e.key === "Enter") {
       e.preventDefault();
-      selectSong(song.id, true);
+      selectSong(sel, true);
     }
   };
 
@@ -267,7 +279,7 @@ export function EnsembleLibrary({ songs, guest = false }: { songs: Song[]; guest
           </div>
         ) : (
           list.map((s, idx) => {
-            const active = s.id === song?.id;
+            const active = s.id === sel;
             return (
               <button
                 key={s.id}
@@ -300,8 +312,6 @@ export function EnsembleLibrary({ songs, guest = false }: { songs: Song[]; guest
     </div>
   );
 
-  if (!song) return null;
-
   return (
     <div
       data-tablet-fit={guest ? undefined : ""}
@@ -313,6 +323,11 @@ export function EnsembleLibrary({ songs, guest = false }: { songs: Song[]; guest
       {/* Máy tính bảng: trình phát co lại để nút phát luôn hiện. Khách cuộn được trang nên giới hạn theo màn hình,
           học viên không cuộn được nên giới hạn theo phần còn lại sau khi chừa chỗ cho danh sách */}
       <div className={`min-h-0 min-w-0 md:max-xl:flex md:max-xl:flex-col ${guest ? "md:max-xl:max-h-[calc(100dvh-125px)]" : ""}`}>
+        {(loading || failed) && (
+          <p role="status" className="card mb-2 px-3 py-1.5 text-center text-xs text-muted">
+            {loading ? t("c.loading") : t("c.errGeneric")}
+          </p>
+        )}
         <EnsemblePlayer
           key={song.id}
           song={song}

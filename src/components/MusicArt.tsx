@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { fingeringFor, noteName, STRINGS, stringLabel, type Ev } from "@/lib/music";
 import { useLang, useT } from "@/lib/i18n-client";
 import { useTheme } from "@/lib/theme-client";
@@ -16,6 +16,44 @@ function step(note: string) {
 const BOTTOM = 110;
 const GAP = 10;
 const E4 = 30;
+
+/** Khuông nhạc dài được vẽ theo từng khúc rộng ngần này (đơn vị viewBox). */
+const STAFF_CHUNK = 2000;
+
+/**
+ * Đoạn khuông nhạc cần vẽ. Bài dài có tới 3000 nốt trên một khuông rộng 70.000 đơn vị, vẽ hết thì trang giật:
+ * chỉ vẽ phần đang thấy trong khung cuộn cùng khoảng đệm hai bên. Khuông ngắn thì vẽ hết.
+ */
+function useStaffWindow(width: number) {
+  const ref = useRef<SVGSVGElement>(null);
+  const [range, setRange] = useState({ from: 0, to: 2 * STAFF_CHUNK });
+  const long = width > 2 * STAFF_CHUNK;
+  useEffect(() => {
+    const svg = ref.current;
+    if (!long || !svg) return;
+    let box: HTMLElement | null = svg.parentElement;
+    while (box && !/auto|scroll/.test(getComputedStyle(box).overflowX)) box = box.parentElement;
+    const update = () => {
+      const r = svg.getBoundingClientRect();
+      if (r.width <= 0) return;
+      const view = box?.getBoundingClientRect() ?? { left: 0, right: window.innerWidth };
+      const unit = width / r.width;
+      const from = Math.floor(((view.left - r.left) * unit) / STAFF_CHUNK - 0.5) * STAFF_CHUNK;
+      const to = Math.ceil(((view.right - r.left) * unit) / STAFF_CHUNK + 0.5) * STAFF_CHUNK;
+      setRange((v) => (v.from === from && v.to === to ? v : { from, to }));
+    };
+    update();
+    box?.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(svg);
+    if (box) ro.observe(box);
+    return () => {
+      box?.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, [long, width]);
+  return { ref, from: long ? range.from : -Infinity, to: long ? range.to : Infinity };
+}
 
 export type StaffNotePos = { cx: number; beat: number; beats: number; noteIdx: number | null };
 export type StaffLayout = { width: number; bars: number[]; positions: StaffNotePos[]; totalBeats: number };
@@ -108,21 +146,19 @@ export function Staff({
   const barNumColor = isLight ? "#5F5347" : "#b8ab9b";
   const goldColor = isLight ? "#A37524" : "#e2b45b";
 
-  const layout = computeStaffLayout(events, beatsPerBar);
+  const layout = useMemo(() => computeStaffLayout(events, beatsPerBar), [events, beatsPerBar]);
   const { width, bars, positions } = layout;
-  const items: React.ReactNode[] = [];
-  events.forEach((ev, i) => {
+  const drawEvent = (ev: Ev, i: number, on: boolean): React.ReactNode => {
     const pos = positions[i];
     const cx = pos.cx;
     if (!ev.note) {
-      items.push(
+      return (
         <text key={i} x={cx - 6} y={BOTTOM - 14} fontSize="30" fontFamily="'Noto Music'" fill={staffColor}>
           𝄽
-        </text>,
+        </text>
       );
     } else {
       const myIdx = pos.noteIdx!;
-      const on = myIdx === active;
       const s = step(ev.note);
       const y = BOTTOM - (s - E4) * (GAP / 2);
       const mark = marks?.[myIdx];
@@ -132,7 +168,7 @@ export function Staff({
       const ledgers: number[] = [];
       for (let ly = BOTTOM + GAP; ly <= y + 0.1; ly += GAP) ledgers.push(ly);
       for (let ly = BOTTOM - 5 * GAP; ly >= y - 0.1; ly -= GAP) ledgers.push(ly);
-      items.push(
+      return (
         <g
           key={i}
           style={{ transition: "all .18s" }}
@@ -193,13 +229,33 @@ export function Staff({
               strokeWidth="1.6"
             />
           )}
-        </g>,
+        </g>
       );
     }
-  });
+  };
+  // Con trỏ và nốt đang chơi vẽ chồng lên trên, để không phải vẽ lại cả khuông ở mỗi khung hình
+  const { ref: svgRef, from, to } = useStaffWindow(width);
+  const items = useMemo(
+    () => events.map((ev, i) => (positions[i].cx >= from && positions[i].cx <= to ? drawEvent(ev, i, false) : null)),
+    [events, positions, marks, isLight, onSeekBeat, from, to], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const activeAt = active >= 0 ? positions.findIndex((p) => p.noteIdx === active) : -1;
+  const barLines = useMemo(
+    () =>
+      bars.map((bx, bi) => bx < from || bx > to ? null : (
+        <g key={bx}>
+          <line x1={bx} x2={bx} y1={BOTTOM} y2={BOTTOM - 4 * GAP} stroke={staffColor} strokeOpacity={bi % 4 === 3 ? ".95" : isLight ? ".7" : ".55"} strokeWidth={bi % 4 === 3 ? 1.5 : 1} />
+          <text x={bx + 4} y={BOTTOM - 4 * GAP - 8} fontSize="9" fill={barNumColor} fillOpacity={isLight ? ".9" : ".7"}>
+            {bi + 1 + firstBar}
+          </text>
+        </g>
+      )),
+    [bars, staffColor, barNumColor, isLight, firstBar, from, to],
+  );
   const playX = playheadBeat != null ? beatToStaffX(layout, playheadBeat) : null;
   return (
     <svg
+      ref={svgRef}
       viewBox={`0 0 ${width} 160`}
       preserveAspectRatio={preserveAspectRatio}
       className={`${className ?? ""} ${onSeekBeat ? "cursor-pointer select-none" : ""}`}
@@ -221,14 +277,7 @@ export function Staff({
       <text x="6" y={BOTTOM - 1} fontSize="62" fontFamily="'Noto Music'" fill={goldColor}>
         𝄞
       </text>
-      {bars.map((bx, bi) => (
-        <g key={bx}>
-          <line x1={bx} x2={bx} y1={BOTTOM} y2={BOTTOM - 4 * GAP} stroke={staffColor} strokeOpacity={bi % 4 === 3 ? ".95" : isLight ? ".7" : ".55"} strokeWidth={bi % 4 === 3 ? 1.5 : 1} />
-          <text x={bx + 4} y={BOTTOM - 4 * GAP - 8} fontSize="9" fill={barNumColor} fillOpacity={isLight ? ".9" : ".7"}>
-            {bi + 1 + firstBar}
-          </text>
-        </g>
-      ))}
+      {barLines}
       <line x1={width - 10} x2={width - 10} y1={BOTTOM} y2={BOTTOM - 4 * GAP} stroke={staffColor} strokeWidth="1" />
       <line x1={width - 6} x2={width - 6} y1={BOTTOM} y2={BOTTOM - 4 * GAP} stroke={staffColor} strokeWidth="3" />
       {playX !== null && (
@@ -238,15 +287,18 @@ export function Staff({
         </g>
       )}
       {items}
+      {activeAt >= 0 && drawEvent(events[activeAt], activeAt, true)}
     </svg>
   );
 }
 
 /* ---------------- Bàn phím (fingerboard) ---------------- */
-// viewBox 900×260, tỉ lệ bán cung thật theo chiều dài dây cho thế 1–3
+// viewBox 900×260, tỉ lệ bán cung thật theo chiều dài dây. Nốt trên E6 thì thu nhỏ để thấy tới E7 (off 24)
 const FB_NUT_X = 96;
 const FB_SCALE_LEN = 1480;
-const posX = (off: number) => FB_NUT_X + FB_SCALE_LEN * (1 - Math.pow(2, -Math.min(12, Math.max(0, off)) / 12));
+const FB_SCALE_LEN_HIGH = 1030;
+const fbX = (off: number, high: boolean) =>
+  FB_NUT_X + (high ? FB_SCALE_LEN_HIGH : FB_SCALE_LEN) * (1 - Math.pow(2, -Math.min(high ? 24 : 12, Math.max(0, off)) / 12));
 
 export function Fingerboard({
   note,
@@ -276,8 +328,21 @@ export function Fingerboard({
   const rowY = (s: number) => 56 + rows.indexOf(s) * 52;
   const isLg = size === "lg";
   const rDot = isLg ? 20 : 17;
-  const isPos3 = f?.position === 3 || nf?.position === 3;
-  const tapes = isPos3
+  const high = Math.max(f?.offset ?? 0, nf?.offset ?? 0) > 12;
+  const posX = (off: number) => fbX(off, high);
+  const position = Math.max(f?.position ?? 1, nf?.position ?? 1);
+  const pos = en ? "P" : "T";
+  const tapes = high
+    ? [
+        { off: 2, label: "1" },
+        { off: 4, label: "2" },
+        { off: 5, label: "3" },
+        { off: 7, label: "4" },
+        { off: 12, label: `${pos}7·1`, faint: true },
+        { off: 17, label: `${pos}7·4`, faint: true },
+        { off: 24, label: `${pos}11·4`, faint: true },
+      ]
+    : position === 3
     ? [
         { off: 2, label: "1" },
         { off: 4, label: "2" },
@@ -309,12 +374,12 @@ export function Fingerboard({
       {/* Khúc chặn dây (nut) màu kem */}
       <rect x="88" y="25" width="12" height="210" rx="3" fill="#F6EDDF" stroke={isLight ? "#B8A690" : "none"} strokeWidth={isLight ? 1.5 : 0} />
 
-      {/* Nhãn thế bấm 3 nếu cần */}
-      {isPos3 && (
+      {/* Nhãn thế bấm cao nếu cần */}
+      {position > 1 && (
         <g>
-          <rect x={posX(5) - 34} y="2" width="68" height="20" rx="10" fill="#CFA55B" />
-          <text x={posX(5)} y="16" fontSize="12" fontWeight="800" fill="#171020" textAnchor="middle">
-            {en ? "Pos 3" : "Thế 3"}
+          <rect x={posX(position === 3 ? 5 : position === 7 ? 12 : 19) - 34} y="2" width="68" height="20" rx="10" fill="#CFA55B" />
+          <text x={posX(position === 3 ? 5 : position === 7 ? 12 : 19)} y="16" fontSize="12" fontWeight="800" fill="#171020" textAnchor="middle">
+            {en ? `Pos ${position}` : `Thế ${position}`}
           </text>
         </g>
       )}
@@ -410,7 +475,7 @@ export function Fingerboard({
         </g>
       )}
 
-      {/* Nhãn ngoài phạm vi nếu nốt cao hơn E6 */}
+      {/* Nhãn ngoài phạm vi nếu nốt cao hơn E7 */}
       {note && !f && (
         <g>
           <rect x="350" y="108" width="200" height="44" rx="22" fill="#2A1B37" stroke="#C55D8A" strokeWidth="2.5" />

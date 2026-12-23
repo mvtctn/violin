@@ -11,7 +11,7 @@ export async function GET() {
 
 > ${SITE_DESC}
 
-Violit là nền tảng học violin song ngữ Việt – Anh (${LEVELS.length} cấp độ, ${ALL_LESSONS.length} bài học, ${songs.length || 300} bài nhạc phạm vi công cộng). Phân tích bản ghi, tuner AudioWorklet YIN và MediaPipe Pose/Hand chạy trực tiếp trên trình duyệt; không gửi video lên máy chủ. File âm thanh chỉ được tải lên khi người học lưu bản ghi, nộp bài hoặc thu hòa tấu từ xa.
+Violit là nền tảng học violin song ngữ Việt – Anh (${LEVELS.length} cấp độ, ${ALL_LESSONS.length} bài học, ${songs.length || 400} bài nhạc phạm vi công cộng). Phân tích bản ghi, tuner AudioWorklet YIN và MediaPipe Pose/Hand chạy trực tiếp trên trình duyệt; không gửi video lên máy chủ. File âm thanh chỉ được tải lên khi người học lưu bản ghi, nộp bài hoặc thu hòa tấu từ xa.
 
 ## Tính năng chính
 - Giáo trình 8 cấp độ (từ vỡ lòng đến Kreutzer, Bach, Mozart, Beethoven)

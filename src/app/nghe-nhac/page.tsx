@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { getLang, getT, urlLang } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
 import { ensureProfile } from "@/lib/progress";
-import { getSongsFromDb } from "@/lib/songs-db";
+import { getSongByIdFromDb, getSongListFromDb } from "@/lib/songs-db";
 import { SITE_NAME, alternates, langPath } from "@/lib/seo";
 import { songListenTitle, songPageDescription } from "@/lib/song-seo";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
@@ -18,7 +18,7 @@ type Props = { searchParams: Promise<{ song?: string | string[] }> };
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const [sp, lang, inUrl] = await Promise.all([searchParams, getLang(), urlLang()]);
-  const songs = await getSongsFromDb(lang);
+  const songs = await getSongListFromDb(lang);
   const en = lang === "en";
   const locale = en ? "en_US" : "vi_VN";
 
@@ -61,7 +61,8 @@ export default async function ListenPage({ searchParams }: Props) {
     redirect(p && !p.onboarded ? `/welcome?next=${encodeURIComponent(target)}` : target);
   }
   const en = lang === "en";
-  const songs = await getSongsFromDb(lang);
+  const songs = await getSongListFromDb(lang);
+  const initial = (typeof sp.song === "string" ? await getSongByIdFromDb(sp.song, lang) : null) ?? (songs[0] && (await getSongByIdFromDb(songs[0].id, lang)));
   return (
     <>
       <PublicHeader />
@@ -77,7 +78,7 @@ export default async function ListenPage({ searchParams }: Props) {
             </span>
           </div>
           <div className="min-h-0 flex-1">
-            <EnsembleLibrary songs={songs} guest />
+            {initial && <EnsembleLibrary songs={songs} initial={initial} guest />}
           </div>
         </div>
 

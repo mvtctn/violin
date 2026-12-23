@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { getSongsFromDb } from "@/lib/songs-db";
+import { getSongByIdFromDb, getSongListFromDb } from "@/lib/songs-db";
 import { getT } from "@/i18n/server";
 import { EnsembleLibrary } from "./library";
 
@@ -8,9 +8,10 @@ export async function generateMetadata() {
   return { title: t("nav.ensemble") };
 }
 
-export default async function EnsemblePage() {
-  const { lang, t } = await getT();
-  const songs = await getSongsFromDb(lang);
+export default async function EnsemblePage({ searchParams }: { searchParams: Promise<{ song?: string | string[] }> }) {
+  const [sp, { lang, t }] = await Promise.all([searchParams, getT()]);
+  const songs = await getSongListFromDb(lang);
+  const initial = (typeof sp.song === "string" ? await getSongByIdFromDb(sp.song, lang) : null) ?? (songs[0] && (await getSongByIdFromDb(songs[0].id, lang)));
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
@@ -32,7 +33,7 @@ export default async function EnsemblePage() {
       </div>
       <div className="min-h-0 flex-1">
         <Suspense fallback={<div className="card h-full animate-pulse" />}>
-          <EnsembleLibrary songs={songs} />
+          {initial && <EnsembleLibrary songs={songs} initial={initial} />}
         </Suspense>
       </div>
     </div>

@@ -6,8 +6,9 @@
  * - Piano & Harpsichord sạch tiếng, không vỡ/rè khi đánh hợp âm dày
  * - Phòng hòa nhạc stereo mượt + bộ giới hạn đỉnh (brickwall limiter) chống méo tiếng tuyệt đối
  */
-import { Soundfont } from "smplr";
+import { Sampler as SampleBank } from "smplr";
 import { chordMidis, midiToFreq, noteToMidi, parseSeq } from "@/lib/music";
+import { attackCut, trimmed } from "./attack";
 import { getA4 } from "./tuning";
 import type { Song } from "@/content/songs";
 import { Sampler, type InstrumentName, type RoomId } from "./sampler";
@@ -25,7 +26,7 @@ let convNode: ConvolverNode;
 let sampler: Sampler | null = null;
 
 type SfKey = "violin" | "viola" | "cello" | "acoustic_grand_piano" | "harpsichord";
-type SfEntry = { sf: Soundfont; bus: GainNode; ready: boolean };
+type SfEntry = { sf: SampleBank; bus: GainNode; ready: boolean };
 const sfBank: Partial<Record<SfKey, SfEntry>> = {};
 
 export type SampleState = "idle" | "loading" | "ready" | "fallback";
@@ -101,6 +102,33 @@ export async function setReverbRoom(room: RoomId) {
   }
 }
 
+/** Mức tăng âm mặc định của smplr cho bộ mẫu này; các bus đã chỉnh theo mức đó. */
+const SF_GAIN = 5;
+
+/** Tải bộ mẫu MIDI.js (mp3 dạng base64, nén gzip), giải mã và cắt phần vào tiếng chậm của từng nốt. */
+async function loadNotes(c: AudioContext, url: string): Promise<Record<string, AudioBuffer>> {
+  const res = await fetch(url);
+  if (!res.ok || !res.body) throw new Error(`Không tải được ${url}`);
+  const js = await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).text();
+  const out: Record<string, AudioBuffer> = {};
+  await Promise.all(
+    [...js.matchAll(/"([A-G]b?-?\d)":\s*"data:audio\/mp3;base64,([^"]+)"/g)].map(async ([, note, b64]) => {
+      try {
+        const raw = await c.decodeAudioData(Uint8Array.from(atob(b64), (x) => x.charCodeAt(0)).buffer);
+        const cut = attackCut(raw.getChannelData(0), raw.sampleRate);
+        const chans = Array.from({ length: raw.numberOfChannels }, (_, i) => trimmed(raw.getChannelData(i), raw.sampleRate, cut));
+        const buf = c.createBuffer(chans.length, chans[0].length, raw.sampleRate);
+        chans.forEach((d, i) => buf.copyToChannel(d, i));
+        out[note] = buf;
+      } catch {
+        /* nốt hỏng: nốt gần nhất thay thế */
+      }
+    }),
+  );
+  if (!Object.keys(out).length) throw new Error(`Không giải mã được ${url}`);
+  return out;
+}
+
 /** Độ trễ đầu ra + cơ sở (giây) để bù khi chấm nhịp và play-along. */
 export function getAudioLatency(): number {
   if (!ctx) return 0;
@@ -135,29 +163,15 @@ export function preloadEnsembleSamples(_instruments: InstrumentName[] = ["woodbl
     setSampleProgress(Math.min(100, Math.round((done / total) * 100)));
   };
 
-  const gzipStorage = {
-    fetch: async (url: string) => {
-      const res = await fetch(url);
-      if (!res.ok || !res.body) return res;
-      if (url.endsWith(".gz") && typeof DecompressionStream !== "undefined") {
-        return new Response(res.body.pipeThrough(new DecompressionStream("gzip")), {
-          status: res.status,
-          headers: { "Content-Type": "application/javascript" },
-        });
-      }
-      return res;
-    },
-  };
-
   samplePromise = (async () => {
     const loadSf = async ({ key, pan, gain, reverb }: { key: SfKey; pan: number; gain: number; reverb: number }) => {
       try {
+        const buffers = await loadNotes(c, `/samples/fluidr3/${key}-mp3.js.gz`);
         const bus = makeBus(gain, pan, undefined, reverb);
-        const sf = new Soundfont(c, {
-          instrumentUrl: `/samples/fluidr3/${key}-mp3.js.gz`,
-          storage: gzipStorage,
-          destination: bus,
-        });
+        const sf = new SampleBank(c, { buffers, destination: bus });
+        const boost = c.createGain();
+        boost.gain.value = SF_GAIN;
+        sf.output.addInsert(boost);
         const entry: SfEntry = { sf, bus, ready: false };
         sfBank[key] = entry;
         await sf.load;
@@ -675,6 +689,10 @@ export class Ensemble {
   private currentUseSamples = true;
   startAt = 0;
   timeline: Timeline | null = null;
+  /** Chỗ bắt đầu nghe của lượt phát này; trước đó (loa chưa ra tiếng) vị trí đứng yên ở đây. */
+  private from = -Infinity;
+  /** Độ trễ loa đã làm mượt: trình duyệt báo số nhảy vài ms mỗi lần hỏi, dùng thẳng thì con trỏ rung. */
+  private lag = 0;
 
   private stopActive(fadeSec = 0.03) {
     if (this.timer !== null) {
@@ -755,6 +773,8 @@ export class Ensemble {
     const countInOrigin = nowInit + 0.08;
     const t0 = countInOrigin + leadInSec - clampedStart;
     this.startAt = t0;
+    this.from = effectiveCountIn > 0 ? -Infinity : clampedStart;
+    this.lag = getAudioLatency();
 
     // Lập lịch tiếng click đếm nhịp (chỉ khi phát từ đầu, không phát khi tua)
     if (effectiveCountIn > 0) {
@@ -1022,10 +1042,15 @@ export class Ensemble {
     }
   }
 
-  /** Thời gian đã phát (giây, tính từ đầu bài; âm trong lúc đếm nhịp). */
+  /**
+   * Vị trí đang nghe thấy (giây, tính từ đầu bài; âm trong lúc đếm nhịp).
+   * Đã trừ độ trễ loa: tiếng xếp lịch lúc này phải một lát sau mới ra loa, lâu nhất là tai nghe Bluetooth.
+   */
   elapsed() {
-    if (this.paused || !this.running) return this.pausedAtSec;
-    return ctx ? ctx.currentTime - this.startAt : this.pausedAtSec;
+    if (this.paused || !this.running || !ctx) return this.pausedAtSec;
+    const lag = getAudioLatency();
+    this.lag = Math.abs(lag - this.lag) > 0.04 ? lag : this.lag + (lag - this.lag) * 0.05;
+    return Math.max(this.from, ctx.currentTime - this.startAt - this.lag);
   }
 
   stop() {

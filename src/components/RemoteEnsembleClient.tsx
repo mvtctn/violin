@@ -3,7 +3,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { useT } from "@/lib/i18n-client";
-import type { Song } from "@/content/songs";
 
 type Project = {
   id: string;
@@ -17,7 +16,7 @@ type Project = {
   tempo_bpm?: number;
 };
 
-export function RemoteEnsembleClient({ songs }: { songs: Song[] }) {
+export function RemoteEnsembleClient({ songs }: { songs: { id: string; title: string }[] }) {
   const t = useT();
   const [projects, setProjects] = useState<Project[]>([]);
   const [songId, setSongId] = useState(songs[0].id);
