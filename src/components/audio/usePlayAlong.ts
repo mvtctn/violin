@@ -22,7 +22,8 @@ import { Mic } from "@/lib/audio/pitch";
 import { getLevel, getMicDelay, setLevel as saveLevel, toConcert } from "@/lib/audio/tuning";
 import { api } from "@/lib/client";
 import { freqToNote, parseSeq, type Ev } from "@/lib/music";
-import type { Song } from "@/content/songs";
+import type { Song, SongInfo } from "@/content/songs";
+import { barCount } from "@/lib/song-length";
 import { useT } from "@/lib/i18n-client";
 
 export const INSTR: { key: keyof Mix; tKey: string; short: string; icon: string; color: string }[] = [
@@ -41,8 +42,8 @@ export function formatTime(sec: number) {
   return `${m}:${String(s % 60).padStart(2, "0")}`;
 }
 
-export function songDurationAt(song: Song, bpm: number) {
-  return (song.measures.length * song.beatsPerBar * 60) / Math.max(1, bpm);
+export function songDurationAt(song: Pick<Song, "beatsPerBar"> & (Pick<Song, "measures"> | Pick<SongInfo, "bars">), bpm: number) {
+  return (barCount(song) * song.beatsPerBar * 60) / Math.max(1, bpm);
 }
 
 /** Kết quả một lượt chơi có micro. `bars` đánh số theo cả bài, kể cả khi chỉ tập một đoạn. */

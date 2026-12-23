@@ -1,4 +1,4 @@
-import type { Song } from "@/content/songs";
+import type { Song, SongInfo } from "@/content/songs";
 
 /** Dân ca, bài tập và ca khúc vốn chỉ dài một đoạn: không phải trích từ tác phẩm lớn hơn. */
 const SHORT_BY_NATURE =
@@ -14,6 +14,7 @@ const COMPLETE = new Set([
   "swanee-river", "hard-times", "marseillaise", "heidenroslein-werner", "an-die-musik", "caro-mio-ben", "songs-my-mother",
   "o-holy-night", "la-rejouissance", "bach-siciliano", "bach-arioso", "eccles-grave", "handel-sonata-a-4", "bach-cello-prelude",
   "bach-gigue-e", "bach-allemande-dm", "bach-giga-dm",
+  "bach-adagio-gm", "bach-siciliana-bb", "bach-grave-am", "bach-adagio-c", "bach-largo-f",
 ]);
 /** Trích đoạn dù dài hơn ngưỡng trên. */
 const LONG_EXCERPTS = new Set(["bach-e-major-concerto", "bach-gavotte-rondeau"]);
@@ -28,7 +29,10 @@ export function withExcerptFlag<T extends Song>(s: T): T {
   return { ...s, excerpt: LONG_EXCERPTS.has(s.id) || (!COMPLETE.has(s.id) && isExcerpt(s.composer, s.measures.length)) };
 }
 
+type HasBars = Pick<Song, "measures"> | Pick<SongInfo, "bars">;
+export const barCount = (s: HasBars) => ("bars" in s ? s.bars : s.measures.length);
+
 /** Số ô nhịp để hiển thị. */
-export function barsLabel(s: Pick<Song, "measures">, en: boolean): string {
-  return `${s.measures.length} ${en ? "bars" : "ô nhịp"}`;
+export function barsLabel(s: HasBars, en: boolean): string {
+  return `${barCount(s)} ${en ? "bars" : "ô nhịp"}`;
 }

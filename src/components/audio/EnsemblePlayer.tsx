@@ -691,7 +691,7 @@ export function EnsemblePlayer({
                         {dispFing.finger === 0 ? t("m.open") : t("m.finger", { n: dispFing.finger })}
                       </span>
                       <span className="rounded-full bg-[#171020] px-2 py-0.5 text-[10px] font-bold text-[#CFA55B]">
-                        {dispFing.position === 3 ? (lang === "en" ? "Pos 3" : "Thế 3") : lang === "en" ? "Pos 1" : "Thế 1"}
+                        {lang === "en" ? `Pos ${dispFing.position}` : `Thế ${dispFing.position}`}
                       </span>
                     </div>
                   )}

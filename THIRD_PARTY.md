@@ -181,6 +181,94 @@ Bach's works for solo violin and solo cello are kept unaccompanied: bach-cello-p
 - https://www.mutopiaproject.org/ftp/WadeJF/adeste/adeste.ly: adeste-fideles
 - https://www.mutopiaproject.org/ftp/WernerH/Heidenroeslein/Heidenroeslein.ly: heidenroslein-werner
 
+### 100 advanced pieces added in migrations 0028–0030 (song id)
+All compositions are in the public domain. Mutopia files are CC0 or CC BY-SA 4.0 as stated in each file (shown below); the OpenScore String Quartets corpus is CC0.
+Changes made: one play-through without repeats (first endings dropped), pickup and final bars filled with rests, grace notes and trills left out, double stops and multiple stops reduced to the top line, one steady tempo per movement chosen by Violit. Pieces taken from string quartets, the Haffner Serenade (VI. Andante), Vivaldi's Op. 3 No. 2 and Brahms's Horn Trio are the first violin or violin part.
+The three lower parts are not reproduced: accompaniment chords were derived automatically from all parts of the score, except for bach-ciaccona, bach-adagio-gm, bach-fuga-gm, bach-siciliana-bb, bach-grave-am, bach-fuga-am, bach-adagio-c, bach-fuga-c, bach-largo-f, bach-cello-prelude-2, bach-cello-prelude-3, bach-cello-prelude-4, bach-cello-prelude-6, bach-am-concerto-1 and bach-am-concerto-3, whose source has the solo line only; there the chords were derived from that line.
+The cello preludes are transposed for violin: bach-cello-prelude-2 (D minor to A minor), -3 (C to G), -4 (E-flat to B-flat), -6 (D to G).
+Note values are doubled, so that a metronome beat is an eighth note, in bach-adagio-gm, bach-siciliana-bb, bach-grave-am, bach-largo-f, bach-am-concerto-3, vivaldi-autumn-hunt, vivaldi-winter-3 and beethoven-op18-1-2.
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1001/bwv-1001_1/bwv-1001_1.ly (CC-BY-SA-4.0): bach-adagio-gm
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1001/bwv-1001_2/bwv-1001_2.ly (CC-BY-SA-4.0): bach-fuga-gm
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1001/bwv-1001_3/bwv-1001_3.ly (CC-BY-SA-4.0): bach-siciliana-bb
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1003/bwv-1003_1/bwv-1003_1.ly (CC-BY-SA-4.0): bach-grave-am
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1003/bwv-1003_2/bwv-1003_2.ly (CC-BY-SA-4.0): bach-fuga-am
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1004/bwv-1004_5/bwv-1004_5.ly (CC-BY-SA-4.0): bach-ciaccona
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1005/bwv-1005_1/bwv-1005_1.ly (CC-BY-SA-4.0): bach-adagio-c
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1005/bwv-1005_2/bwv-1005_2.ly (CC-BY-SA-4.0): bach-fuga-c
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1005/bwv-1005_3/bwv-1005_3.ly (CC-BY-SA-4.0): bach-largo-f
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1008/bwv1008/bwv1008-lys/bwv1008.ly (CC-BY-SA-4.0): bach-cello-prelude-2
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1009/cellosuite3/cellosuite3-lys/cellosuite3_1_prelude.ly (CC0-1.0): bach-cello-prelude-3
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1010/bwv1010/bwv1010-lys/bwv1010_prelude.ly (CC0-1.0): bach-cello-prelude-4
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1012/bwv-1012-1/bwv-1012-1.ly (CC-BY-SA-4.0): bach-cello-prelude-6
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1017/bwv1017/bwv1017.ly (CC0-1.0): bach-bwv1017-allegro
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1041/bach-bwv1041-part-violin-solo/bach-bwv1041-part-violin-solo-lys/bach-bwv1041-part-violin-solo.ly (CC-BY-SA-4.0): bach-am-concerto-1, bach-am-concerto-3
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1042/concerto-in-e-major/concerto-in-e-major-lys/score.ly (CC0-1.0): bach-e-concerto-adagio
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1043/concerto-in-d-minor/concerto-in-d-minor-lys/score.ly (CC0-1.0): bach-double-largo, bach-double-allegro
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1050/brand5-3/brand5-3-lys/score.ly (CC0-1.0): bach-brandenburg-5-3
+- https://www.mutopiaproject.org/ftp/BeethovenLv/O30/Violinsonata_No7_1/Violinsonata_No7_1-lys/Violinsonata_No7_1.ly (CC0-1.0): beethoven-violin-sonata-7-1
+- https://www.mutopiaproject.org/ftp/BeethovenLv/O30/Violinsonata_No7_4/Violinsonata_No7_4-lys/Violinsonata_No7_4.ly (CC0-1.0): beethoven-violin-sonata-7-4
+- https://www.mutopiaproject.org/ftp/BrahmsJ/O40/BrahmsHornTrio/BrahmsHornTrio-lys/Violin.ly (CC0-1.0): brahms-horn-trio-finale
+- https://www.mutopiaproject.org/ftp/MozartWA/KV250/kv250/kv250-lys/score.ly (CC0-1.0): mozart-haffner-andante, mozart-haffner-rondo, mozart-haffner-andante-2
+- https://www.mutopiaproject.org/ftp/MozartWA/KV379/k379/k379-lys/k379-score.ly (CC0-1.0): mozart-k379-variations
+- https://www.mutopiaproject.org/ftp/TchaikovskyPI/O35/tchai_op35/tchai_op35-lys/tchai_op35.ly (CC0-1.0): tchaikovsky-concerto-finale
+- https://www.mutopiaproject.org/ftp/TelemannGP/TWV51G8/concerto-8/concerto-8-lys/concerto-8.ly (CC-BY-SA-4.0): telemann-concerto-g
+- https://www.mutopiaproject.org/ftp/VivaldiA/O3/vivaldi-o3/vivaldi-o3-lys/2/score.ly (CC0-1.0): vivaldi-op3-2-finale
+- https://www.mutopiaproject.org/ftp/VivaldiA/O8/autumn/autumn-lys/autumn-score.ly (CC-BY-SA-4.0): vivaldi-autumn-hunt
+- https://www.mutopiaproject.org/ftp/VivaldiA/O8/spring/spring-lys/spring-score.ly (CC-BY-SA-4.0): vivaldi-spring-3
+- https://www.mutopiaproject.org/ftp/VivaldiA/O8/winter/winter-lys/winter-score.ly (CC-BY-SA-4.0): vivaldi-winter-1, vivaldi-winter-3
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Arriaga,_Juan_Cris%C3%B3stomo_de/String_Quartet_No.1_in_D_minor/sq13744399.mxl (CC0-1.0): arriaga-quartet-1-1
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Beethoven,_Ludwig_van/String_Quartet_No.1,_Op.18_No.1/sq8071278.mxl (CC0-1.0): beethoven-op18-1-2, beethoven-op18-1-4
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Beethoven,_Ludwig_van/String_Quartet_No.13_in_B%E2%99%AD_major,_Op.130/sq11539384.mxl (CC0-1.0): beethoven-op130-finale
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Beethoven,_Ludwig_van/String_Quartet_No.14_in_C%E2%99%AF_minor,_Op.131/sq20090908.mxl (CC0-1.0): beethoven-op131-1
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Beethoven,_Ludwig_van/String_Quartet_No.16_in_F_major,_Op.135/sq12397213.mxl (CC0-1.0): beethoven-op135-1
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Beethoven,_Ludwig_van/String_Quartet_No.3,_Op.18_No.3/sq8907120.mxl (CC0-1.0): beethoven-op18-3-1
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Beethoven,_Ludwig_van/String_Quartet_No.4,_Op.18_No.4/sq8913219.mxl (CC0-1.0): beethoven-op18-4-1
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Beethoven,_Ludwig_van/String_Quartet_No.5,_Op.18_No.5/sq9396439.mxl (CC0-1.0): beethoven-op18-5-1
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Beethoven,_Ludwig_van/String_Quartet_No.6,_Op.18_No.6/sq9719026.mxl (CC0-1.0): beethoven-op18-6-2
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Beethoven,_Ludwig_van/String_Quartet_No.9,_Op.59_No.3/sq7872392.mxl (CC0-1.0): beethoven-op59-3-2
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Borodin,_Alexander/String_Quartet_No.2/sq10675759.mxl (CC0-1.0): borodin-quartet-2-1, borodin-quartet-2-2
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Brahms,_Johannes/String_Quartet_No.1,_Op.51_No.1/sq7108150.mxl (CC0-1.0): brahms-op51-1-2
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Brahms,_Johannes/String_Quartet_No.2,_Op.51_No.2/sq7302602.mxl (CC0-1.0): brahms-op51-2-2
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Dvo%C5%99%C3%A1k,_Anton%C3%ADn/String_Quartet_No.10,_Op.51/sq9137469.mxl (CC0-1.0): dvorak-op51-3
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Dvo%C5%99%C3%A1k,_Anton%C3%ADn/String_Quartet_No.12,_Op.96_(%E2%80%9CAmerican%E2%80%9D)/sq8885439.mxl (CC0-1.0): dvorak-american-2, dvorak-american-4
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Faur%C3%A9,_Gabriel/String_Quartet,_Op.121/sq7358708.mxl (CC0-1.0): faure-quartet-2
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Franck,_C%C3%A9sar/String_Quartet/sq26652775.mxl (CC0-1.0): franck-quartet-3
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Haydn,_Joseph/String_Quartet_in_B-flat_major,_Hob.III78,_Op.76_No.4/sq17317312.mxl (CC0-1.0): haydn-sunrise-1, haydn-sunrise-2
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Haydn,_Joseph/String_Quartet_in_C_major,_Hob.III77,_Op.76_No.3/sq20428156.mxl (CC0-1.0): haydn-emperor-1, haydn-emperor-4
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Haydn,_Joseph/String_Quartet_in_D_major,_Hob.III63,_Op.64_No.5/sq7284122.mxl (CC0-1.0): haydn-lark-1, haydn-lark-2
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Haydn,_Joseph/String_Quartet_in_D_major,_Hob.III79,_Op.76_No.5/sq22641487.mxl (CC0-1.0): haydn-op76-5-largo
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Haydn,_Joseph/String_Quartet_in_D_minor,_Hob.III76,_Op.76_No.2/sq12772795.mxl (CC0-1.0): haydn-fifths-1, haydn-fifths-4
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Haydn,_Joseph/String_Quartet_in_E-flat_major,_Hob.III20,_Op.9_No.2/sq10328092.mxl (CC0-1.0): haydn-op9-2-1
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Haydn,_Joseph/String_Quartet_in_F_minor,_Hob.III35,_Op.20_No.5/sq8807040.mxl (CC0-1.0): haydn-op20-5-1
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Haydn,_Joseph/String_Quartet_in_G_major,_Hob.III75,_Op.76_No.1/sq15049456.mxl (CC0-1.0): haydn-op76-1-1
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Haydn,_Joseph/String_Quartet_in_G_minor,_Hob.III74,_Op.74_No.3_(The_Horseman)/sq10313029.mxl (CC0-1.0): haydn-rider-2, haydn-rider-4
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Hensel,_Fanny_(Mendelssohn)/String_Quartet_in_E-flat_major,_Op._277/sq7577795.mxl (CC0-1.0): hensel-quartet-3, hensel-quartet-4
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Mayer,_Emilie/String_Quartet_in_E_minor/sq7556360.mxl (CC0-1.0): mayer-e-minor-1
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Mendelssohn,_Felix/String_Quartet_No.3,_Op.44_No.1/sq25717423.mxl (CC0-1.0): mendelssohn-op44-1-1
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Mendelssohn,_Felix/String_Quartet_No.4_in_E_minor,_Op.44_No.2/sq8623643.mxl (CC0-1.0): mendelssohn-op44-2-1, mendelssohn-op44-2-2, mendelssohn-op44-2-3
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Mendelssohn,_Felix/String_Quartet_No.6_in_F_Minor,_Op.80/sq8561633.mxl (CC0-1.0): mendelssohn-op80-3
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.14_in_G_major,_K.387_(Op._10,_No._1)/sq7103818.mxl (CC0-1.0): mozart-k387-1, mozart-k387-3
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.15_in_D_minor,_K.421417b_(Op._10,_No._2)/sq7294793.mxl (CC0-1.0): mozart-k421-1, mozart-k421-4
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.16_in_E-flat_major,_K.428421b_(Op._10,_No._4)/sq7302710.mxl (CC0-1.0): mozart-k428-1
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.17_in_B-flat_major,_K.458_(Op._10,_No._3)/sq7353137.mxl (CC0-1.0): mozart-hunt-1, mozart-hunt-3
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.19_in_C_major,_K.465_(Op._10,_No._6)/sq7471661.mxl (CC0-1.0): mozart-dissonance-2
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.20_in_D_major,_K.499/sq15308401.mxl (CC0-1.0): mozart-k499-3
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.21_in_D_major,_K.575/sq16138966.mxl (CC0-1.0): mozart-k575-1
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.23_in_F_major,_K.590/sq15624112.mxl (CC0-1.0): mozart-k590-4
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Saint-Georges,_Joseph_Bologne/String_Quartet_in_C_minor,_Op.1_No.4/sq8437280.mxl (CC0-1.0): saint-georges-op1-4-1
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Saint-Georges,_Joseph_Bologne/String_Quartet_in_D_major,_Op.1_No.6/sq10490761.mxl (CC0-1.0): saint-georges-op1-6-1
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Schubert,_Franz/String_Quartet_in_A_minor,_D.804,_No.13/sq29218964.mxl (CC0-1.0): schubert-rosamunde-2
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Schubert,_Franz/String_Quartet_in_C_minor,_D.703,_No.12/sq7648382.mxl (CC0-1.0): schubert-quartettsatz
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Schubert,_Franz/String_Quartet_in_D_minor,_D.810,_No.14_(%E2%80%9CDeath_and_the_Maiden%E2%80%9D)/sq7397765.mxl (CC0-1.0): schubert-death-maiden-2
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Schubert,_Franz/String_Quartet_in_E_major,_D.353,_No.11/sq27306670.mxl (CC0-1.0): schubert-d353-2
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Schumann,_Robert/String_Quartet_No.1,_Op.41_No.1/sq9010547.mxl (CC0-1.0): schumann-op41-1-3
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Schumann,_Robert/String_Quartet_No.3,_Op.41_No.3/sq9529900.mxl (CC0-1.0): schumann-op41-3-4
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Smetana,_Bed%C5%99ich/String_Quartet_No.1/sq7483523.mxl (CC0-1.0): smetana-quartet-1-3
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Verdi,_Giuseppe/String_Quartet/sq22948888.mxl (CC0-1.0): verdi-quartet-1
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Vieuxtemps,_Henri/String_Quartet_No.1,_Op.44/sq13541194.mxl (CC0-1.0): vieuxtemps-quartet-1-1
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Viotti,_Giovanni_Battista/String_Quartet_in_E_minor,_W_2a.2/sq11246134.mxl (CC0-1.0): viotti-e-minor-4
+- https://github.com/OpenScore/StringQuartets/blob/HEAD/scores/Viotti,_Giovanni_Battista/String_Quartet_in_G_minor,_W_2a.1/sq11572051.mxl (CC0-1.0): viotti-g-minor-3
+
 ## Software Packages Added
 - `smplr` — MIT License
 - `web-push` — MIT License

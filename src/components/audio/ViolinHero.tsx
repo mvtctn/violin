@@ -1,12 +1,13 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Ensemble, getAudioLatency } from "@/lib/audio/engine";
 import { Mic } from "@/lib/audio/pitch";
 import { getMicDelay, toConcert } from "@/lib/audio/tuning";
 import { fingeringFor, freqToNote, noteName, STRINGS, stringLabel } from "@/lib/music";
 import { api } from "@/lib/client";
-import type { Song } from "@/content/songs";
+import { useOpenSong } from "@/lib/song-client";
+import type { Song, SongInfo } from "@/content/songs";
 import { useLang, useT } from "@/lib/i18n-client";
 import { Icon } from "@/components/art/Icons";
 
@@ -29,14 +30,14 @@ type Particle = { x: number; y: number; vx: number; vy: number; life: number; co
 
 const LANE_COLORS = ["#e0a040", "#d9734e", "#5fb3a1", "#6c8fe0"];
 
-export function ViolinHero({ songs }: { songs: Song[] }) {
+export function ViolinHero({ songs, initial }: { songs: SongInfo[]; initial: Song }) {
   const t = useT();
   const lang = useLang();
   const en = lang === "en";
   const router = useRouter();
 
-  const [songId, setSongId] = useState(songs[1]?.id ?? songs[0].id);
-  const song = useMemo(() => songs.find((s) => s.id === songId) ?? songs[0], [songs, songId]);
+  const { song, loading, failed, open } = useOpenSong(initial);
+  const [songId, setSongId] = useState(initial.id);
   const [tempo, setTempo] = useState(song.bpm);
   const [guideViolin, setGuideViolin] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -352,7 +353,10 @@ export function ViolinHero({ songs }: { songs: Song[] }) {
       <div className="card flex flex-wrap items-center justify-between gap-4 p-4">
         <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto">
           <label className="text-sm font-semibold text-muted">{t("hr.pickSong")}:</label>
-          <select value={songId} disabled={playing} onChange={(e) => setSongId(e.target.value)} className="input min-w-0 sm:!w-auto sm:max-w-xs">
+          <select value={songId} disabled={playing} onChange={(e) => {
+            setSongId(e.target.value);
+            void open(e.target.value);
+          }} className="input min-w-0 sm:!w-auto sm:max-w-xs">
             {songs.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.title} ({t(`tier.${s.difficulty}`)})
@@ -414,11 +418,12 @@ export function ViolinHero({ songs }: { songs: Song[] }) {
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[#110c16]/80 p-6 text-center text-[#F6EDDF] backdrop-blur-sm">
               <h2 className="font-display text-3xl font-bold">{song.title}</h2>
               <p className="max-w-md text-sm text-[#F6EDDF]/85">{song.description}</p>
+              {(loading || failed) && <p role="status" className="text-sm text-[#F6EDDF]/85">{loading ? t("c.loading") : t("c.errGeneric")}</p>}
               <div className="flex flex-wrap justify-center gap-3">
-                <button onClick={() => start(true)} className="btn btn-gold !px-6 !py-3">
+                <button disabled={loading} onClick={() => start(true)} className="btn btn-gold !px-6 !py-3">
                   {t("hr.start")}
                 </button>
-                <button onClick={() => start(false)} className="btn btn-ghost !px-5 !py-3">
+                <button disabled={loading} onClick={() => start(false)} className="btn btn-ghost !px-5 !py-3">
                   {t("hr.startNoMic")}
                 </button>
               </div>

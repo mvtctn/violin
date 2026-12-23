@@ -3,7 +3,7 @@ import "server-only";
 import { sql } from "./db";
 import { BoundedTtlCache, cached } from "./cache";
 import type { Lang } from "@/i18n/dict";
-import type { Measure, Song } from "@/content/songs";
+import type { Measure, Song, SongInfo } from "@/content/songs";
 import { withExcerptFlag } from "./song-length";
 
 type DbSongRow = {
@@ -68,6 +68,11 @@ function mapRow(r: DbSongRow, lang: Lang): Song & { origin: "vn" | "world" } {
 export async function getSongsFromDb(lang: Lang = "vi"): Promise<(Song & { origin: "vn" | "world" })[]> {
   const rows = await fetchRawSongs();
   return rows.map((r) => mapRow(r, lang));
+}
+
+/** Danh sách bài không kèm nốt nhạc, để gửi xuống trình duyệt. Mở bài nào thì tải bài đó qua /api/songs/[id]. */
+export async function getSongListFromDb(lang: Lang = "vi"): Promise<SongInfo[]> {
+  return (await getSongsFromDb(lang)).map(({ measures, ...s }) => ({ ...s, bars: measures.length }));
 }
 
 /** Mã bài và ngày đưa lên, cho sitemap. */

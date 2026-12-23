@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { getLang } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
 import { ensureProfile } from "@/lib/progress";
-import { getSongsFromDb } from "@/lib/songs-db";
+import { getSongByIdFromDb, getSongListFromDb } from "@/lib/songs-db";
 import { alternates } from "@/lib/seo";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
 import { EnsembleLibrary } from "@/app/(app)/ensemble/library";
@@ -12,7 +12,7 @@ import { EnsembleLibrary } from "@/app/(app)/ensemble/library";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [lang, songs] = await Promise.all([getLang(), getSongsFromDb()]);
+  const [lang, songs] = await Promise.all([getLang(), getSongListFromDb()]);
   const en = lang === "en";
   return {
     title: en ? `Listen to ${songs.length} Violin Pieces Free` : `Nghe ${songs.length} Bản Nhạc Violin Miễn Phí`,
@@ -33,7 +33,8 @@ export default async function ListenPage({ searchParams }: { searchParams: Promi
     redirect(p && !p.onboarded ? `/welcome?next=${encodeURIComponent(target)}` : target);
   }
   const en = lang === "en";
-  const songs = await getSongsFromDb(lang);
+  const songs = await getSongListFromDb(lang);
+  const initial = (typeof sp.song === "string" ? await getSongByIdFromDb(sp.song, lang) : null) ?? (songs[0] && (await getSongByIdFromDb(songs[0].id, lang)));
   return (
     <>
       <PublicHeader />
@@ -49,7 +50,7 @@ export default async function ListenPage({ searchParams }: { searchParams: Promi
             </span>
           </div>
           <div className="min-h-0 flex-1">
-            <EnsembleLibrary songs={songs} guest />
+            {initial && <EnsembleLibrary songs={songs} initial={initial} guest />}
           </div>
         </div>
 
