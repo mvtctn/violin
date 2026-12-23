@@ -301,10 +301,16 @@ export function EnsembleLibrary({ songs, guest = false }: { songs: Song[]; guest
   if (!song) return null;
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-1 grid-rows-[auto_1fr] gap-3 xl:grid-cols-[1fr_320px] xl:grid-rows-1">
+    <div
+      data-tablet-fit={guest ? undefined : ""}
+      className={`grid h-full min-h-0 grid-cols-1 gap-3 xl:grid-cols-[1fr_320px] xl:grid-rows-1 ${
+        guest ? "grid-rows-[auto_1fr]" : "grid-rows-[auto_1fr] md:max-xl:grid-rows-[minmax(0,auto)_minmax(min(180px,30%),1fr)]"
+      }`}
+    >
       {/* Cột trái: Trình phát */}
-      {/* Khách trên máy tính bảng: trang cuộn được, nên giữ trình phát (cả nút phát) vừa một màn hình */}
-      <div className={`min-h-0 min-w-0 ${guest ? "md:max-xl:flex md:max-xl:max-h-[calc(100dvh-125px)] md:max-xl:flex-col" : ""}`}>
+      {/* Máy tính bảng: trình phát co lại để nút phát luôn hiện. Khách cuộn được trang nên giới hạn theo màn hình,
+          học viên không cuộn được nên giới hạn theo phần còn lại sau khi chừa chỗ cho danh sách */}
+      <div className={`min-h-0 min-w-0 md:max-xl:flex md:max-xl:flex-col ${guest ? "md:max-xl:max-h-[calc(100dvh-125px)]" : ""}`}>
         <EnsemblePlayer
           key={song.id}
           song={song}
@@ -327,7 +333,7 @@ export function EnsembleLibrary({ songs, guest = false }: { songs: Song[]; guest
       </div>
 
       {/* Danh sách bài: tự giãn hết phần không gian còn lại dưới trình phát trên iPad/Surface, cột phải trên Desktop xl */}
-      <aside className={`card hidden min-h-[180px] overflow-hidden md:flex md:flex-col xl:h-auto ${guest ? "md:h-[480px]" : "md:h-full"}`}>{renderPlaylistBody(false)}</aside>
+      <aside className={`card hidden overflow-hidden md:flex md:flex-col xl:h-auto ${guest ? "min-h-[180px] md:h-[480px]" : "min-h-0 md:h-full xl:min-h-[180px]"}`}>{renderPlaylistBody(false)}</aside>
 
       {/* Bottom Sheet danh sách bài cho điện thoại (< 768px) */}
       {mobileSheetOpen && (

@@ -288,7 +288,7 @@ export function EnsemblePlayer({
   return (
     <div className="card relative flex h-auto max-h-[700px] min-h-0 flex-col overflow-hidden xl:h-full xl:max-h-none">
       {/* Row 1: Tiêu đề bản nhạc rõ ràng; nút điều khiển nằm hàng dưới trên mobile/tablet/Surface */}
-      <div className="relative flex shrink-0 flex-col gap-2 border-b border-white/8 bg-white/[0.025] px-3 py-2.5 sm:px-4 xl:flex-row xl:items-center xl:justify-between">
+      <div className="relative flex shrink-0 flex-col gap-2 border-b border-white/8 bg-white/[0.025] px-3 py-2.5 sm:px-4 tablet-fit:flex-row tablet-fit:items-center xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-display text-base font-bold leading-snug text-cream sm:text-lg xl:truncate">{song.title}</h2>
@@ -304,7 +304,7 @@ export function EnsemblePlayer({
         </div>
 
         {/* Icon bật/tắt nhạc cụ + Tips + Cần đàn + Settings */}
-        <div className="flex flex-wrap items-center gap-1.5 xl:shrink-0 xl:gap-1">
+        <div className="flex flex-wrap items-center gap-1.5 tablet-fit:shrink-0 xl:shrink-0 xl:gap-1">
           {INSTR.map((i) => {
             const on = pa.mix[i.key];
             return (
@@ -416,7 +416,7 @@ export function EnsemblePlayer({
 
         {/* Popover Tuỳ chỉnh (Phòng vang, nguồn âm, click, mẹo) */}
         {settingsOpen && (
-          <div className="absolute top-full right-3 z-30 mt-1.5 w-[min(320px,calc(100%-1.5rem))] space-y-3 rounded-2xl border border-white/15 bg-[#17111d]/95 p-4 text-xs shadow-2xl backdrop-blur-xl">
+          <div className="absolute top-full right-3 z-30 mt-1.5 w-[min(320px,calc(100%-1.5rem))] space-y-3 tablet-fit:max-h-[42dvh] tablet-fit:overflow-y-auto rounded-2xl border border-white/15 bg-[#17111d]/95 p-4 text-xs shadow-2xl backdrop-blur-xl">
             <div className="flex items-center justify-between font-semibold text-cream">
               <span>{t("pa.settings")}</span>
               <button type="button" onClick={() => setSettingsOpen(false)} aria-label={t("e.close")} className="text-muted hover:text-cream">
@@ -548,7 +548,7 @@ export function EnsemblePlayer({
                   ? "clamp(145px, 24vh, 195px)"
                   : "clamp(112px, 17vh, 150px)",
         }}
-        className="relative flex shrink-0 flex-col bg-[#171020]"
+        className="relative flex shrink-0 flex-col bg-[#171020] tablet-fit:min-h-16 tablet-fit:shrink"
       >
         {pa.micErr && (
           <div className="mx-3 mt-1 rounded-lg bg-red-500/15 px-3 py-1 text-xs text-red-200">{pa.micErr}</div>
@@ -629,10 +629,10 @@ export function EnsemblePlayer({
         const dispStr = dispFing ? STRINGS[dispFing.string] : null;
         const nextNoteStr = pa.nextNote ? noteName(pa.nextNote, lang) : null;
         return (
-          <div className="flex min-h-[140px] flex-1 flex-col justify-center overflow-hidden bg-[#171020] px-2.5 py-2 sm:px-4 md:min-h-[160px]">
-            <div className={`grid h-full min-h-0 items-center gap-2.5 ${showFb ? "grid-rows-[1fr_auto] xl:grid-cols-[1fr_196px] xl:grid-rows-1" : "grid-cols-1"}`}>
+          <div className="flex min-h-[140px] flex-1 flex-col justify-center overflow-hidden bg-[#171020] px-2.5 py-2 sm:px-4 md:min-h-[160px] tablet-fit:min-h-[11vh]">
+            <div className={`grid h-full min-h-0 items-center gap-2.5 ${showFb ? "grid-rows-[1fr_auto] tablet-fit:grid-cols-[1fr_auto] tablet-fit:grid-rows-1 xl:grid-cols-[1fr_196px] xl:grid-rows-1" : "grid-cols-1"}`}>
               {showFb && (
-                <div className="flex h-full max-h-[42vh] min-h-[140px] w-full items-center justify-center">
+                <div className="flex h-full max-h-[42vh] min-h-[140px] w-full items-center justify-center tablet-fit:min-h-0">
                   <Fingerboard
                     note={displayNote}
                     nextNote={pa.nextNote}
@@ -646,7 +646,7 @@ export function EnsemblePlayer({
               )}
 
               {/* Ô nốt hiện tại: dải ngang gọn trên mobile/tablet/iPad, cột phải trên desktop xl */}
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#2A1B37] px-3.5 py-2 xl:h-full xl:max-h-[260px] xl:flex-col xl:justify-center xl:py-4 xl:text-center">
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#2A1B37] px-3.5 py-2 tablet-fit:max-w-[230px] tablet-fit:flex-col tablet-fit:items-start tablet-fit:gap-1 xl:h-full xl:max-h-[260px] xl:flex-col xl:justify-center xl:py-4 xl:text-center">
                 <div className="flex items-center gap-3 xl:flex-col xl:gap-1.5">
                   <span className="font-display text-xl leading-tight font-bold text-[#CFA55B] tabular-nums xl:text-2xl">
                     {displayNote ? noteName(displayNote, lang) : "–"}
@@ -667,7 +667,7 @@ export function EnsemblePlayer({
                   )}
                 </div>
 
-                <div className="flex flex-col items-end gap-1 xl:items-center">
+                <div className="flex flex-col items-end gap-1 tablet-fit:items-start xl:items-center">
                   {nextNoteStr && (
                     <span className="text-[11px] text-muted">
                       {lang === "en" ? "Next:" : "Tiếp:"} <b className="text-[#F6EDDF]">{nextNoteStr}</b>
