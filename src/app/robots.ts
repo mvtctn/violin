@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/seo";
 
-/** Cho phép công cụ tìm kiếm và trợ lý AI đọc trang công khai; chặn khu vực cá nhân và API. */
+/** Cho phép công cụ tìm kiếm và trợ lý AI đọc trang công khai; chặn khu vực cá nhân và API.
+ * Không chặn /ensemble: khách được chuyển sang /nghe-nhac, chặn thì link chia sẻ không dồn được về trang bản nhạc. */
 export default function robots(): MetadataRoute.Robots {
-  const disallow = ["/api/", "/dashboard", "/learn", "/test", "/practice", "/schedule", "/awards", "/profile", "/ensemble", "/tuner"];
+  const disallow = ["/api/", "/dashboard", "/learn", "/test", "/practice", "/schedule", "/awards", "/profile", "/tuner"];
   return {
     rules: [
       { userAgent: "*", allow: "/", disallow },

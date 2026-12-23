@@ -24,12 +24,12 @@ export async function SkillReview({ userId, today, lang, t }: { userId: string; 
         const song = songs.find((s) => s.id === k.song);
         if (!song || k.to >= song.measures.length) return [];
         const bars = k.from === k.to ? t("rr.bar", { a: k.from + 1 }) : t("rr.bars", { a: k.from + 1, b: k.to + 1 });
-        return [{ key: r.skill_key, score, title: `${bars} · ${song.title}`, sub: song.composer, href: `/ensemble?song=${song.id}&bars=${k.from + 1}-${k.to + 1}` }];
+        return [{ key: r.skill_key, score, title: `${bars} · ${song.title}`, sub: song.composer, href: `/ensemble/${song.id}?bars=${k.from + 1}-${k.to + 1}` }];
       }
       const s = stringLabel(k.string, lang);
       if (k.finger === 0) return [{ key: r.skill_key, score, title: t("sk.open", { s }), sub: t("nav.tuner"), href: "/tuner" }];
       const song = songForSkill(songs, r.skill_key);
-      return song ? [{ key: r.skill_key, score, title: t(k.low ? "sk.fingerLow" : "sk.finger", { f: k.finger, s }), sub: t("sk.practise", { t: song.title }), href: `/ensemble?song=${song.id}` }] : [];
+      return song ? [{ key: r.skill_key, score, title: t(k.low ? "sk.fingerLow" : "sk.finger", { f: k.finger, s }), sub: t("sk.practise", { t: song.title }), href: `/ensemble/${song.id}` }] : [];
     })
     .slice(0, 4);
   if (!items.length) return null;

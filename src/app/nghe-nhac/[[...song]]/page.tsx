@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getLang, getT, urlLang } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
@@ -14,16 +14,16 @@ export const dynamic = "force-dynamic";
 
 const LEVELS = ["Cơ bản", "Sơ cấp", "Trung cấp", "Nâng cao"] as const;
 
-type Props = { searchParams: Promise<{ song?: string | string[] }> };
+type Props = { params: Promise<{ song?: string[] }> };
 
-export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const [sp, lang, inUrl] = await Promise.all([searchParams, getLang(), urlLang()]);
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const [{ song: slug }, lang, inUrl] = await Promise.all([params, getLang(), urlLang()]);
   const songs = await getSongListFromDb(lang);
   const en = lang === "en";
   const locale = en ? "en_US" : "vi_VN";
 
   // Link của một bài: xem trước đúng bài đó khi chia sẻ, còn tìm kiếm dồn về trang bản nhạc riêng của bài
-  const song = typeof sp.song === "string" ? songs.find((s) => s.id === sp.song) : undefined;
+  const song = slug && songs.find((s) => s.id === slug[0]);
   if (song) {
     const title = songListenTitle(song.title, en);
     const description = songPageDescription(song, en);
@@ -32,7 +32,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
       title,
       description,
       alternates: alternates(`/ban-nhac/${song.id}`, inUrl),
-      openGraph: { type: "website", siteName: SITE_NAME, locale, url: `/nghe-nhac?song=${song.id}`, title, description, images },
+      openGraph: { type: "website", siteName: SITE_NAME, locale, url: langPath(`/nghe-nhac/${song.id}`, inUrl), title, description, images },
       twitter: { card: "summary_large_image", title, description, images },
     };
   }
@@ -52,17 +52,19 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 /** Kho nhạc cho khách: nghe toàn bộ không cần tài khoản. Người đã đăng nhập dùng Phòng hòa tấu đầy đủ. */
-export default async function ListenPage({ searchParams }: Props) {
-  const [sp, { lang, t }, user] = await Promise.all([searchParams, getT(), getCurrentUser().catch(() => null)]);
+export default async function ListenPage({ params }: Props) {
+  const [{ song: slug }, { lang, t }, user] = await Promise.all([params, getT(), getCurrentUser().catch(() => null)]);
+  const songs = await getSongListFromDb(lang);
+  if (slug && (slug.length > 1 || !songs.some((s) => s.id === slug[0]))) notFound();
   if (user) {
-    const target = typeof sp.song === "string" ? `/ensemble?song=${encodeURIComponent(sp.song)}` : "/ensemble";
+    const target = slug ? `/ensemble/${slug[0]}` : "/ensemble";
     // Người mới phải khai hồ sơ trước: giữ lại bài đang nghe để quay về đúng chỗ
     const p = await ensureProfile(user.id, user.email, user.name).catch(() => null);
     redirect(p && !p.onboarded ? `/welcome?next=${encodeURIComponent(target)}` : target);
   }
   const en = lang === "en";
-  const songs = await getSongListFromDb(lang);
-  const initial = (typeof sp.song === "string" ? await getSongByIdFromDb(sp.song, lang) : null) ?? (songs[0] && (await getSongByIdFromDb(songs[0].id, lang)));
+  const initialId = slug?.[0] ?? songs[0]?.id;
+  const initial = initialId ? await getSongByIdFromDb(initialId, lang) : null;
   return (
     <>
       <PublicHeader />

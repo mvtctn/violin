@@ -1,17 +1,24 @@
 import { Suspense } from "react";
+import { notFound } from "next/navigation";
 import { getSongByIdFromDb, getSongListFromDb } from "@/lib/songs-db";
 import { getT } from "@/i18n/server";
-import { EnsembleLibrary } from "./library";
+import { EnsembleLibrary } from "../library";
 
-export async function generateMetadata() {
-  const { t } = await getT();
-  return { title: t("nav.ensemble") };
+type Props = { params: Promise<{ song?: string[] }> };
+
+export async function generateMetadata({ params }: Props) {
+  const [{ song: slug }, { lang, t }] = await Promise.all([params, getT()]);
+  const song = slug && (await getSongByIdFromDb(slug[0], lang));
+  return { title: song ? `${song.title} – ${t("nav.ensemble")}` : t("nav.ensemble") };
 }
 
-export default async function EnsemblePage({ searchParams }: { searchParams: Promise<{ song?: string | string[] }> }) {
-  const [sp, { lang, t }] = await Promise.all([searchParams, getT()]);
+/** `/ensemble` là cả kho nhạc, `/ensemble/<mã bài>` mở sẵn một bài. */
+export default async function EnsemblePage({ params }: Props) {
+  const [{ song: slug }, { lang, t }] = await Promise.all([params, getT()]);
   const songs = await getSongListFromDb(lang);
-  const initial = (typeof sp.song === "string" ? await getSongByIdFromDb(sp.song, lang) : null) ?? (songs[0] && (await getSongByIdFromDb(songs[0].id, lang)));
+  if (slug && (slug.length > 1 || !songs.some((s) => s.id === slug[0]))) notFound();
+  const initialId = slug?.[0] ?? songs[0]?.id;
+  const initial = initialId ? await getSongByIdFromDb(initialId, lang) : null;
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
