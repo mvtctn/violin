@@ -1,10 +1,13 @@
 "use client";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { advise, barNotes, fromAnalysis, weakBars } from "@/lib/audio/advice";
+import { getLevel } from "@/lib/audio/tuning";
 import { analyzeAudioBlob, type AnalysisReport } from "@/lib/audio/analyze";
 import { api } from "@/lib/client";
 import { useLang, useT } from "@/lib/i18n-client";
 import { noteName } from "@/lib/music";
 import type { Song } from "@/content/songs";
+import { AdviceList, barsText } from "./RunReport";
 
 export function RecordingReport({
   blob,
@@ -26,6 +29,14 @@ export function RecordingReport({
   const [aiText, setAiText] = useState<string | null>(null);
   const [aiErr, setAiErr] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
+
+  const tips = useMemo(() => {
+    if (!report || !song || !report.notes.length) return null;
+    const level = getLevel();
+    const notes = barNotes(song, 60 / (report.tempoBpm ?? song.bpm)).slice(0, report.notes.length);
+    const results = fromAnalysis(report.notes, level);
+    return { advice: advise(notes, results, level), weak: weakBars(notes, results) };
+  }, [report, song]);
 
   async function runAnalyze() {
     setAnalyzing(true);
@@ -149,6 +160,13 @@ export function RecordingReport({
               {t("ai.scratch")}: <b className="text-cream">{Math.round(report.scratchRatio * 100)}%</b>
             </span>
           </div>
+
+          {tips && <AdviceList advice={tips.advice} />}
+          {tips && tips.weak.length > 0 && (
+            <p className="text-sm">
+              <b className="text-gold">{t("rr.weak")}:</b> {tips.weak.map((w) => `${barsText(t, w)} (${w.score}%)`).join(" · ")}
+            </p>
+          )}
 
           {/* Pitch contour SVG */}
           <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0d0a12] p-2">

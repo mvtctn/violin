@@ -1,5 +1,4 @@
 "use client";
-import { emptyStat, statsAfterSeek, type NoteStat } from "@/lib/audio/score-stats";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Ensemble,
@@ -17,7 +16,11 @@ import {
   type RoomId,
   type SampleState,
 } from "@/lib/audio/engine";
+import { advise, barNotes, skillScores, weakBars, type Advice, type BarNote, type BarRange } from "@/lib/audio/advice";
+import { gradeNote, gradeRun, skippedAfterSeek, type Grade, type GradeLevel, type NoteResult, type PitchSample } from "@/lib/audio/grade";
 import { Mic } from "@/lib/audio/pitch";
+import { getLevel, getMicDelay, setLevel as saveLevel, toConcert } from "@/lib/audio/tuning";
+import { api } from "@/lib/client";
 import { freqToNote, parseSeq, type Ev } from "@/lib/music";
 import type { Song } from "@/content/songs";
 import { useT } from "@/lib/i18n-client";
@@ -42,19 +45,51 @@ export function songDurationAt(song: Song, bpm: number) {
   return (song.measures.length * song.beatsPerBar * 60) / Math.max(1, bpm);
 }
 
+/** Kết quả một lượt chơi có micro. `bars` đánh số theo cả bài, kể cả khi chỉ tập một đoạn. */
+export type RunReport = Grade & { level: GradeLevel; advice: Advice[]; weak: BarRange[] };
+export type Practice = { from: number; to: number };
+
+/** Phần còn lại của độ trễ: loa do trình duyệt báo, micro do người dùng đo (nếu có). */
+const inputLag = () => getAudioLatency() + (getMicDelay() ?? 0);
+
+/** Bài nhạc chỉ gồm các ô đang tập. Bè viết sẵn không cắt được theo ô nên đoạn tập dùng đệm tự dựng. */
+function cut(song: Song, range: Practice | null): Song {
+  if (!range) return song;
+  const measures = song.measures.slice(range.from, range.to + 1);
+  return measures.length ? { ...song, measures, parts: undefined } : song;
+}
+
+/** Tốc độ khi tập một đoạn: chậm hơn 25%, không dưới mức thấp nhất của thanh tốc độ. */
+const slower = (song: Song, bpm: number) => Math.max(Math.round(song.bpm * 0.5), Math.round(bpm * 0.75));
+
+/** Lưu điểm từng ngón, nhịp và các ô yếu để trang chính gợi ý ôn. Hỏng mạng thì bỏ qua, không làm phiền lúc tập. */
+function saveSkills(song: Song, notes: BarNote[], grade: Grade, weak: BarRange[], shift: number, advice: Advice[]) {
+  if (advice.some((a) => a.key === "adv.noSound") || grade.notes.filter((r) => r.status !== "skipped").length < 3) return;
+  const bars = song.measures.flatMap((_, bar) => {
+    const v = notes.flatMap((n, i) => (n.bar === bar && grade.notes[i].status !== "skipped" ? [grade.notes[i].score] : []));
+    return v.length ? [{ bar: bar + shift, score: Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 100) }] : [];
+  });
+  void api("/api/skills", "POST", {
+    items: skillScores(notes, grade.notes, grade.rhythm),
+    ...(song.parts ? {} : { song: { id: song.id, bars, weak: weak.map(({ from, to }) => ({ from, to })) } }),
+  }).catch(() => undefined);
+}
+
 export type UsePlayAlongOpts = {
   song: Song;
   onScore?: (score: number) => void; // chỉ gọi khi máy chấm bằng micro
-  onEnded?: (info: { scored: boolean; score: number | null }) => void;
+  onEnded?: (info: { scored: boolean; score: number | null; practice: boolean }) => void;
   initialTempo?: number;
   initialMix?: Mix;
   onTempoChange?: (bpm: number) => void;
   onMixChange?: (mix: Mix) => void;
   onVolumeChange?: (vol: number) => void;
+  /** Mở sẵn một đoạn để tập (số ô tính từ 0). */
+  initialPractice?: Practice | null;
 };
 
 export function usePlayAlong({
-  song,
+  song: fullSong,
   onScore,
   onEnded,
   initialTempo,
@@ -62,9 +97,12 @@ export function usePlayAlong({
   onTempoChange,
   onMixChange,
   onVolumeChange,
+  initialPractice,
 }: UsePlayAlongOpts) {
   const t = useT();
-  const [tempo, setTempoState] = useState(initialTempo ?? song.bpm);
+  const [practice, setPractice] = useState<Practice | null>(initialPractice ?? null);
+  const song = useMemo(() => cut(fullSong, practice), [fullSong, practice]);
+  const [tempo, setTempoState] = useState(() => (initialPractice ? slower(fullSong, initialTempo ?? fullSong.bpm) : (initialTempo ?? fullSong.bpm)));
   const [mix, setMixState] = useState<Mix>(initialMix ?? DEFAULT_MIX);
   const [playing, setPlaying] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -78,9 +116,10 @@ export function usePlayAlong({
   const [micErr, setMicErr] = useState<string | null>(null);
   const [heard, setHeard] = useState<string | null>(null);
   const [heardCents, setHeardCents] = useState<number>(0);
-  const [hits, setHits] = useState<(boolean | null)[]>([]);
-  /** Nốt đúng tên nhưng sai quãng tám: báo riêng để người học biết sửa ở đâu. */
-  const [octaveMiss, setOctaveMiss] = useState<boolean[]>([]);
+  const [level, setLevelState] = useState<GradeLevel>("easy");
+  /** Kết quả từng nốt, điền dần trong lúc chơi. */
+  const [marks, setMarks] = useState<(NoteResult | null)[]>([]);
+  const [report, setReport] = useState<RunReport | null>(null);
   const [result, setResult] = useState<number | null>(null);
   const [finished, setFinished] = useState(false);
   const [sampleState, setSampleState] = useState<SampleState>("idle");
@@ -93,8 +132,14 @@ export function usePlayAlong({
   const ens = useRef<Ensemble | null>(null);
   const mic = useRef<Mic | null>(null);
   const raf = useRef(0);
-  const stats = useRef<NoteStat[]>([]);
-  const lastScoreIdx = useRef(-1);
+  const samples = useRef<PitchSample[]>([]);
+  const skipped = useRef<boolean[]>([]);
+  const graded = useRef(0);
+  /** Bỏ các lần đo của tiếng đàn trước lúc tua. */
+  const floor = useRef(-Infinity);
+  const levelRef = useRef<GradeLevel>("easy");
+  const practiceRef = useRef(practice);
+  const fullTempo = useRef<number | null>(initialPractice ? (initialTempo ?? fullSong.bpm) : null);
   const songRef = useRef(song);
   const tempoRef = useRef(tempo);
   const mixRef = useRef(mix);
@@ -102,6 +147,8 @@ export function usePlayAlong({
   const onScoreRef = useRef(onScore);
 
   songRef.current = song;
+  practiceRef.current = practice;
+  levelRef.current = level;
   tempoRef.current = tempo;
   mixRef.current = mix;
   onEndedRef.current = onEnded;
@@ -117,6 +164,7 @@ export function usePlayAlong({
   useEffect(() => onSampleProgress(setSamplePct), []);
 
   useEffect(() => {
+    setLevelState(getLevel());
     try {
       const savedRoom = localStorage.getItem("violit-reverb-room") as RoomId | null;
       if (savedRoom === "practice" || savedRoom === "hall" || savedRoom === "cathedral") {
@@ -163,7 +211,6 @@ export function usePlayAlong({
     setCurrentBar(1);
     setHeard(null);
     setHeardCents(0);
-    lastScoreIdx.current = -1;
   }, [stopLoop]);
 
   useEffect(() => () => stop(), [stop]);
@@ -185,22 +232,22 @@ export function usePlayAlong({
       setCurrentBeat(songRef.current.measures.length * songRef.current.beatsPerBar);
       setCurrentBar(songRef.current.measures.length);
       let score: number | null = null;
+      const mark = practiceRef.current;
       if (scored) {
-        // Loại bỏ các nốt bị tua/nhảy qua để không chấm sai oan
-        const eligible = stats.current.filter((s) => !s.skipped);
-        const h: (boolean | null)[] = stats.current.map((s) =>
-          s.skipped ? null : s.total > 0 && s.match / s.total >= 0.3,
-        );
-        setHits(h);
-        setOctaveMiss(stats.current.map((s, i) => h[i] === false && s.total > 0 && (s.match + s.octave) / s.total >= 0.3));
-        if (eligible.length > 0) {
-          const passed = eligible.filter((s) => s.total > 0 && s.match / s.total >= 0.3).length;
-          score = Math.round((passed / eligible.length) * 100);
-          setResult(score);
-          onScoreRef.current?.(score);
-        }
+        const notes = barNotes(songRef.current, 60 / tempoRef.current);
+        const grade = gradeRun(notes, samples.current, { level: levelRef.current, skipped: skipped.current, calibrated: getMicDelay() !== null });
+        const shift = mark?.from ?? 0;
+        const weak = weakBars(notes, grade.notes).map((w) => ({ ...w, from: w.from + shift, to: w.to + shift }));
+        const advice = advise(notes, grade.notes, levelRef.current);
+        setMarks(grade.notes);
+        setReport({ ...grade, level: levelRef.current, advice, weak });
+        score = grade.score;
+        setResult(score);
+        saveSkills(songRef.current, notes, grade, weak, shift, advice);
+        // Điểm của một đoạn tập không phải điểm cả bài
+        if (score !== null && !mark) onScoreRef.current?.(score);
       }
-      onEndedRef.current?.({ scored, score });
+      onEndedRef.current?.({ scored, score, practice: !!mark });
     },
     [stopLoop],
   );
@@ -233,31 +280,28 @@ export function usePlayAlong({
       setActive(idx);
 
       const m = mic.current;
+      const lag = m ? inputLag() : 0;
       if (m && !isCounting) {
         const p = m.read();
-        const fn = p ? freqToNote(p.freq) : null;
+        const fn = p ? freqToNote(toConcert(p.freq)) : null;
         setHeard(fn ? fn.note : null);
         setHeardCents(fn ? fn.cents : 0);
-        const compElapsed = el - getAudioLatency();
-        let scoreIdx = idx;
-        if (scoreIdx >= 0 && compElapsed < tl.violin[scoreIdx]?.t) {
-          scoreIdx = tl.violin.findIndex((n) => compElapsed >= n.t && compElapsed < n.t + n.dur);
-        }
-        if (scoreIdx >= 0 && compElapsed > tl.violin[scoreIdx].t + 0.06) {
-          const s = stats.current[scoreIdx];
-          if (s && !s.skipped) {
-            s.total++;
-            const off = fn ? fn.midi - tl.violin[scoreIdx].midi : null;
-            if (off === 0) s.match++;
-            else if (off !== null && off % 12 === 0) s.octave++;
-          }
-          lastScoreIdx.current = scoreIdx;
+        // Chấm ngay các nốt vừa qua để tô màu trên khuông nhạc; cuối bài chấm lại toàn bộ
+        const first = graded.current;
+        while (graded.current < tl.violin.length && tl.violin[graded.current].t + tl.violin[graded.current].dur + lag + 0.12 < el) graded.current++;
+        if (graded.current > first) {
+          const fresh = Array.from({ length: graded.current - first }, (_, k) => (skipped.current[first + k] ? null : gradeNote(tl.violin, first + k, samples.current, levelRef.current)));
+          setMarks((v) => {
+            const next = tl.violin.map((_, i) => v[i] ?? null);
+            fresh.forEach((r, k) => (next[first + k] = r));
+            return next;
+          });
         }
       } else if (m) {
         setHeard(null);
       }
 
-      if (el > tl.total + 0.35) {
+      if (el > tl.total + 0.35 + lag) {
         finish(!!m);
         return;
       }
@@ -273,6 +317,7 @@ export function usePlayAlong({
       mic.current?.stop();
       mic.current = null;
       setResult(null);
+      setReport(null);
       setFinished(false);
       setMicErr(null);
 
@@ -280,6 +325,14 @@ export function usePlayAlong({
       if (useMic) {
         try {
           m = new Mic();
+          m.onReading = (at, p) => {
+            const e = ens.current;
+            if (!e?.isPlaying()) return;
+            const sec = at - e.startAt - inputLag();
+            const last = samples.current[samples.current.length - 1];
+            if (sec < floor.current || (last && sec <= last.t)) return;
+            samples.current.push({ t: sec, midi: p ? 69 + 12 * Math.log2(toConcert(p.freq) / 440) : null });
+          };
           await m.start();
           mic.current = m;
         } catch {
@@ -290,10 +343,11 @@ export function usePlayAlong({
 
       const e = (ens.current ??= new Ensemble());
       const tl = e.play(songRef.current, tempoRef.current, mixRef.current, startAtSec > 0 ? 0 : 1, useSamples, startAtSec);
-      stats.current = tl.violin.map((n) => emptyStat(startAtSec > 0 && n.t < startAtSec));
-      lastScoreIdx.current = -1;
-      setHits(tl.violin.map(() => null));
-      setOctaveMiss([]);
+      samples.current = [];
+      floor.current = startAtSec > 0 ? startAtSec : -Infinity;
+      graded.current = 0;
+      skipped.current = tl.violin.map((n) => startAtSec > 0 && n.t < startAtSec);
+      setMarks([]);
       setElapsed(Math.max(0, startAtSec));
       setCurrentBeat(startAtSec > 0 ? startAtSec / tl.spb : 0);
       setCurrentBar(e.barAt(startAtSec));
@@ -349,12 +403,18 @@ export function usePlayAlong({
       const e = ens.current;
       const tl = e?.timeline;
 
-      if (tl && stats.current.length === tl.violin.length) {
-        stats.current = statsAfterSeek(stats.current, tl.violin, e.elapsed(), clamped);
+      if (tl && skipped.current.length === tl.violin.length) {
+        skipped.current = skippedAfterSeek(skipped.current, tl.violin, e.elapsed(), clamped);
+        samples.current = samples.current.filter((s) => s.t < clamped);
+        floor.current = clamped;
+        const next = tl.violin.findIndex((n) => n.t >= clamped - 0.02);
+        graded.current = next < 0 ? tl.violin.length : next;
+        setMarks((v) => v.map((r, i) => (skipped.current[i] || tl.violin[i].t >= clamped - 0.02 ? null : r)));
       }
 
       setFinished(false);
       setResult(null);
+      setReport(null);
       setElapsed(clamped);
       setCurrentBeat(clamped / spb);
       setCurrentBar(Math.min(songRef.current.measures.length, Math.max(1, Math.floor(clamped / (songRef.current.beatsPerBar * spb)) + 1)));
@@ -393,8 +453,11 @@ export function usePlayAlong({
       const oldSpb = 60 / Math.max(1, tempoRef.current);
       const beatPos = elapsed / oldSpb;
       setTempoState(clamped);
+      const scale = tempoRef.current / clamped;
+      samples.current = samples.current.map((s) => ({ ...s, t: s.t * scale }));
+      floor.current *= scale;
       tempoRef.current = clamped;
-      onTempoChange?.(clamped);
+      if (!practiceRef.current) onTempoChange?.(clamped);
       const e = ens.current;
       if (e && (e.isPlaying() || e.isPaused())) {
         const tl = e.setTempo(clamped);
@@ -412,6 +475,34 @@ export function usePlayAlong({
     },
     [elapsed, onTempoChange, startTickLoop],
   );
+
+  /** Chỉ chơi các ô đã chọn, chậm lại; gọi với null để về cả bài và tốc độ cũ. */
+  const practiceBars = useCallback(
+    (range: Practice | null) => {
+      stop();
+      setFinished(false);
+      setResult(null);
+      setReport(null);
+      setMarks([]);
+      if (range && !practiceRef.current) {
+        fullTempo.current = tempoRef.current;
+        tempoRef.current = slower(fullSong, tempoRef.current);
+      } else if (!range && fullTempo.current !== null) {
+        tempoRef.current = fullTempo.current;
+        fullTempo.current = null;
+      }
+      setTempoState(tempoRef.current);
+      practiceRef.current = range;
+      songRef.current = cut(fullSong, range);
+      setPractice(range);
+    },
+    [fullSong, stop],
+  );
+
+  const setLevel = useCallback((l: GradeLevel) => {
+    setLevelState(l);
+    saveLevel(l);
+  }, []);
 
   const toggleMix = useCallback(
     (k: keyof Mix) => {
@@ -527,8 +618,13 @@ export function usePlayAlong({
     micErr,
     heard,
     heardCents,
-    hits,
-    octaveMiss,
+    marks,
+    report,
+    level,
+    setLevel,
+    song,
+    practice,
+    practiceBars,
     result,
     finished,
     sampleState,

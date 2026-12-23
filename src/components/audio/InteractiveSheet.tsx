@@ -1,12 +1,14 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Ensemble } from "@/lib/audio/engine";
+import { Ensemble, getAudioLatency } from "@/lib/audio/engine";
+import { gradeNote, type PitchSample } from "@/lib/audio/grade";
 import { Mic } from "@/lib/audio/pitch";
+import { getLevel, getMicDelay, toConcert } from "@/lib/audio/tuning";
 import { songToMusicXML } from "@/lib/musicxml";
 import { barsLabel } from "@/lib/song-length";
 import { track } from "@/lib/analytics-client";
 import { api } from "@/lib/client";
-import { fingeringFor, freqToNote, midiToNote, noteName, noteToMidi, parseSeq } from "@/lib/music";
+import { fingeringFor, midiToNote, noteName, noteToMidi, parseSeq } from "@/lib/music";
 import type { Song } from "@/content/songs";
 import { useLang, useT } from "@/lib/i18n-client";
 import { Icon } from "@/components/art/Icons";
@@ -138,6 +140,10 @@ export function InteractiveSheet({ songs, publicMode = false, guest = false }: {
     const bpm = Math.round((transposedSong.bpm * tempoPct) / 100);
     const e = (ensRef.current ??= new Ensemble());
     const tl = e.play(transposedSong, bpm, { violin: true, viola: true, piano: true, cello: true, click: false }, countIn ? 1 : 0);
+    const level = getLevel();
+    const lag = getAudioLatency() + (getMicDelay() ?? 0);
+    const samples: PitchSample[] = [];
+    let graded = 0;
     let m: Mic | null = micRef.current;
     if (followMic && !m) {
       try {
@@ -148,23 +154,23 @@ export function InteractiveSheet({ songs, publicMode = false, guest = false }: {
         m = null;
       }
     }
+    if (m) m.onReading = (at, p) => samples.push({ t: at - e.startAt - lag, midi: p ? 69 + 12 * Math.log2(toConcert(p.freq) / 440) : null });
     setPlaying(true);
     const tick = () => {
       const elapsed = e.elapsed();
       setCountingIn(elapsed < 0);
       const idx = tl.violin.findIndex((n) => elapsed >= n.t && elapsed < n.t + n.dur);
       setActiveIdx(idx);
-      if (m && idx >= 0) {
-        const p = m.read();
-        if (p) {
-          const fn = freqToNote(p.freq);
-          setNoteStatus((prev) => ({
-            ...prev,
-            [idx]: fn.midi === tl.violin[idx].midi && Math.abs(fn.cents) <= 45 ? "ok" : "bad",
-          }));
+      if (m) {
+        m.read(); // máy không có AudioWorklet chỉ đo khi được hỏi
+        // Chấm khi nốt đã qua hẳn, theo cả nốt chứ không theo khoảnh khắc cuối
+        for (; graded < tl.violin.length && tl.violin[graded].t + tl.violin[graded].dur + lag + 0.12 < elapsed; graded++) {
+          const i = graded;
+          const r = gradeNote(tl.violin, i, samples, level);
+          if (r.status !== "skipped") setNoteStatus((prev) => ({ ...prev, [i]: r.status === "good" ? "ok" : "bad" }));
         }
       }
-      if (elapsed > tl.total + 0.25) {
+      if (elapsed > tl.total + 0.25 + (m ? lag : 0)) {
         if (loopRepeatRef.current) {
           void startPlay(true);
           return;

@@ -8,10 +8,15 @@
  */
 import { Soundfont } from "smplr";
 import { chordMidis, midiToFreq, noteToMidi, parseSeq } from "@/lib/music";
+import { getA4 } from "./tuning";
 import type { Song } from "@/content/songs";
 import { Sampler, type InstrumentName, type RoomId } from "./sampler";
 
 export type { RoomId };
+
+/** Nhạc đệm và nốt mẫu theo đúng chuẩn La người học đã chọn ở máy lên dây. */
+const pitchOf = (midi: number) => (midiToFreq(midi) * getA4()) / 440;
+const detune = () => 1200 * Math.log2(getA4() / 440);
 
 let ctx: AudioContext | null = null;
 let master: GainNode;
@@ -839,11 +844,11 @@ export class Ensemble {
         const win = n.tied ? null : clampNote(n.t, n.ring ?? n.dur, 0.97);
         if (win) {
           if (sfViolin) {
-            const stop = sfViolin.sf.start({ note: n.midi, time: win.nt, duration: win.dur, velocity: 88 });
+            const stop = sfViolin.sf.start({ note: n.midi, detune: detune(), time: win.nt, duration: win.dur, velocity: 88 });
             this.nodes.push({ end: win.nt + win.dur + 0.25, stop: (t) => stop(t) });
           } else {
             const tracked: Tracked[] = [];
-            violin(buses.violin, midiToFreq(n.midi), win.nt, win.dur, { track: tracked });
+            violin(buses.violin, pitchOf(n.midi), win.nt, win.dur, { track: tracked });
             for (const tr of tracked) this.nodes.push({ end: win.nt + win.dur + 0.25, stop: (t) => tr.stop(t) });
           }
         }
@@ -856,11 +861,11 @@ export class Ensemble {
         const win = clampNote(n.t, n.dur, 0.96);
         if (win) {
           if (sfViola) {
-            const stop = sfViola.sf.start({ note: n.midi, time: win.nt, duration: win.dur, velocity: n.vel ?? 65 });
+            const stop = sfViola.sf.start({ note: n.midi, detune: detune(), time: win.nt, duration: win.dur, velocity: n.vel ?? 65 });
             this.nodes.push({ end: win.nt + win.dur + 0.25, stop: (t) => stop(t) });
           } else {
             const tracked: Tracked[] = [];
-            viola(buses.viola, midiToFreq(n.midi), win.nt, win.dur, { track: tracked, gain: 0.68 });
+            viola(buses.viola, pitchOf(n.midi), win.nt, win.dur, { track: tracked, gain: 0.68 });
             for (const tr of tracked) this.nodes.push({ end: win.nt + win.dur + 0.25, stop: (t) => tr.stop(t) });
           }
         }
@@ -873,11 +878,11 @@ export class Ensemble {
         const win = clampNote(n.t, n.dur, 0.95);
         if (win) {
           if (sfCello) {
-            const stop = sfCello.sf.start({ note: n.midi, time: win.nt, duration: win.dur, velocity: n.vel ?? 78 });
+            const stop = sfCello.sf.start({ note: n.midi, detune: detune(), time: win.nt, duration: win.dur, velocity: n.vel ?? 78 });
             this.nodes.push({ end: win.nt + win.dur + 0.25, stop: (t) => stop(t) });
           } else {
             const tracked: Tracked[] = [];
-            cello(buses.cello, midiToFreq(n.midi), win.nt, win.dur, { track: tracked, gain: 0.8 });
+            cello(buses.cello, pitchOf(n.midi), win.nt, win.dur, { track: tracked, gain: 0.8 });
             for (const tr of tracked) this.nodes.push({ end: win.nt + win.dur + 0.25, stop: (t) => tr.stop(t) });
           }
         }
@@ -890,11 +895,11 @@ export class Ensemble {
         const win = clampNote(n.t, n.dur, 1.0);
         if (win) {
           if (sfKeys) {
-            const stop = sfKeys.sf.start({ note: n.midi, time: win.nt, duration: win.dur, velocity: n.vel ?? 70 });
+            const stop = sfKeys.sf.start({ note: n.midi, detune: detune(), time: win.nt, duration: win.dur, velocity: n.vel ?? 70 });
             this.nodes.push({ end: win.nt + win.dur + 0.35, stop: (t) => stop(t) });
           } else {
             const tracked: Tracked[] = [];
-            keySynth(buses.piano, midiToFreq(n.midi), win.nt, win.dur, { track: tracked, gain: 0.7 });
+            keySynth(buses.piano, pitchOf(n.midi), win.nt, win.dur, { track: tracked, gain: 0.7 });
             for (const tr of tracked) this.nodes.push({ end: win.nt + win.dur + 0.6, stop: (t) => tr.stop(t) });
           }
         }
@@ -1046,8 +1051,8 @@ export function playSpec(
   if (spec.startsWith("CHORD:")) {
     const pBus = makeBus(1, 0);
     const mids = chordMidis(spec.slice(6)).map((x) => x + 12);
-    mids.forEach((m) => piano(pBus, midiToFreq(m), t0, 2.2, { track }));
-    mids.forEach((m, i) => piano(pBus, midiToFreq(m), t0 + 2.5 + i * 0.25, 1.4, { track }));
+    mids.forEach((m) => piano(pBus, pitchOf(m), t0, 2.2, { track }));
+    mids.forEach((m, i) => piano(pBus, pitchOf(m), t0 + 2.5 + i * 0.25, 1.4, { track }));
     return { duration: 4.5, stop: () => track.forEach((n) => n.stop()) };
   }
   let staccato = !!opts.staccato;
@@ -1091,7 +1096,7 @@ export function playSpec(
         const stop = sfV.start({ note: midi, time: t0 + t, duration: dur * 0.96, velocity: 88 });
         track.push({ stop: () => stop() });
       } else {
-        violin(bus, midiToFreq(midi), t0 + t, dur * 0.96, { staccato, pizzicato, tremolo, trill, harmonic, vibrato: vib, track });
+        violin(bus, pitchOf(midi), t0 + t, dur * 0.96, { staccato, pizzicato, tremolo, trill, harmonic, vibrato: vib, track });
       }
     }
     t += dur;
@@ -1107,10 +1112,10 @@ export function referenceTone(note: string, seconds = 2.5) {
   const track: Tracked[] = [];
   const midi = noteToMidi(note);
   if (sfBank.violin?.ready) {
-    const stop = sfBank.violin.sf.start({ note: midi, time: c.currentTime + 0.03, duration: seconds, velocity: 84 });
+    const stop = sfBank.violin.sf.start({ note: midi, detune: detune(), time: c.currentTime + 0.03, duration: seconds, velocity: 84 });
     track.push({ stop: () => stop() });
   } else {
-    violin(bus, midiToFreq(midi), c.currentTime + 0.03, seconds, { vibrato: 0, track });
+    violin(bus, pitchOf(midi), c.currentTime + 0.03, seconds, { vibrato: 0, track });
   }
   return () => track.forEach((n) => n.stop());
 }

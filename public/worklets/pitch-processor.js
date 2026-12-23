@@ -96,6 +96,8 @@ class PitchProcessor extends AudioWorkletProcessor {
         ordered.set(this.ring.subarray(this.writeIdx), 0);
         ordered.set(this.ring.subarray(0, this.writeIdx), tail);
         const res = this.detectYIN(ordered, sampleRate);
+        // YIN chỉ so nửa đầu khung với chính nó, nên phép đo ứng với khoảng mẫu thứ 600 của khung
+        res.t = currentTime + (i + 1 - this.bufSize + 600) / sampleRate;
         this.port.postMessage(res);
       }
     }

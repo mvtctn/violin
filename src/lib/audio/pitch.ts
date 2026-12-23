@@ -64,6 +64,8 @@ export class Mic {
   private lastPitch: PitchReading | null = null;
   private lastTime = 0;
   level = 0;
+  /** Nhận mọi lần đo kèm giờ của AudioContext, để chấm theo thời điểm tiếng đàn vang lên chứ không theo khung hình. */
+  onReading: ((t: number, pitch: PitchReading | null) => void) | null = null;
 
   async start() {
     const c = audio();
@@ -74,10 +76,11 @@ export class Mic {
 
     if (typeof AudioWorkletNode !== "undefined" && c.audioWorklet) {
       try {
-        await c.audioWorklet.addModule("/worklets/pitch-processor.js");
+        await c.audioWorklet.addModule("/worklets/pitch-processor.js?v=2");
         const node = new AudioWorkletNode(c, "pitch-processor");
-        node.port.onmessage = (e: MessageEvent<{ pitch: PitchReading | null; rms: number }>) => {
+        node.port.onmessage = (e: MessageEvent<{ pitch: PitchReading | null; rms: number; t: number }>) => {
           this.level = Math.min(1, e.data.rms * 6);
+          this.onReading?.(e.data.t, e.data.pitch);
           if (e.data.pitch) {
             this.lastPitch = e.data.pitch;
             this.lastTime = performance.now();
@@ -114,6 +117,7 @@ export class Mic {
     let s = 0;
     for (let i = 0; i < this.buf.length; i += 8) s += this.buf[i] * this.buf[i];
     this.level = Math.min(1, Math.sqrt(s / (this.buf.length / 8)) * 6);
+    this.onReading?.(this.analyser.context.currentTime - this.buf.length / 2 / this.analyser.context.sampleRate, r);
     if (r) announcePlaying();
     return r;
   }

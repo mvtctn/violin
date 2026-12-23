@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Mix, RoomId } from "@/lib/audio/engine";
 import { fingeringFor, noteName, STRINGS, stringLabel } from "@/lib/music";
 import type { Song } from "@/content/songs";
@@ -8,7 +9,9 @@ import { beatToStaffX, computeStaffLayout, Fingerboard, Staff } from "../MusicAr
 import { Icon } from "../art/Icons";
 import { EnsembleSeekBar } from "./EnsembleSeekBar";
 import type { LockedFeature } from "../SignInDialog";
-import { INSTR, usePlayAlong } from "./usePlayAlong";
+import { MicSettings } from "./MicSettings";
+import { barsText, noteMark, RunReport } from "./RunReport";
+import { INSTR, usePlayAlong, type Practice } from "./usePlayAlong";
 
 export type LoopMode = "off" | "one" | "all";
 
@@ -29,6 +32,7 @@ export function EnsemblePlayer({
   onFocusSearch,
   isLastInList,
   onLocked,
+  initialPractice,
 }: {
   song: Song;
   loopMode: LoopMode;
@@ -47,6 +51,8 @@ export function EnsemblePlayer({
   isLastInList: boolean;
   /** Có khi người nghe chưa đăng nhập: chức năng luyện tập gọi hàm này thay vì chạy. */
   onLocked?: (feature: LockedFeature) => void;
+  /** Mở sẵn đoạn cần ôn (từ trang chính). */
+  initialPractice?: Practice | null;
 }) {
   const t = useT();
   const lang = useLang();
@@ -58,6 +64,7 @@ export function EnsemblePlayer({
   const [tipsOpen, setTipsOpen] = useState(false);
   const [volOpen, setVolOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [showFb, setShowFb] = useState<boolean>(true);
   const [layoutMode, setLayoutMode] = useState<"fingerboard" | "balanced" | "score">("fingerboard");
   const [staffH, setStaffH] = useState<number | null>(null);
@@ -123,25 +130,25 @@ export function EnsemblePlayer({
     setNextCountdown(null);
   };
 
-  const handleEnded = ({ scored }: { scored: boolean; score: number | null }) => {
-    if (loopMode === "one") {
-      setTimeout(() => void pa.start(0), 150);
+  const handleEnded = ({ scored, practice }: { scored: boolean; score: number | null; practice: boolean }) => {
+    const again = () => void pa.start(0);
+    if (loopMode === "one" && !scored) {
+      setTimeout(again, 150);
       return;
     }
-    const shouldAdvance = loopMode === "all" || !isLastInList;
-    if (!shouldAdvance) return;
+    // Đang tập một đoạn, hoặc vừa có kết quả chấm để đọc: ở lại, trừ khi người dùng chọn lặp
+    if (loopMode !== "one" && (practice || (loopMode === "off" && (scored || isLastInList)))) return;
+    const go = loopMode === "one" ? again : onNext;
 
     if (scored) {
-      // Nếu bật micro chấm điểm: hiện điểm 4s rồi mới tự sang bài sau
-      let remain = 4;
-      setNextCountdown(remain);
+      let remain = 8;
       clearNextTimer();
       setNextCountdown(remain);
       nextTimerRef.current = window.setInterval(() => {
         remain--;
         if (remain <= 0) {
           clearNextTimer();
-          onNext();
+          go();
         } else {
           setNextCountdown(remain);
         }
@@ -159,7 +166,10 @@ export function EnsemblePlayer({
     onMixChange,
     onVolumeChange,
     onEnded: handleEnded,
+    initialPractice,
   });
+  const marks = useMemo(() => pa.marks.map(noteMark), [pa.marks]);
+  useEffect(() => setReportOpen(!!pa.report && !pa.playing), [pa.report, pa.playing]);
 
   useEffect(() => () => clearNextTimer(), []);
 
@@ -212,6 +222,10 @@ export function EnsemblePlayer({
   // Phím tắt toàn trang (bỏ qua khi đang nhập liệu)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (reportOpen) {
+        if (e.key === "Escape") setReportOpen(false);
+        return;
+      }
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
@@ -288,10 +302,18 @@ export function EnsemblePlayer({
   return (
     <div className="card relative flex h-auto max-h-[700px] min-h-0 flex-col overflow-hidden xl:h-full xl:max-h-none">
       {/* Row 1: Tiêu đề bản nhạc rõ ràng; nút điều khiển nằm hàng dưới trên mobile/tablet/Surface */}
-      <div className="relative flex shrink-0 flex-col gap-2 border-b border-white/8 bg-white/[0.025] px-3 py-2.5 sm:px-4 xl:flex-row xl:items-center xl:justify-between">
+      <div className="relative flex shrink-0 flex-col gap-2 border-b border-white/8 bg-white/[0.025] px-3 py-2.5 sm:px-4 tablet-fit:flex-row tablet-fit:items-center xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-display text-base font-bold leading-snug text-cream sm:text-lg xl:truncate">{song.title}</h2>
+            {pa.practice && (
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gold/20 px-2 py-0.5 text-[11px] font-semibold text-gold">
+                {t("rr.practising", { r: barsText(t, pa.practice) })}
+                <button type="button" onClick={() => pa.practiceBars(null)} title={t("rr.full")} aria-label={t("rr.full")} className="grid h-5 w-5 place-items-center rounded-full hover:bg-gold/25">
+                  <Icon name="x" className="h-3 w-3" />
+                </button>
+              </span>
+            )}
             {pa.countingIn && (
               <span className="shrink-0 rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-semibold text-gold">
                 {t("pa.countIn")}
@@ -304,7 +326,7 @@ export function EnsemblePlayer({
         </div>
 
         {/* Icon bật/tắt nhạc cụ + Tips + Cần đàn + Settings */}
-        <div className="flex flex-wrap items-center gap-1.5 xl:shrink-0 xl:gap-1">
+        <div className="flex flex-wrap items-center gap-1.5 tablet-fit:shrink-0 xl:shrink-0 xl:gap-1">
           {INSTR.map((i) => {
             const on = pa.mix[i.key];
             return (
@@ -416,7 +438,7 @@ export function EnsemblePlayer({
 
         {/* Popover Tuỳ chỉnh (Phòng vang, nguồn âm, click, mẹo) */}
         {settingsOpen && (
-          <div className="absolute top-full right-3 z-30 mt-1.5 w-[min(320px,calc(100%-1.5rem))] space-y-3 rounded-2xl border border-white/15 bg-[#17111d]/95 p-4 text-xs shadow-2xl backdrop-blur-xl">
+          <div className="absolute top-full right-3 z-30 mt-1.5 w-[min(320px,calc(100%-1.5rem))] space-y-3 tablet-fit:max-h-[42dvh] tablet-fit:overflow-y-auto rounded-2xl border border-white/15 bg-[#17111d]/95 p-4 text-xs shadow-2xl backdrop-blur-xl">
             <div className="flex items-center justify-between font-semibold text-cream">
               <span>{t("pa.settings")}</span>
               <button type="button" onClick={() => setSettingsOpen(false)} aria-label={t("e.close")} className="text-muted hover:text-cream">
@@ -501,6 +523,9 @@ export function EnsemblePlayer({
                 className="accent-[#5fb3a1]"
               />
             </label>
+            <div className="border-t border-white/10 pt-2.5">
+              <MicSettings level={pa.level} onLevel={pa.setLevel} busy={pa.playing} />
+            </div>
             </>
             )}
 
@@ -548,7 +573,7 @@ export function EnsemblePlayer({
                   ? "clamp(145px, 24vh, 195px)"
                   : "clamp(112px, 17vh, 150px)",
         }}
-        className="relative flex shrink-0 flex-col bg-[#171020]"
+        className="relative flex shrink-0 flex-col bg-[#171020] tablet-fit:min-h-16 tablet-fit:shrink"
       >
         {pa.micErr && (
           <div className="mx-3 mt-1 rounded-lg bg-red-500/15 px-3 py-1 text-xs text-red-200">{pa.micErr}</div>
@@ -562,6 +587,9 @@ export function EnsemblePlayer({
                   <span className="text-[#F6EDDF]">
                     {pa.result >= 80 ? t("pa.excellent") : pa.result >= 60 ? t("pa.good") : t("pa.slower")}
                   </span>
+                  <button type="button" onClick={() => setReportOpen(true)} className="btn btn-ghost !px-2.5 !py-1 text-[11px]">
+                    {t("rr.open")}
+                  </button>
                 </>
               ) : (
                 <span className="text-[#F6EDDF]">{t("pa.done")}</span>
@@ -569,7 +597,7 @@ export function EnsemblePlayer({
             </div>
             {nextCountdown !== null && (
               <div className="flex items-center gap-2">
-                <span className="text-[#CFA55B] tabular-nums">{t("pa.nextIn", { n: nextCountdown })}</span>
+                <span className="text-[#CFA55B] tabular-nums">{t(loopMode === "one" ? "rr.againIn" : "pa.nextIn", { n: nextCountdown })}</span>
                 <button type="button" onClick={clearNextTimer} className="btn btn-ghost !px-2.5 !py-1 text-[11px]">
                   {t("pa.stayHere")}
                 </button>
@@ -581,6 +609,8 @@ export function EnsemblePlayer({
         <div ref={staffWrap} className="thin-scroll flex h-full items-center overflow-x-auto overflow-y-hidden px-3 py-1">
           <Staff
             events={pa.events}
+            marks={marks}
+            firstBar={(pa.practice?.from ?? 0) + 1}
             active={pa.active}
             beatsPerBar={song.beatsPerBar}
             playheadBeat={pa.currentBeat}
@@ -629,10 +659,10 @@ export function EnsemblePlayer({
         const dispStr = dispFing ? STRINGS[dispFing.string] : null;
         const nextNoteStr = pa.nextNote ? noteName(pa.nextNote, lang) : null;
         return (
-          <div className="flex min-h-[140px] flex-1 flex-col justify-center overflow-hidden bg-[#171020] px-2.5 py-2 sm:px-4 md:min-h-[160px]">
-            <div className={`grid h-full min-h-0 items-center gap-2.5 ${showFb ? "grid-rows-[1fr_auto] xl:grid-cols-[1fr_196px] xl:grid-rows-1" : "grid-cols-1"}`}>
+          <div className="flex min-h-[140px] flex-1 flex-col justify-center overflow-hidden bg-[#171020] px-2.5 py-2 sm:px-4 md:min-h-[160px] tablet-fit:min-h-[11vh]">
+            <div className={`grid h-full min-h-0 items-center gap-2.5 ${showFb ? "grid-rows-[1fr_auto] tablet-fit:grid-cols-[1fr_auto] tablet-fit:grid-rows-1 xl:grid-cols-[1fr_196px] xl:grid-rows-1" : "grid-cols-1"}`}>
               {showFb && (
-                <div className="flex h-full max-h-[42vh] min-h-[140px] w-full items-center justify-center">
+                <div className="flex h-full max-h-[42vh] min-h-[140px] w-full items-center justify-center tablet-fit:min-h-0">
                   <Fingerboard
                     note={displayNote}
                     nextNote={pa.nextNote}
@@ -646,7 +676,7 @@ export function EnsemblePlayer({
               )}
 
               {/* Ô nốt hiện tại: dải ngang gọn trên mobile/tablet/iPad, cột phải trên desktop xl */}
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#2A1B37] px-3.5 py-2 xl:h-full xl:max-h-[260px] xl:flex-col xl:justify-center xl:py-4 xl:text-center">
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#2A1B37] px-3.5 py-2 tablet-fit:max-w-[230px] tablet-fit:flex-col tablet-fit:items-start tablet-fit:gap-1 xl:h-full xl:max-h-[260px] xl:flex-col xl:justify-center xl:py-4 xl:text-center">
                 <div className="flex items-center gap-3 xl:flex-col xl:gap-1.5">
                   <span className="font-display text-xl leading-tight font-bold text-[#CFA55B] tabular-nums xl:text-2xl">
                     {displayNote ? noteName(displayNote, lang) : "–"}
@@ -667,7 +697,7 @@ export function EnsemblePlayer({
                   )}
                 </div>
 
-                <div className="flex flex-col items-end gap-1 xl:items-center">
+                <div className="flex flex-col items-end gap-1 tablet-fit:items-start xl:items-center">
                   {nextNoteStr && (
                     <span className="text-[11px] text-muted">
                       {lang === "en" ? "Next:" : "Tiếp:"} <b className="text-[#F6EDDF]">{nextNoteStr}</b>
@@ -724,7 +754,8 @@ export function EnsemblePlayer({
         <EnsembleSeekBar
           elapsed={pa.elapsed}
           duration={pa.duration}
-          totalBars={song.measures.length}
+          totalBars={pa.song.measures.length}
+          firstBar={(pa.practice?.from ?? 0) + 1}
           beatsPerBar={song.beatsPerBar}
           loading={pa.sampleState === "loading"}
           onSeek={pa.seek}
@@ -891,6 +922,50 @@ export function EnsemblePlayer({
           </div>
         </div>
       </div>
+
+      {/* Thẻ .card có backdrop-filter nên sẽ cắt mất hộp thoại fixed; đưa ra ngoài body */}
+      {reportOpen && pa.report && createPortal(
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/65 p-3 backdrop-blur-xs" onClick={() => setReportOpen(false)}>
+          <div role="dialog" aria-modal="true" aria-label={t("rr.title")} className="card max-h-[88dvh] w-full max-w-xl overflow-y-auto p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h3 className="font-display text-lg font-bold text-gold">{t("rr.title")}</h3>
+              <button type="button" onClick={() => setReportOpen(false)} aria-label={t("e.close")} className="grid h-9 w-9 place-items-center text-muted hover:text-cream">
+                <Icon name="x" className="h-4 w-4" />
+              </button>
+            </div>
+            <RunReport
+              report={pa.report}
+              noteNames={pa.notes.map((n) => n.note ?? "")}
+              practice={pa.practice}
+              onPractice={(r) => {
+                clearNextTimer();
+                pa.practiceBars(r);
+              }}
+            />
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  clearNextTimer();
+                  void pa.start(0);
+                }}
+                className="btn btn-ghost !px-4 !py-2 text-sm"
+              >
+                {t("rr.again")}
+              </button>
+              {nextCountdown !== null && (
+                <span className="flex items-center gap-2 text-xs text-gold tabular-nums">
+                  {t(loopMode === "one" ? "rr.againIn" : "pa.nextIn", { n: nextCountdown })}
+                  <button type="button" onClick={clearNextTimer} className="btn btn-ghost !px-2.5 !py-1 text-[11px]">
+                    {t("pa.stayHere")}
+                  </button>
+                </span>
+              )}
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
 
       {/* Modal bảng phím tắt (?) */}
       {shortcutsOpen && (
