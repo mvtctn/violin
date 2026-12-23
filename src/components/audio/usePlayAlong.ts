@@ -281,7 +281,8 @@ export function usePlayAlong({
       setActive(idx);
 
       const m = mic.current;
-      const lag = m ? inputLag() : 0;
+      // `el` đã trừ độ trễ loa, chỉ còn phần của micro
+      const lag = m ? (getMicDelay() ?? 0) : 0;
       if (m && !isCounting) {
         const p = m.read();
         const fn = p ? freqToNote(toConcert(p.freq)) : null;

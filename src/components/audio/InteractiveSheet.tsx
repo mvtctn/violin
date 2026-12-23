@@ -147,7 +147,8 @@ export function InteractiveSheet({ initial, songs, publicMode = false, guest = f
     const e = (ensRef.current ??= new Ensemble());
     const tl = e.play(transposedSong, bpm, { violin: true, viola: true, piano: true, cello: true, click: false }, countIn ? 1 : 0);
     const level = getLevel();
-    const lag = getAudioLatency() + (getMicDelay() ?? 0);
+    const micLag = getMicDelay() ?? 0;
+    const lag = getAudioLatency() + micLag;
     const samples: PitchSample[] = [];
     let graded = 0;
     let m: Mic | null = micRef.current;
@@ -170,13 +171,13 @@ export function InteractiveSheet({ initial, songs, publicMode = false, guest = f
       if (m) {
         m.read(); // máy không có AudioWorklet chỉ đo khi được hỏi
         // Chấm khi nốt đã qua hẳn, theo cả nốt chứ không theo khoảnh khắc cuối
-        for (; graded < tl.violin.length && tl.violin[graded].t + tl.violin[graded].dur + lag + 0.12 < elapsed; graded++) {
+        for (; graded < tl.violin.length && tl.violin[graded].t + tl.violin[graded].dur + micLag + 0.12 < elapsed; graded++) {
           const i = graded;
           const r = gradeNote(tl.violin, i, samples, level);
           if (r.status !== "skipped") setNoteStatus((prev) => ({ ...prev, [i]: r.status === "good" ? "ok" : "bad" }));
         }
       }
-      if (elapsed > tl.total + 0.25 + (m ? lag : 0)) {
+      if (elapsed > tl.total + 0.25 + (m ? micLag : 0)) {
         if (loopRepeatRef.current) {
           void startPlay(true);
           return;
