@@ -1,8 +1,12 @@
 /** Giáo trình: 8 cấp độ từ Cơ bản tới Nâng cao & Hòa tấu. Dùng chung client + server (không chứa đáp án bài kiểm tra). */
 
+import type { DemoId } from "@/components/art/technique/demos";
+
 export type Step =
   | { kind: "text"; title: string; body: string[] }
   | { kind: "tip"; text: string }
+  /** Hoạt hình 3D. Không có chữ cần dịch nên bản tiếng Anh bỏ qua bước này khi ghép theo thứ tự. */
+  | { kind: "anim"; demo: DemoId }
   | { kind: "violin-parts" }
   | { kind: "posture" }
   | { kind: "bow-hold" }
@@ -49,6 +53,7 @@ export const LEVELS: Level[] = [
               "Hãy di chuột (hoặc chạm) vào từng bộ phận trên hình để xem tên và chức năng.",
             ],
           },
+          { kind: "anim", demo: "parts" },
           { kind: "violin-parts" },
           { kind: "tip", text: "Không chạm tay vào lông vĩ: dầu trên da làm lông vĩ mất độ bám, âm thanh sẽ bị trượt." },
         ],
@@ -77,6 +82,7 @@ export const LEVELS: Level[] = [
               "Tay trái đỡ cần đàn bằng gốc ngón trỏ và ngón cái – không bóp chặt. Cổ tay trái thẳng, không gập vào cần đàn.",
             ],
           },
+          { kind: "anim", demo: "posture" },
           { kind: "posture" },
           { kind: "tip", text: "Mẹo tự kiểm tra: bỏ tay trái ra, đàn vẫn đứng vững nhờ vai và cằm? Nếu được, tư thế của bạn đã đúng." },
         ],
@@ -104,6 +110,7 @@ export const LEVELS: Level[] = [
               "Ngón trỏ đặt trên cán vĩ ở đốt thứ hai – đây là ngón điều khiển sức nặng. Ngón út cong, đầu ngón đứng trên cán vĩ để giữ thăng bằng.",
             ],
           },
+          { kind: "anim", demo: "bowhold" },
           { kind: "bow-hold" },
           { kind: "tip", text: "Tập 'nhện bò': cầm vĩ dựng đứng, bò các ngón lên xuống cán vĩ để bàn tay mềm dẻo." },
         ],
@@ -131,6 +138,7 @@ export const LEVELS: Level[] = [
               "Luôn lên dây La trước, rồi Rê, Sol và cuối cùng là Mi. Dùng vít tinh chỉnh cho lệch nhỏ, chỉ dùng trục lên dây khi lệch nhiều.",
             ],
           },
+          { kind: "anim", demo: "tuning" },
           { kind: "listen", title: "Nghe 4 dây buông", seq: "G3:2 D4:2 A4:2 E5:2", bpm: 70, caption: "Sol – Rê – La – Mi" },
           { kind: "tuner-link" },
           { kind: "tip", text: "Vặn trục lên dây thì đồng thời ấn nhẹ vào trong để trục không bị tuột. Đừng lên quá căng – dây Mi rất dễ đứt!" },
@@ -162,6 +170,7 @@ export const LEVELS: Level[] = [
               "Kéo chậm, đều. Âm thanh tốt là âm 'tròn', không rít, không sột soạt.",
             ],
           },
+          { kind: "anim", demo: "contact" },
           { kind: "listen", title: "Dây La buông", seq: "A4:4", bpm: 60 },
           { kind: "listen", title: "Dây Rê buông", seq: "D4:4", bpm: 60 },
         ],
@@ -182,6 +191,7 @@ export const LEVELS: Level[] = [
               "Phách mạnh thường dùng kéo xuống. Hãy xem hoạt hình và đếm theo.",
             ],
           },
+          { kind: "anim", demo: "fullbow" },
           { kind: "bow-anim", pattern: ["down", "up", "down", "up"], caption: "⊓ V ⊓ V – mỗi hướng 1 phách" },
         ],
         exercise: { type: "rhythm", bpm: 60, beats: 8, title: "Gõ theo nhịp kéo vĩ (⊓ V ⊓ V…)", bowing: true },
@@ -201,6 +211,7 @@ export const LEVELS: Level[] = [
               "Máy đếm nhịp (metronome) giúp bạn giữ tốc độ đều. Tốc độ đo bằng BPM – số phách mỗi phút.",
             ],
           },
+          { kind: "anim", demo: "rhythm" },
           { kind: "note-values" },
           { kind: "listen", title: "Đen – đen – trắng", seq: "A4:1 A4:1 A4:2 D4:1 D4:1 D4:2", bpm: 80 },
         ],
@@ -221,6 +232,7 @@ export const LEVELS: Level[] = [
               "Khi chuyển dây, chỉ đổi độ cao cánh tay, không xoay cổ tay đột ngột.",
             ],
           },
+          { kind: "anim", demo: "crossing" },
           { kind: "listen", title: "Rê – La – Mi – La", seq: "D4:2 A4:2 E5:2 A4:2", bpm: 72 },
           { kind: "song-preview", songId: "open-strings" },
         ],
@@ -251,6 +263,7 @@ export const LEVELS: Level[] = [
               "Bấm bằng đầu ngón tay, ngón cong như hình chiếc cầu. Nhiều người mới dán băng keo đánh dấu vị trí trên bàn phím – rất nên làm!",
             ],
           },
+          { kind: "anim", demo: "astring" },
           { kind: "listen", title: "Dây La: ngón 0-1-2-3", seq: "A4 B4 C#5 D5:2 C#5 B4 A4:2", bpm: 70 },
         ],
         exercise: { type: "pitch", notes: ["A4", "B4", "C#5", "D5"], tolerance: 35, title: "Chơi La – Si – Đô# – Rê" },
@@ -270,6 +283,7 @@ export const LEVELS: Level[] = [
               "Nâng nhẹ khuỷu tay phải để vĩ nằm trên dây Rê mà không chạm dây Sol hay dây La.",
             ],
           },
+          { kind: "anim", demo: "dstring" },
           { kind: "listen", title: "Dây Rê: ngón 0-1-2-3", seq: "D4 E4 F#4 G4:2 F#4 E4 D4:2", bpm: 70 },
         ],
         exercise: { type: "pitch", notes: ["D4", "E4", "F#4", "G4"], tolerance: 35, title: "Chơi Rê – Mi – Fa# – Sol" },
@@ -289,6 +303,7 @@ export const LEVELS: Level[] = [
               "Ở chế độ hòa tấu, piano rải hợp âm và cello giữ âm trầm. Bạn có thể giảm tốc độ, tắt từng nhạc cụ.",
             ],
           },
+          { kind: "anim", demo: "song:scale-d" },
           { kind: "song-preview", songId: "scale-d" },
           { kind: "song-preview", songId: "hrimaly-d-major" },
           { kind: "song-preview", songId: "wohlfahrt-45-1" },
@@ -310,6 +325,7 @@ export const LEVELS: Level[] = [
               "Dây Sol buông nằm dưới 2 dòng kẻ phụ bên dưới khuông, dây Rê ở dưới dòng 1, dây La ở khe thứ 2, dây Mi ở khe thứ 4.",
             ],
           },
+          { kind: "anim", demo: "reading" },
           { kind: "listen", title: "Nốt trên khuông", seq: "E4 G4 B4 D5 F#5:2", bpm: 70, caption: "Các nốt nằm trên 5 dòng kẻ" },
         ],
         exercise: {
@@ -340,6 +356,7 @@ export const LEVELS: Level[] = [
         icon: "⭐",
         steps: [
           { kind: "text", title: "Bài nhạc đầu tay", body: ["Bài nằm trên dây La và dây Mi, dùng ngón 1-2-3. Mỗi nốt đen kéo một vĩ ngắn, nốt trắng kéo vĩ dài gấp đôi."] },
+          { kind: "anim", demo: "song:twinkle" },
           { kind: "song-preview", songId: "twinkle" },
         ],
         exercise: { type: "play-along", songId: "twinkle" },
@@ -350,7 +367,10 @@ export const LEVELS: Level[] = [
         summary: "Luyện ngón 1 và 2 trên dây La.",
         minutes: 12,
         icon: "🐑",
-        steps: [{ kind: "song-preview", songId: "mary" }],
+        steps: [
+          { kind: "anim", demo: "song:mary" },
+          { kind: "song-preview", songId: "mary" },
+        ],
         exercise: { type: "play-along", songId: "mary" },
       },
       {
@@ -361,6 +381,7 @@ export const LEVELS: Level[] = [
         icon: "🎉",
         steps: [
           { kind: "text", title: "Nốt đen chấm dôi", body: ["Dấu chấm sau nốt kéo dài thêm một nửa trường độ: đen chấm dôi = 1½ phách, theo sau thường là một móc đơn ½ phách."] },
+          { kind: "anim", demo: "song:ode" },
           { kind: "song-preview", songId: "ode" },
         ],
         exercise: { type: "play-along", songId: "ode" },
@@ -380,6 +401,7 @@ export const LEVELS: Level[] = [
               "Mẹo: ghi âm mỗi tuần một lần cùng một bài để thấy rõ sự tiến bộ. Các bản ghi được lưu trong mục Luyện tập.",
             ],
           },
+          { kind: "anim", demo: "song:twinkle" },
         ],
         exercise: { type: "record", prompt: "Ghi âm bạn chơi 'Lấp lánh ngôi sao nhỏ' (hoặc gam Rê trưởng).", songId: "twinkle" },
       },
@@ -401,6 +423,7 @@ export const LEVELS: Level[] = [
         icon: "✨",
         steps: [
           { kind: "text", title: "Dây cao nhất", body: ["Dây Mi mỏng và sáng. Hạ thấp khuỷu tay phải, giảm lực tì vĩ một chút để tiếng không bị chói."] },
+          { kind: "anim", demo: "estring" },
           { kind: "listen", title: "Dây Mi: ngón 0-1-2-3", seq: "E5 F#5 G#5 A5:2 G#5 F#5 E5:2", bpm: 70 },
         ],
         exercise: { type: "pitch", notes: ["E5", "F#5", "G#5", "A5"], tolerance: 30, title: "Chơi Mi – Fa# – Sol# – La" },
@@ -411,7 +434,10 @@ export const LEVELS: Level[] = [
         summary: "Hai dây La và Mi, có hòa tấu.",
         minutes: 15,
         icon: "🎼",
-        steps: [{ kind: "song-preview", songId: "scale-a" }],
+        steps: [
+          { kind: "anim", demo: "song:scale-a" },
+          { kind: "song-preview", songId: "scale-a" },
+        ],
         exercise: { type: "play-along", songId: "scale-a" },
       },
       {
@@ -428,6 +454,7 @@ export const LEVELS: Level[] = [
               "Legato: các nốt nối liền nhau, nhiều nốt trên một hướng vĩ (ký hiệu dấu luyến). Staccato: nốt ngắn, tách rời, dừng vĩ trên dây giữa các nốt.",
             ],
           },
+          { kind: "anim", demo: "articulation" },
           { kind: "listen", title: "Legato", seq: "D4 E4 F#4 G4 A4:4", bpm: 72 },
           { kind: "listen", title: "Staccato", seq: "D4 E4 F#4 G4 A4:4", bpm: 72, staccato: true },
         ],
@@ -439,7 +466,10 @@ export const LEVELS: Level[] = [
         summary: "Chuyển dây và giữ nhịp ở tốc độ vừa.",
         minutes: 15,
         icon: "⛵",
-        steps: [{ kind: "song-preview", songId: "lightly-row" }],
+        steps: [
+          { kind: "anim", demo: "song:lightly-row" },
+          { kind: "song-preview", songId: "lightly-row" },
+        ],
         exercise: { type: "play-along", songId: "lightly-row" },
       },
     ],
@@ -460,6 +490,7 @@ export const LEVELS: Level[] = [
         icon: "🎼",
         steps: [
           { kind: "text", title: "Ngón 2 thấp", body: ["Ngón 2 thấp đặt sát ngón 1 (cách nửa cung). Trên dây La ta được Đô bình (C5), trên dây Sol được Si giáng… Gam Sol trưởng dùng cả ngón 2 cao (Fa#) và ngón 2 thấp (Đô)."] },
+          { kind: "anim", demo: "low2" },
           { kind: "song-preview", songId: "scale-g" },
           { kind: "song-preview", songId: "hrimaly-g-major" },
           { kind: "song-preview", songId: "wohlfahrt-45-2" },
@@ -472,7 +503,10 @@ export const LEVELS: Level[] = [
         summary: "Điệu 3/4 Baroque với piano & cello.",
         minutes: 18,
         icon: "👑",
-        steps: [{ kind: "song-preview", songId: "minuet" }],
+        steps: [
+          { kind: "anim", demo: "song:minuet" },
+          { kind: "song-preview", songId: "minuet" },
+        ],
         exercise: { type: "play-along", songId: "minuet" },
       },
       {
@@ -490,6 +524,7 @@ export const LEVELS: Level[] = [
               "Tập chậm: đặt ngón 2 trên dây La, lăn đầu ngón về phía cuộn đàn rồi trở lại, đều như con lắc. So sánh hai đoạn dưới đây.",
             ],
           },
+          { kind: "anim", demo: "vibrato" },
           { kind: "listen", title: "Không vibrato", seq: "C#5:4", bpm: 60 },
           { kind: "listen", title: "Có vibrato", seq: "C#5:4", bpm: 60, vibrato: true },
         ],
@@ -503,6 +538,7 @@ export const LEVELS: Level[] = [
         icon: "🏛️",
         steps: [
           { kind: "text", title: "Trình diễn cùng ban nhạc", body: ["Cello lặp vòng bass 8 nốt, piano rải hợp âm, còn bạn là giọng chính. Nghe kỹ cello để vào đúng nhịp."] },
+          { kind: "anim", demo: "song:canon" },
           { kind: "song-preview", songId: "canon" },
         ],
         exercise: { type: "play-along", songId: "canon" },
@@ -532,6 +568,8 @@ export const LEVELS: Level[] = [
               "Giữ ngón cái đi cùng bàn tay một cách thả lỏng, không bóp cần đàn khi trượt nhẹ lên.",
             ],
           },
+          { kind: "anim", demo: "shifting" },
+          { kind: "anim", demo: "position3" },
           { kind: "listen", title: "Âm vực thế 3 trên dây Mi", seq: "A5 B5 C#6 D6:2 C#6 B5 A5:2", bpm: 72 },
         ],
         exercise: {
@@ -558,6 +596,8 @@ export const LEVELS: Level[] = [
               "Martelé tạo cú 'cắn dây' dứt khoát trước khi kéo nhanh rồi dừng lại.",
             ],
           },
+          { kind: "anim", demo: "spiccato" },
+          { kind: "anim", demo: "martele" },
           { kind: "listen", title: "Spiccato trên chủ đề Mozart", seq: "G4:0.5 G4:0.5 B4:0.5 G4:0.5 D5:0.5 B4:0.5 G5:1", bpm: 108, staccato: true },
         ],
         exercise: { type: "rhythm", bpm: 112, beats: 16, title: "Giữ nhịp spiccato 16 phách ở 112 BPM" },
@@ -577,6 +617,7 @@ export const LEVELS: Level[] = [
               "Bắt đầu bằng cách giữ một dây buông làm nền (drone) và bấm giai điệu trên dây còn lại.",
             ],
           },
+          { kind: "anim", demo: "doublestop" },
           { kind: "listen", title: "Hợp âm Rê – La và quãng 5", seq: "D4:2 A4:2 D4:2 E5:2", bpm: 70 },
         ],
         exercise: { type: "play-along", songId: "musette-d" },
@@ -589,6 +630,7 @@ export const LEVELS: Level[] = [
         icon: "✨",
         steps: [
           { kind: "text", title: "Phong cách Baroque", body: ["Chơi bằng vĩ gọn, sáng ở phần giữa vĩ; nghe rõ tiếng clavecin và cello giữ nhịp."] },
+          { kind: "anim", demo: "song:vivaldi-spring" },
           { kind: "song-preview", songId: "vivaldi-spring" },
           { kind: "song-preview", songId: "wohlfahrt-45-4" },
           { kind: "song-preview", songId: "sevcik-op2-1" },
@@ -620,6 +662,7 @@ export const LEVELS: Level[] = [
               "Muốn crescendo (mạnh dần): tăng dần tốc độ vĩ và đưa điểm tiếp xúc nhích về phía ngựa đàn.",
             ],
           },
+          { kind: "anim", demo: "dynamics" },
           { kind: "listen", title: "Giai điệu hát dài (Meditation)", seq: "F#5:2 A4:1 D5:1 F#5:1.5 E5:0.5 D5:2", bpm: 60, vibrato: true },
         ],
         exercise: {
@@ -639,6 +682,7 @@ export const LEVELS: Level[] = [
         icon: "🏛️",
         steps: [
           { kind: "text", title: "Lưu ý dấu hóa Rê thứ", body: ["Giọng Rê thứ có Si giáng (ngón 1 thấp trên dây La, ngón 2 thấp trên dây Sol). Giữ nhịp móc đơn thật đều."] },
+          { kind: "anim", demo: "song:bach-double" },
           { kind: "song-preview", songId: "bach-double" },
         ],
         exercise: { type: "play-along", songId: "bach-double" },
@@ -649,7 +693,10 @@ export const LEVELS: Level[] = [
         summary: "Hòa tấu serenade cổ điển với 4 bè dây & piano.",
         minutes: 20,
         icon: "👑",
-        steps: [{ kind: "song-preview", songId: "eine-kleine" }],
+        steps: [
+          { kind: "anim", demo: "song:eine-kleine" },
+          { kind: "song-preview", songId: "eine-kleine" },
+        ],
         exercise: { type: "play-along", songId: "eine-kleine" },
       },
       {
@@ -668,6 +715,9 @@ export const LEVELS: Level[] = [
               "Bồi âm (Harmonics): chạm hờ đầu ngón ở điểm chia 1/2 dây (không bấm xuống bàn phím) cho tiếng trong suốt như sáo.",
             ],
           },
+          { kind: "anim", demo: "tremolo" },
+          { kind: "anim", demo: "trill" },
+          { kind: "anim", demo: "harmonic" },
           { kind: "listen", title: "Tremolo (Rung vĩ)", seq: "E5:3 F#5:3", bpm: 72, tremolo: true },
           { kind: "listen", title: "Trill (Láy rền)", seq: "A4:3 B4:3", bpm: 72, trill: true },
           { kind: "listen", title: "Bồi âm (Harmonics)", seq: "A5:2 E6:2", bpm: 64, harmonic: true },
@@ -696,6 +746,7 @@ export const LEVELS: Level[] = [
               "Hãy chọn một bản nhạc bạn yêu thích nhất (hoặc Ave Maria / Meditation / Czárdás), ghi âm lại cùng phần đệm để lưu dấu mốc tốt nghiệp!",
             ],
           },
+          { kind: "anim", demo: "song:ave-maria" },
           { kind: "song-preview", songId: "kayser-20-1" },
           { kind: "song-preview", songId: "kreutzer-2" },
         ],

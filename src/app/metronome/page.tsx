@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getLang } from "@/i18n/server";
+import { getLang, urlLang } from "@/i18n/server";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
 import { PracticeMetronome } from "@/components/practice/PracticeMetronome";
 import { JsonLd, SITE_URL, alternates } from "@/lib/seo";
@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: en
       ? "Free online metronome built for violin practice: 2/4, 3/4, 4/4, 6/8, subdivisions, woodblock click, tap tempo, and automatic speed-up trainer."
       : "Máy đếm nhịp violin online miễn phí: đủ nhịp 2/4, 3/4, 4/4, 6/8, chia phách nhỏ, tiếng woodblock êm tai, Tap Tempo và chế độ tự tăng BPM.",
-    alternates: alternates("/metronome"),
+    alternates: alternates("/metronome", await urlLang()),
   };
 }
 

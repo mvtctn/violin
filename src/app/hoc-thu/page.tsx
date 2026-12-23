@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { levelsFor } from "@/content/localize";
-import { getT } from "@/i18n/server";
+import { getT, urlLang } from "@/i18n/server";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
 import { LessonPlayer } from "@/components/LessonPlayer";
 import { OpenStringTrial } from "@/components/OpenStringTrial";
@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: en
       ? "Turn on your microphone, play the open A string, and see right away if it is high or low. Then try Lesson 1 free, no account needed."
       : "Bật micro, kéo dây La và biết ngay nốt cao hay thấp. Sau đó học thử Bài 1 về cấu tạo cây đàn, miễn phí và không cần đăng nhập.",
-    alternates: alternates("/hoc-thu"),
+    alternates: alternates("/hoc-thu", await urlLang()),
   };
 }
 

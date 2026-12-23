@@ -33,7 +33,7 @@ function bodyPath() {
 }
 export const VIOLIN_BODY = bodyPath();
 
-const FHOLE = "M0,0 C-9,8 7,16 3,30 C0,42 -8,50 -2,64 C2,74 10,80 8,92";
+export const FHOLE = "M0,0 C-9,8 7,16 3,30 C0,42 -8,50 -2,64 C2,74 10,80 8,92";
 
 export function ViolinShape({ vibrating, id: idProp }: { vibrating?: number | null; id?: string }) {
   const autoId = useId();

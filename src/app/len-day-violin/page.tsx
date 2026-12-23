@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getLang } from "@/i18n/server";
+import { getLang, urlLang } from "@/i18n/server";
 import { Tuner } from "@/components/audio/Tuner";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
 import { JsonLd, SITE_URL, alternates } from "@/lib/seo";
@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: en
       ? "Free online violin tuner using your microphone: real-time pitch detection, cents gauge, and G3–D4–A4–E5 reference tones with a step-by-step tuning guide."
       : "Tuner violin online dùng micro: nhận cao độ theo thời gian thực, hiện độ lệch cent, phát nốt chuẩn G3–D4–A4–E5. Kèm hướng dẫn lên dây violin từng bước cho người mới.",
-    alternates: alternates("/len-day-violin"),
+    alternates: alternates("/len-day-violin", await urlLang()),
   };
 }
 

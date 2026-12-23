@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { safeNext } from "@/lib/safe-next";
 import { alternates } from "@/lib/seo";
-import { getT } from "@/i18n/server";
+import { getT, urlLang } from "@/i18n/server";
 import { LangToggle } from "@/lib/i18n-client";
 import { ThemeToggle } from "@/lib/theme-client";
 import { ViolinSvg } from "@/components/ViolinArt";
@@ -12,7 +12,7 @@ import { LoginForm } from "./login-form";
 
 export async function generateMetadata() {
   const { t } = await getT();
-  return { title: t("lg.signIn"), alternates: alternates("/login") };
+  return { title: t("lg.signIn"), alternates: alternates("/login", await urlLang()) };
 }
 export const dynamic = "force-dynamic";
 

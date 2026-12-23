@@ -271,6 +271,7 @@ Note values are doubled, so that a metronome beat is an eighth note, in bach-ada
 
 ## Software Packages Added
 - `smplr` — MIT License
+- `three` — MIT License
 - `web-push` — MIT License
 - `pdf-lib` — MIT License
 - `@pdf-lib/fontkit` — MIT License
