@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import "./globals.css";
 import { OG_TITLE, SITE_NAME, SITE_URL, TAGLINE, alternates, siteDesc } from "@/lib/seo";
+import { googleVerificationFrom } from "@/lib/site-verification";
 import { PwaRegister } from "@/components/PwaRegister";
 import { AnalyticsGate } from "@/components/analytics/AnalyticsGate";
 import { getLang, urlLang } from "@/i18n/server";
@@ -11,6 +12,7 @@ import { ThemeProvider, type Theme } from "@/lib/theme-client";
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
   const desc = siteDesc(lang);
+  const google = googleVerificationFrom(process.env.GOOGLE_SITE_VERIFICATION);
   return {
     metadataBase: new URL(SITE_URL),
     title: { default: `${SITE_NAME} – ${TAGLINE[lang]}`, template: `%s · ${SITE_NAME}` },
@@ -25,6 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: { type: "website", locale: lang === "en" ? "en_US" : "vi_VN", alternateLocale: lang === "en" ? ["vi_VN"] : ["en_US"], siteName: SITE_NAME, url: SITE_URL, title: `${SITE_NAME} – ${OG_TITLE[lang]}`, description: desc },
     twitter: { card: "summary_large_image", title: `${SITE_NAME} – ${OG_TITLE[lang]}`, description: desc },
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
+    verification: google.length ? { google } : undefined,
     appleWebApp: { capable: true, title: "Violit", statusBarStyle: "black-translucent" },
     formatDetection: { telephone: false },
     icons: {
