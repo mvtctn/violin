@@ -34,6 +34,7 @@ export function EnsembleLibrary({ songs, guest = false }: { songs: Song[]; guest
   const t = useT();
   const searchParams = useSearchParams();
   const urlSong = searchParams.get("song");
+  const urlBars = /^(\d{1,4})-(\d{1,4})$/.exec(searchParams.get("bars") ?? "");
 
   const [tier, setTier] = useState<TierKey>("all");
   const [q, setQ] = useState("");
@@ -116,6 +117,7 @@ export function EnsembleLibrary({ songs, guest = false }: { songs: Song[]; guest
       if (hydrated) {
         const params = new URLSearchParams(searchParams.toString());
         params.set("song", id);
+        params.delete("bars");
         // Chỉ đổi địa chỉ, không tải lại dữ liệu cả kho nhạc mỗi lần chuyển bài
         window.history.replaceState(null, "", `${guest ? "/nghe-nhac" : "/ensemble"}?${params.toString()}`);
       }
@@ -314,6 +316,7 @@ export function EnsembleLibrary({ songs, guest = false }: { songs: Song[]; guest
         <EnsemblePlayer
           key={song.id}
           song={song}
+          initialPractice={urlBars && !guest && song.id === urlSong && Number(urlBars[1]) >= 1 && Number(urlBars[2]) >= Number(urlBars[1]) && Number(urlBars[2]) <= song.measures.length ? { from: Number(urlBars[1]) - 1, to: Number(urlBars[2]) - 1 } : null}
           loopMode={loopMode}
           onCycleLoop={cycleLoop}
           onPrev={pickPrev}

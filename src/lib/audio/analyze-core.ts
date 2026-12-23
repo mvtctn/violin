@@ -1,7 +1,11 @@
 /**
- * Phần tính toán của phân tích bản ghi, không đụng tới trình duyệt nên chạy được trong Web Worker và kiểm thử được:
- * tách nốt, đo cao độ (YIN), so toàn bài theo nhịp người chơi thật sự kéo, vibrato và độ ổn định âm sắc.
+ * Phần tính toán của phân tích bản ghi, không đụng tới trình duyệt nên chạy được trong Web Worker và kiểm thử được.
+ * Dò cao độ bằng bộ dò của phòng phối khí (chịu được vang, ồn, nhạc đệm nhỏ), rồi ghép từng khung vào nốt của bài
+ * theo nhịp người chơi thật sự kéo.
  */
+import { trackMelody } from "@/lib/arrange/pitch-track";
+import { median } from "./grade";
+
 export type PitchFrame = { t: number; freq: number; midi: number; rms: number; clarity: number };
 
 export type NoteAnalysis = {
@@ -15,6 +19,8 @@ export type NoteAnalysis = {
   detectedMidi: number | null;
   centsOff: number;
   timingMs: number;
+  /** Nốt lặp kéo liền một hơi: không đo được lúc vào nốt. */
+  held: boolean;
   durationRatio: number;
   status: "good" | "warn" | "bad";
 };
@@ -42,61 +48,8 @@ export type AnalysisReport = {
 export type Target = { note: string; midi: number; start: number; dur: number };
 type Detected = { midi: number; start: number; end: number };
 
-function yinPitch(buf: Float32Array, sr: number, d: Float32Array): { freq: number; clarity: number; rms: number } | null {
-  const half = Math.floor(buf.length / 2);
-  let rms = 0;
-  for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
-  rms = Math.sqrt(rms / buf.length);
-  if (rms < 0.008) return null;
-
-  const minTau = Math.max(8, Math.floor(sr / 1800));
-  const maxTau = Math.min(half - 1, Math.floor(sr / 140));
-  d[0] = 1;
-  let running = 0;
-  for (let tau = 1; tau <= maxTau; tau++) {
-    let sum = 0;
-    for (let j = 0; j < half; j++) {
-      const diff = buf[j] - buf[j + tau];
-      sum += diff * diff;
-    }
-    running += sum;
-    d[tau] = running > 0 ? (sum * tau) / running : 1;
-  }
-
-  let tauEst = -1;
-  for (let tau = minTau; tau < maxTau; tau++) {
-    if (d[tau] < 0.28) {
-      while (tau + 1 < maxTau && d[tau + 1] < d[tau]) tau++;
-      tauEst = tau;
-      break;
-    }
-  }
-  if (tauEst === -1) {
-    let best = 1;
-    for (let tau = minTau; tau < maxTau; tau++) {
-      if (d[tau] < best) {
-        best = d[tau];
-        tauEst = tau;
-      }
-    }
-    if (best > 0.42 || tauEst <= 0) return null;
-  }
-
-  let better = tauEst;
-  if (tauEst > minTau && tauEst < maxTau - 1) {
-    const s0 = d[tauEst - 1];
-    const s1 = d[tauEst];
-    const s2 = d[tauEst + 1];
-    const denom = 2 * (2 * s1 - s2 - s0);
-    if (denom !== 0) better = tauEst + (s2 - s0) / denom;
-  }
-
-  const clarity = Math.max(0, Math.min(1, 1 - d[tauEst]));
-  if (clarity < 0.58) return null;
-  return { freq: sr / better, clarity, rms };
-}
-
-function highFreqRatio(buf: Float32Array): number {
+/** Độ rè 0..1 theo số lần đổi dấu mỗi giây. */
+function highFreqRatio(buf: Float32Array, sr: number): number {
   let zc = 0;
   let energy = 0;
   for (let i = 1; i < buf.length; i++) {
@@ -104,70 +57,95 @@ function highFreqRatio(buf: Float32Array): number {
     if ((buf[i] >= 0) !== (buf[i - 1] >= 0)) zc++;
   }
   if (energy < 1e-5) return 0;
-  return Math.min(1, zc / (buf.length * 0.35));
+  return Math.min(1, ((zc / buf.length) * sr) / 16800);
 }
 
-const SKIP_DETECTED = 1.5;
-const SKIP_TARGET = 2;
+/** Giá ghép một khung vào một nốt: gần đúng thì theo độ lệch, sai hẳn thì tăng chậm; lệch quãng tám nhẹ hơn nhầm nốt. */
+function frameCost(diff: number): number {
+  const a = Math.abs(diff);
+  const c = a <= 1 ? a : Math.min(3, 1 + 0.15 * (a - 1));
+  const o = Math.abs(a - 12);
+  return o < 0.8 ? Math.min(c, 0.7 + o) : c;
+}
 
 /**
- * Căn chỉnh nốt nghe được với nốt của bài. Nốt bị bỏ trả -1; phần cuối bài chưa chơi tới không bị phạt.
- * Nốt lặp cùng cao độ kéo liền thường nghe như một nốt dài, nên được phép ghép chung (`held`).
+ * Đi theo bản nhạc: mỗi khung thuộc đúng một nốt của bài và chỉ được tiến, nên hai nốt cách nửa cung không bị gộp.
+ * Trả về khoảng khung [đầu, cuối) của từng nốt. Bản thu dừng giữa bài thì chỉ có các nốt đã tới.
  */
-export function alignNotes(detected: Detected[], targets: { midi: number }[]): { map: number[]; held: boolean[]; reached: number } {
-  const n = detected.length;
-  const m = targets.length;
-  const map = targets.map(() => -1);
-  const held = targets.map(() => false);
-  if (!n || !m) return { map, held, reached: 0 };
-  const w = m + 1;
-  const dp = new Float64Array((n + 1) * w).fill(Infinity);
-  const op = new Uint8Array((n + 1) * w); // 1 khớp, 2 bỏ nốt nghe được, 3 bỏ nốt của bài, 4 ghép với nốt trước
-  dp[0] = 0;
-  for (let i = 0; i <= n; i++) {
-    for (let j = 0; j <= m; j++) {
-      const k = i * w + j;
-      const step = (v: number, o: number) => {
-        if (v < dp[k]) {
-          dp[k] = v;
-          op[k] = o;
-        }
-      };
-      if (i && j) step(dp[k - w - 1] + pitchCost(detected[i - 1].midi - targets[j - 1].midi), 1);
-      if (i) step(dp[k - w] + SKIP_DETECTED, 2);
-      if (j) step(dp[k - 1] + SKIP_TARGET, 3);
-      if (i && j > 1 && (op[k - 1] === 1 || op[k - 1] === 4) && targets[j - 1].midi === targets[j - 2].midi) step(dp[k - 1] + 0.4, 4);
+export function followScore(midi: ArrayLike<number>, targets: { midi: number }[]): { from: number; to: number }[] {
+  const n = midi.length;
+  const m = Math.min(targets.length, n);
+  if (!m) return [];
+  let prev = new Float64Array(m).fill(Infinity);
+  let cur = new Float64Array(m);
+  const step = new Uint8Array(n * m); // 1 = vừa từ nốt trước sang
+  for (let f = 0; f < n; f++) {
+    const p = midi[f];
+    for (let j = 0; j < m; j++) {
+      const stay = f ? prev[j] : j ? Infinity : 0;
+      const move = f && j ? prev[j - 1] : Infinity;
+      if (move < stay) step[f * m + j] = 1;
+      cur[j] = Math.min(stay, move) + (Number.isNaN(p) ? 0.02 : frameCost(p - targets[j].midi));
+    }
+    [prev, cur] = [cur, prev];
+  }
+  let j = 0;
+  for (let k = 1; k < m; k++) if (prev[k] < prev[j] - 1e-9) j = k;
+  const out = Array.from({ length: j + 1 }, () => ({ from: 0, to: 0 }));
+  out[j].to = n;
+  for (let f = n - 1; f >= 0; f--) {
+    if (step[f * m + j]) {
+      out[j].from = f;
+      j--;
+      out[j].to = f;
     }
   }
-  // Bản thu có thể dừng giữa bài: chọn điểm kết tốt nhất thay vì ép tới nốt cuối
-  let j = 0;
-  for (let c = 1; c <= m; c++) if (dp[n * w + c] <= dp[n * w + j]) j = c;
-  const reached = j;
-  let i = n;
-  while (i > 0 || j > 0) {
-    const o = op[i * w + j];
-    if (o === 1) map[--j] = --i;
-    else if (o === 2) i--;
-    else if (o === 4) {
-      map[--j] = i - 1;
-      held[j] = true;
-    } else j--;
+  return out;
+}
+
+type Heard = Detected & { held: boolean };
+
+/** Nốt nghe được trong khoảng khung của từng nốt bài. Nốt lặp kéo liền chia theo trường độ, không chấm giờ vào. */
+function hearTargets(midi: Float32Array, hop: number, targets: Target[]): (Heard | null)[] {
+  const spans = followScore(midi, targets);
+  const out: (Heard | null)[] = [];
+  for (let i = 0; i < spans.length; ) {
+    let k = i + 1;
+    while (k < spans.length && targets[k].midi === targets[i].midi) k++;
+    const from = spans[i].from;
+    const to = spans[k - 1].to;
+    const voiced: number[] = [];
+    for (let f = from; f < to; f++) if (!Number.isNaN(midi[f])) voiced.push(f);
+    const same = voiced.filter((f) => Math.abs(midi[f] - targets[i].midi) < 0.8);
+    const use = same.length >= Math.max(4, voiced.length * 0.35) ? same : voiced;
+    if (k - i === 1) out.push(use.length >= 4 ? { midi: median(use.map((f) => midi[f])), start: use[0] * hop, end: (use[use.length - 1] + 1) * hop, held: false } : null);
+    else {
+      // Các lần nhấn tách nhau bằng khoảng lặng thì tính từng lần, không thì là một hơi vĩ dài
+      const runs: number[][] = [];
+      for (const f of use) {
+        const last = runs[runs.length - 1];
+        if (last && f - last[last.length - 1] <= 3) last.push(f);
+        else runs.push([f]);
+      }
+      const real = runs.filter((r) => r.length >= 4);
+      const total = targets.slice(i, k).reduce((s, t) => s + t.dur, 0);
+      let at = 0;
+      for (let q = i; q < k; q++) {
+        const run = real.length === k - i ? real[q - i] : null;
+        if (run) out.push({ midi: median(run.map((f) => midi[f])), start: run[0] * hop, end: (run[run.length - 1] + 1) * hop, held: false });
+        else if (use.length >= 4) {
+          const a = use[0] * hop;
+          const len = (use[use.length - 1] + 1) * hop - a;
+          out.push({ midi: median(use.map((f) => midi[f])), start: a + (len * at) / total, end: a + (len * (at + targets[q].dur)) / total, held: q > i });
+        } else out.push(null);
+        at += targets[q].dur;
+      }
+    }
+    i = k;
   }
-  return { map, held, reached };
+  while (out.length && !out[out.length - 1]) out.pop();
+  return out;
 }
-
-/** Lệch tới 1 bán cung vẫn coi là cùng nốt; đúng tên nốt nhưng lệch quãng tám nhẹ hơn là chơi nhầm nốt. */
-function pitchCost(diff: number): number {
-  const a = Math.abs(diff);
-  const oct = Math.abs(a - 12);
-  return a <= 1 ? a : oct < 0.6 ? 1.2 + oct : Math.min(8, a + 1);
-}
-
-const median = (v: number[]) => {
-  const s = [...v].sort((a, b) => a - b);
-  const k = s.length >> 1;
-  return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2;
-};
 
 /** Khớp đường thẳng "giờ thật = a + b × giờ trong bài", bền với vài nốt sai (Theil–Sen). */
 export function fitTempo(pairs: { x: number; y: number }[]): { a: number; b: number } {
@@ -182,29 +160,30 @@ export function fitTempo(pairs: { x: number; y: number }[]): { a: number; b: num
   return { a: pairs.length ? median(pairs.map((p) => p.y - b * p.x)) : 0, b };
 }
 
-export function analyzeSamples(ch: Float32Array, sr: number, targets: Target[], bpm: number): AnalysisReport {
-  const win = 2048;
-  const hop = Math.max(512, Math.floor(sr * 0.03)); // ~30ms/frame
-  const scratch = new Float32Array(win);
-
+export async function analyzeSamples(ch: Float32Array, sr: number, targets: Target[], bpm: number, a4 = 440): Promise<AnalysisReport> {
+  const track = await trackMelody(ch, sr);
+  // Từ đây cao độ tính theo chuẩn La của người học
+  const shift = 12 * Math.log2(440 / a4);
+  if (shift) for (let f = 0; f < track.midi.length; f++) track.midi[f] += shift;
+  const { hop } = track;
+  const win = Math.round(sr * 0.045);
   const frames: PitchFrame[] = [];
   let scratchSum = 0;
-  for (let pos = 0; pos + win < ch.length; pos += hop) {
-    const slice = ch.subarray(pos, pos + win);
-    const res = yinPitch(slice, sr, scratch);
-    if (!res) continue;
-    frames.push({ t: pos / sr, freq: res.freq, midi: 69 + 12 * Math.log2(res.freq / 440), rms: res.rms, clarity: res.clarity });
-    scratchSum += highFreqRatio(slice);
-  }
+  track.midi.forEach((midi, f) => {
+    if (Number.isNaN(midi)) return;
+    const at = Math.round(f * hop * sr);
+    frames.push({ t: f * hop, freq: a4 * 2 ** ((midi - 69) / 12), midi, rms: track.rms[f], clarity: track.conf[f] });
+    scratchSum += highFreqRatio(ch.subarray(at, at + win), sr);
+  });
 
   // Tách nốt bằng khoảng lặng hoặc đổi cao độ > 0.75 bán cung
   const segments: (Detected & { sum: number; frames: PitchFrame[] })[] = [];
   for (const f of frames) {
     const last = segments[segments.length - 1];
     if (!last || f.t - last.end > 0.14 || Math.abs(f.midi - last.midi) > 0.75) {
-      segments.push({ midi: f.midi, start: f.t, end: f.t + hop / sr, sum: f.midi, frames: [f] });
+      segments.push({ midi: f.midi, start: f.t, end: f.t + hop, sum: f.midi, frames: [f] });
     } else {
-      last.end = f.t + hop / sr;
+      last.end = f.t + hop;
       last.frames.push(f);
       last.sum += f.midi;
       last.midi = last.sum / last.frames.length;
@@ -239,12 +218,13 @@ export function analyzeSamples(ch: Float32Array, sr: number, targets: Target[], 
     }
   }
 
-  const { map, held, reached } = alignNotes(detected, targets);
-  const pairs = targets.flatMap((tg, i) => (map[i] >= 0 && !held[i] ? [{ x: tg.start, y: detected[map[i]].start }] : []));
+  const heard = hearTargets(track.midi, hop, targets);
+  const pairs = heard.flatMap((d, i) => (d && !d.held ? [{ x: targets[i].start, y: d.start }] : []));
   const { a, b } = fitTempo(pairs);
 
-  const notes: NoteAnalysis[] = targets.slice(0, reached).map((tg, i) => {
-    const d = map[i] >= 0 ? detected[map[i]] : null;
+  const notes: NoteAnalysis[] = targets.slice(0, heard.length).map((tg, i) => {
+    const d = heard[i];
+    const timed = d && !d.held;
     const at = a + b * tg.start;
     const dur = b * tg.dur;
     const centsOff = d ? Math.round((d.midi - tg.midi) * 100) : 0;
@@ -253,14 +233,15 @@ export function analyzeSamples(ch: Float32Array, sr: number, targets: Target[], 
       index: i,
       targetNote: tg.note,
       targetMidi: tg.midi,
-      startTime: d && !held[i] ? d.start : at,
-      endTime: d && !held[i] ? d.end : at + dur,
+      startTime: timed ? d.start : at,
+      endTime: timed ? d.end : at + dur,
       expectedStart: at,
       expectedDur: dur,
       detectedMidi: d ? Number(d.midi.toFixed(2)) : null,
       centsOff,
-      timingMs: d && !held[i] ? Math.round((d.start - at) * 1000) : 0,
-      durationRatio: d && !held[i] ? Number(Math.min(10, (d.end - d.start) / Math.max(0.1, dur)).toFixed(2)) : d ? 1 : 0,
+      held: !!d?.held,
+      timingMs: timed ? Math.round((d.start - at) * 1000) : 0,
+      durationRatio: timed ? Number(Math.min(10, (d.end - d.start) / Math.max(0.1, dur)).toFixed(2)) : d ? 1 : 0,
       status: !d ? "bad" : absC <= 22 ? "good" : absC <= 45 ? "warn" : "bad",
     };
   });

@@ -7,6 +7,7 @@ export function EnsembleSeekBar({
   elapsed,
   duration,
   totalBars,
+  firstBar = 1,
   beatsPerBar,
   loading,
   onSeek,
@@ -14,6 +15,8 @@ export function EnsembleSeekBar({
   elapsed: number;
   duration: number;
   totalBars: number;
+  /** Số của ô đầu, khi chỉ chơi một đoạn. */
+  firstBar?: number;
   beatsPerBar: number;
   loading?: boolean;
   onSeek: (sec: number) => void;
@@ -123,7 +126,7 @@ export function EnsembleSeekBar({
             className="pointer-events-none absolute -top-7 z-20 -translate-x-1/2 rounded-md border border-white/15 bg-ink/95 px-2 py-0.5 text-[10px] font-medium whitespace-nowrap text-cream shadow-lg tabular-nums"
             style={{ left: `${Math.max(8, Math.min(92, tooltipFrac * 100))}%` }}
           >
-            {t("pa.barTime", { bar: tooltipBar, time: formatTime(tooltipSec) })}
+            {t("pa.barTime", { bar: tooltipBar + firstBar - 1, time: formatTime(tooltipSec) })}
           </div>
         )}
 

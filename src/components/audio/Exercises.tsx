@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { audio, click, makeBus, playSpec, referenceTone } from "@/lib/audio/engine";
 import { Mic } from "@/lib/audio/pitch";
+import { toConcert } from "@/lib/audio/tuning";
 import { freqToNote, noteName, noteToMidi } from "@/lib/music";
 import type { MiniQ } from "@/content/curriculum";
 import { useLang, useT } from "@/lib/i18n-client";
@@ -67,9 +68,10 @@ export function PitchExercise({ notes, tolerance, title, onScore }: { notes: str
       if (!tgt || !mic.current) return;
       const p = mic.current.read();
       if (p) {
-        const fn = freqToNote(p.freq);
+        const f = toConcert(p.freq);
+        const fn = freqToNote(f);
         setHeard(fn.note);
-        const diff = (69 + 12 * Math.log2(p.freq / 440) - noteToMidi(tgt)) * 100;
+        const diff = (69 + 12 * Math.log2(f / 440) - noteToMidi(tgt)) * 100;
         setCents(Math.round(diff));
         if (Math.abs(diff) <= tolerance) {
           holdStart.current ??= performance.now();

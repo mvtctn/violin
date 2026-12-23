@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Ensemble, getAudioLatency } from "@/lib/audio/engine";
 import { Mic } from "@/lib/audio/pitch";
+import { getMicDelay, toConcert } from "@/lib/audio/tuning";
 import { fingeringFor, freqToNote, noteName, STRINGS, stringLabel } from "@/lib/music";
 import { api } from "@/lib/client";
 import type { Song } from "@/content/songs";
@@ -143,7 +144,7 @@ export function ViolinHero({ songs }: { songs: Song[] }) {
       ctx.save();
       ctx.scale(dpr, dpr);
 
-      const elapsed = e.elapsed() - getAudioLatency();
+      const elapsed = e.elapsed() - getAudioLatency() - (m ? (getMicDelay() ?? 0) : 0);
       const strikeY = h - 62;
       const laneW = w / 4;
       const pxPerSec = (strikeY - 16) / lookAhead;
@@ -153,7 +154,7 @@ export function ViolinHero({ songs }: { songs: Song[] }) {
       if (m) {
         const p = m.read();
         if (p) {
-          fn = freqToNote(p.freq);
+          fn = freqToNote(toConcert(p.freq));
           setHeard(`${noteName(fn.note, lang)} (${fn.cents > 0 ? "+" : ""}${fn.cents}c)`);
         } else {
           setHeard(null);

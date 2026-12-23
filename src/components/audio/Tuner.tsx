@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { referenceTone } from "@/lib/audio/engine";
 import { Mic } from "@/lib/audio/pitch";
+import { A4_MAX, A4_MIN, getA4, setA4 as saveA4, toConcert } from "@/lib/audio/tuning";
 import { freqToNote, noteName, noteToMidi, STRINGS, stringLabel } from "@/lib/music";
 import { api } from "@/lib/client";
 import { useLang, useT } from "@/lib/i18n-client";
@@ -27,6 +28,7 @@ export function Tuner() {
   const logged = useRef(false);
   const stopRef = useRef<() => void>(() => {});
 
+  useEffect(() => setA4(getA4()), []);
   useEffect(() => () => { cancelAnimationFrame(raf.current); mic.current?.stop(); stopRef.current(); }, []);
 
   async function start() {
@@ -43,7 +45,7 @@ export function Tuner() {
     const loop = () => {
       const p = mic.current?.read();
       if (p) {
-        const f = p.freq * (440 / a4Ref.current);
+        const f = toConcert(p.freq);
         let idx = typeof modeRef.current === "number" ? modeRef.current : 0;
         if (modeRef.current === "auto") {
           let best = Infinity;
@@ -91,12 +93,10 @@ export function Tuner() {
   }
   const modeRef = useRef(mode);
   modeRef.current = mode;
-  const a4Ref = useRef(a4);
-  a4Ref.current = a4;
 
   const s = strIdx != null ? STRINGS[strIdx] : null;
   const status = cents == null ? t("tu.idle") : Math.abs(cents) <= 5 ? t("tu.inTune") : cents < 0 ? t("tu.low") : t("tu.high");
-  const heard = freq ? freqToNote(freq) : null;
+  const heard = freq ? freqToNote(toConcert(freq)) : null;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
@@ -146,7 +146,7 @@ export function Tuner() {
           )}
           <label className="flex items-center gap-2 text-sm text-muted">
             {t("tu.a4")}
-            <input type="number" min={430} max={446} value={a4} onChange={(e) => setA4(Math.max(430, Math.min(446, Number(e.target.value) || 440)))} className="input !w-20 !py-1" />
+            <input type="number" min={A4_MIN} max={A4_MAX} value={a4} onChange={(e) => { saveA4(Number(e.target.value)); setA4(getA4()); }} className="input !w-20 !py-1" />
             Hz
           </label>
         </div>

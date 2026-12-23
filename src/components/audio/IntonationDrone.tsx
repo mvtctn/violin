@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { audio, makeBus } from "@/lib/audio/engine";
 import { Mic } from "@/lib/audio/pitch";
+import { getA4 } from "@/lib/audio/tuning";
 import { useLang, useT } from "@/lib/i18n-client";
 import { Icon } from "@/components/art/Icons";
 
@@ -36,7 +37,7 @@ export function IntonationDrone({ compact, onActiveChange, presetRootMidi }: { c
   const mic = useRef<Mic | null>(null);
   const raf = useRef(0);
 
-  const freqFor = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
+  const freqFor = (midi: number) => getA4() * Math.pow(2, (midi - 69) / 12);
 
   function stopDrone() {
     if (nodes.current) {

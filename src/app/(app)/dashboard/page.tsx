@@ -8,6 +8,8 @@ import { getT } from "@/i18n/server";
 import { ViolinSvg } from "@/components/ViolinArt";
 import { QuickFeedbackButton } from "@/components/QuickFeedbackButton";
 import { DailyPlanCard } from "@/components/DailyPlanCard";
+import { Suspense } from "react";
+import { SkillReview } from "@/components/SkillReview";
 import { DashboardHub } from "@/components/DashboardHub";
 import { Icon } from "@/components/art/Icons";
 
@@ -147,6 +149,10 @@ export default async function Dashboard() {
         sched={sched}
         weekdayLabel={wd[dow] ?? ""}
       />
+
+      <Suspense fallback={null}>
+        <SkillReview userId={user.id} today={today} lang={lang} t={t} />
+      </Suspense>
 
       {/* Compact 4 KPI Row */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
