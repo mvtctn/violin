@@ -1,5 +1,5 @@
 import { getT } from "@/i18n/server";
-import { getSongsFromDb } from "@/lib/songs-db";
+import { getSongByIdFromDb, getSongListFromDb } from "@/lib/songs-db";
 import { InteractiveSheet } from "@/components/audio/InteractiveSheet";
 
 export async function generateMetadata() {
@@ -8,8 +8,9 @@ export async function generateMetadata() {
 }
 
 export default async function SheetPage() {
-  const [{ lang, t }, songs] = await Promise.all([getT(), getSongsFromDb()]);
-  const localized = lang === "en" ? await getSongsFromDb("en") : songs;
+  const { lang, t } = await getT();
+  const songs = await getSongListFromDb(lang);
+  const initial = songs[0] && (await getSongByIdFromDb(songs[0].id, lang));
   return (
     <div className="space-y-6">
       <div>
@@ -18,7 +19,7 @@ export default async function SheetPage() {
         </h1>
         <p className="mt-2 max-w-2xl text-muted">{t("sh.intro")}</p>
       </div>
-      <InteractiveSheet songs={localized} />
+      {initial && <InteractiveSheet songs={songs} initial={initial} />}
     </div>
   );
 }

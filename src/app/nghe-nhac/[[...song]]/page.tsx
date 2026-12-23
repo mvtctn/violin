@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { getLang, getT, urlLang } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
 import { ensureProfile } from "@/lib/progress";
-import { getSongsFromDb } from "@/lib/songs-db";
+import { getSongByIdFromDb, getSongListFromDb } from "@/lib/songs-db";
 import { SITE_NAME, alternates, langPath } from "@/lib/seo";
 import { songListenTitle, songPageDescription } from "@/lib/song-seo";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
@@ -18,7 +18,7 @@ type Props = { params: Promise<{ song?: string[] }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const [{ song: slug }, lang, inUrl] = await Promise.all([params, getLang(), urlLang()]);
-  const songs = await getSongsFromDb(lang);
+  const songs = await getSongListFromDb(lang);
   const en = lang === "en";
   const locale = en ? "en_US" : "vi_VN";
 
@@ -54,7 +54,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** Kho nhạc cho khách: nghe toàn bộ không cần tài khoản. Người đã đăng nhập dùng Phòng hòa tấu đầy đủ. */
 export default async function ListenPage({ params }: Props) {
   const [{ song: slug }, { lang, t }, user] = await Promise.all([params, getT(), getCurrentUser().catch(() => null)]);
-  const songs = await getSongsFromDb(lang);
+  const songs = await getSongListFromDb(lang);
   if (slug && (slug.length > 1 || !songs.some((s) => s.id === slug[0]))) notFound();
   if (user) {
     const target = slug ? `/ensemble/${slug[0]}` : "/ensemble";
@@ -63,6 +63,8 @@ export default async function ListenPage({ params }: Props) {
     redirect(p && !p.onboarded ? `/welcome?next=${encodeURIComponent(target)}` : target);
   }
   const en = lang === "en";
+  const initialId = slug?.[0] ?? songs[0]?.id;
+  const initial = initialId ? await getSongByIdFromDb(initialId, lang) : null;
   return (
     <>
       <PublicHeader />
@@ -78,7 +80,7 @@ export default async function ListenPage({ params }: Props) {
             </span>
           </div>
           <div className="min-h-0 flex-1">
-            <EnsembleLibrary songs={songs} guest />
+            {initial && <EnsembleLibrary songs={songs} initial={initial} guest />}
           </div>
         </div>
 

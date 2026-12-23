@@ -219,7 +219,7 @@ export function DashboardHub(props: DashboardHubProps) {
               <div className="grid gap-3 sm:grid-cols-2">
                 {[
                   { href: "/tuner", icon: "tuner", title: t("nav.tuner"), desc: en ? "Tune all four strings with the mic" : "Lên dây đàn bằng micro" },
-                  { href: "/ensemble", icon: "piano", title: t("nav.ensemble"), desc: en ? "300 songs 4-part play-along" : "Hòa tấu 4 bè với 300 bản nhạc" },
+                  { href: "/ensemble", icon: "piano", title: t("nav.ensemble"), desc: en ? "Play along in 4 parts with the whole library" : "Hòa tấu 4 bè với toàn bộ kho nhạc" },
                   { href: "/sheet", icon: "sheet", title: t("nav.sheet"), desc: en ? "Loop A-B, transpose & mic check" : "Lặp đoạn A-B, dịch giọng & chấm mic" },
                   { href: "/hero", icon: "sparkle", title: t("nav.hero"), desc: en ? "Rhythm game with mic or tap" : "Trò chơi nhịp điệu qua mic" },
                   { href: "/classes", icon: "users", title: t("nav.classes"), desc: en ? "Live classes & teacher feedback" : "Lớp học Live & giáo viên hướng dẫn" },

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getT, urlLang } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
-import { getSongByIdFromDb, getSongsFromDb } from "@/lib/songs-db";
+import { getSongByIdFromDb, getSongListFromDb } from "@/lib/songs-db";
 import { fingeringFor, noteName, parseSeq, stringLabel } from "@/lib/music";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
 import { InteractiveSheet } from "@/components/audio/InteractiveSheet";
@@ -60,7 +60,7 @@ export default async function SongSeoPage({ params }: { params: Promise<{ slug: 
     getSongByIdFromDb(slug, lang),
     getSongByIdFromDb(slug, "vi"),
     getSongByIdFromDb(slug, "en"),
-    getSongsFromDb(lang),
+    getSongListFromDb(lang),
     getCurrentUser().catch(() => null),
   ]);
   if (!song || !songVi || !songEn) notFound();
@@ -162,7 +162,7 @@ export default async function SongSeoPage({ params }: { params: Promise<{ slug: 
           <p className="max-w-3xl text-cream/85">{song.description}</p>
         </header>
 
-        <InteractiveSheet songs={[song]} publicMode guest={!user} />
+        <InteractiveSheet initial={song} publicMode guest={!user} />
 
         <section className="space-y-4">
           <h2 className="font-display text-2xl font-bold">

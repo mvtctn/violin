@@ -32,6 +32,9 @@ export type Song = {
   parts?: { viola: PartNote[]; piano: PartNote[]; cello: PartNote[] };
 };
 
+/** Bài trong danh sách: đủ để hiển thị và tìm kiếm, chưa có nốt nhạc. */
+export type SongInfo = Omit<Song, "measures" | "parts"> & { bars: number };
+
 export const SONGS: Song[] = [
   ...BEGINNER_SONGS,
   ...ELEMENTARY_SONGS,

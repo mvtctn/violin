@@ -48,9 +48,9 @@ export const STRINGS = [
   { id: "E", note: "E5", label: "Mi", color: "#F6EDDF" },
 ] as const;
 
-export type Fingering = { string: 0 | 1 | 2 | 3; finger: 0 | 1 | 2 | 3 | 4; offset: number; low?: boolean; position: 1 | 3 };
+export type Fingering = { string: 0 | 1 | 2 | 3; finger: 0 | 1 | 2 | 3 | 4; offset: number; low?: boolean; position: 1 | 3 | 7 | 11 };
 
-/** Thế bấm thứ 1 và mở rộng thế 3 cho các nốt cao trên dây Mi (không bao giờ để trống chấm ngón). */
+/** Thế 1, rồi thế 3, 7, 11 cho các nốt cao dần trên dây Mi (tới E7). Trả null khi cao hơn E7. */
 export function fingeringFor(note: string): Fingering | null {
   const midi = noteToMidi(note);
   if (!Number.isFinite(midi)) return null;
@@ -66,8 +66,18 @@ export function fingeringFor(note: string): Fingering | null {
   }
   const offE = midi - opens[3];
   if (offE === 7) return { string: 3, finger: 4, offset: 7, position: 1 };
-  // Mở rộng thế 3 trên dây Mi cho C6..E6 (off 8..12). Cao hơn E6 thì trả null (ngoài phạm vi).
-  if (offE > 12 || offE < 8) return null;
+  if (offE > 24 || offE < 8) return null;
+  if (offE > 17) {
+    // Thế 11 (ngón 1 ở B6): Bb6..E7
+    const finger: Fingering["finger"] = offE <= 19 ? 1 : offE <= 21 ? 2 : offE <= 23 ? 3 : 4;
+    return { string: 3, finger, offset: offE, low: offE === 18 || offE === 20 || offE === 22, position: 11 };
+  }
+  if (offE > 12) {
+    // Thế 7 (ngón 1 ở E6): F6..A6
+    const finger: Fingering["finger"] = offE <= 14 ? 2 : offE <= 16 ? 3 : 4;
+    return { string: 3, finger, offset: offE, low: offE === 13 || offE === 15, position: 7 };
+  }
+  // Thế 3 trên dây Mi cho C6..E6
   const finger: Fingering["finger"] = offE <= 9 ? 3 : 4;
   return { string: 3, finger, offset: offE, low: offE === 8 || offE === 11, position: 3 };
 }

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { getSongsFromDb } from "@/lib/songs-db";
+import { getSongByIdFromDb, getSongListFromDb } from "@/lib/songs-db";
 import { getT } from "@/i18n/server";
 import { EnsembleLibrary } from "../library";
 
@@ -8,15 +8,17 @@ type Props = { params: Promise<{ song?: string[] }> };
 
 export async function generateMetadata({ params }: Props) {
   const [{ song: slug }, { lang, t }] = await Promise.all([params, getT()]);
-  const song = slug && (await getSongsFromDb(lang)).find((s) => s.id === slug[0]);
+  const song = slug && (await getSongByIdFromDb(slug[0], lang));
   return { title: song ? `${song.title} – ${t("nav.ensemble")}` : t("nav.ensemble") };
 }
 
 /** `/ensemble` là cả kho nhạc, `/ensemble/<mã bài>` mở sẵn một bài. */
 export default async function EnsemblePage({ params }: Props) {
   const [{ song: slug }, { lang, t }] = await Promise.all([params, getT()]);
-  const songs = await getSongsFromDb(lang);
+  const songs = await getSongListFromDb(lang);
   if (slug && (slug.length > 1 || !songs.some((s) => s.id === slug[0]))) notFound();
+  const initialId = slug?.[0] ?? songs[0]?.id;
+  const initial = initialId ? await getSongByIdFromDb(initialId, lang) : null;
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
@@ -38,7 +40,7 @@ export default async function EnsemblePage({ params }: Props) {
       </div>
       <div className="min-h-0 flex-1">
         <Suspense fallback={<div className="card h-full animate-pulse" />}>
-          <EnsembleLibrary songs={songs} />
+          {initial && <EnsembleLibrary songs={songs} initial={initial} />}
         </Suspense>
       </div>
     </div>
