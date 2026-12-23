@@ -37,7 +37,9 @@ export function computeStaffLayout(events: Ev[], beatsPerBar?: number): StaffLay
     });
     x += w;
     beatAcc += ev.beats;
-    if (beatsPerBar && Math.abs(beatAcc % beatsPerBar) < 0.001 && i < events.length - 1) {
+    // Chùm ba (0.3333…) cộng dồn có thể hụt một chút trước vạch nhịp
+    const past = beatsPerBar ? beatAcc % beatsPerBar : 0;
+    if (beatsPerBar && Math.min(past, beatsPerBar - past) < 0.001 && i < events.length - 1) {
       bars.push(x - 4);
     }
   });

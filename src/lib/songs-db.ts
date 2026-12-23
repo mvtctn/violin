@@ -4,7 +4,7 @@ import { sql } from "./db";
 import { BoundedTtlCache, cached } from "./cache";
 import type { Lang } from "@/i18n/dict";
 import type { Measure, Song } from "@/content/songs";
-import { withPracticeLength } from "./song-length";
+import { withExcerptFlag } from "./song-length";
 
 type DbSongRow = {
   id: string;
@@ -62,7 +62,7 @@ function mapRow(r: DbSongRow, lang: Lang): Song & { origin: "vn" | "world" } {
     measures: parsedMeasures,
   };
   // Nhận diện trích đoạn theo tên tác giả gốc, xong mới dịch tên
-  return { ...withPracticeLength(base), composer: composerFor(r.composer, lang), origin: r.origin };
+  return { ...withExcerptFlag(base), composer: composerFor(r.composer, lang), origin: r.origin };
 }
 
 export async function getSongsFromDb(lang: Lang = "vi"): Promise<(Song & { origin: "vn" | "world" })[]> {

@@ -75,6 +75,7 @@ test("xuất MusicXML: mỗi ô nhịp đủ phách ở mọi khuông, thẻ đ�
       const doc = { ...newDoc(melody(spec), 96, B), style };
       const { song, key } = arrange(doc, { title: "Thử <&> \"x\"", composer: "c" });
       const xml = arrangementToMusicXML(song, key);
+      const divisions = Number(/<divisions>(\d+)/.exec(xml)[1]);
       const stack = [];
       for (const [, close, tag, , self] of xml.replace(/<[?!][^>]*>/g, "").matchAll(/<(\/?)([\w-]+)((?:\s[^<>]*?)?)(\/?)>/g)) {
         if (self) continue;
@@ -91,7 +92,7 @@ test("xuất MusicXML: mỗi ô nhịp đủ phách ở mọi khuông, thẻ đ�
           const v = note.match(/<voice>(\d)/)[1];
           voices[v] = (voices[v] ?? 0) + Number(note.match(/<duration>(\d+)/)[1]);
         }
-        for (const d of Object.values(voices)) assert.equal(d, B * 12);
+        for (const d of Object.values(voices)) assert.equal(d, B * divisions);
       }
     }
   }

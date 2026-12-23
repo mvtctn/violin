@@ -1,7 +1,6 @@
 /** Xuất bản phối ra tệp MIDI và tổng phổ MusicXML (mở được bằng MuseScore, Finale, Sibelius…). */
 import type { PartNote, Song } from "@/content/songs";
 import { noteToMidi, parseSeq } from "@/lib/music";
-import { splitBeats } from "./arranger";
 import { keyFifths, spellMidi } from "./harmony";
 import type { MusicKey } from "./types";
 
@@ -77,24 +76,41 @@ export function arrangementToMidi(song: Song, key: MusicKey): Uint8Array<ArrayBu
 
 /* ---------------- MusicXML ---------------- */
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
-const TYPES: Record<string, [string, boolean]> = {
-  "4": ["whole", false], "3": ["half", true], "2": ["half", false], "1.5": ["quarter", true], "1": ["quarter", false],
-  "0.75": ["eighth", true], "0.5": ["eighth", false], "0.25": ["16th", false],
-};
+const DIV = 240; // đơn vị mỗi phách, chia hết cho liên ba, liên năm và móc bốn
+type Written = { len: number; xml: string };
+const PLAIN: [number, string, boolean][] = [
+  [960, "whole", false], [720, "half", true], [480, "half", false], [360, "quarter", true], [240, "quarter", false], [180, "eighth", true],
+  [120, "eighth", false], [90, "16th", true], [60, "16th", false], [45, "32nd", true], [30, "32nd", false], [15, "64th", false],
+];
+const TRIPLET: [number, string][] = [[320, "half"], [160, "quarter"], [80, "eighth"], [40, "16th"], [20, "32nd"]];
+const tuplet = (len: number, type: string, actual: number, normal: number): Written => ({
+  len,
+  xml: `<type>${type}</type><time-modification><actual-notes>${actual}</actual-notes><normal-notes>${normal}</normal-notes></time-modification>`,
+});
+const plain = ([len, type, dot]: [number, string, boolean]): Written => ({ len, xml: `<type>${type}</type>${dot ? "<dot/>" : ""}` });
 
-const DIV = 12; // đơn vị mỗi phách, chia hết cho cả móc kép lẫn liên ba
-type Written = { beats: number; len: number; xml: string };
-/** Tách trường độ thành các hình nốt; 1/3 và 2/3 phách viết thành liên ba. */
-function written(d: number): Written[] {
-  const third = Math.abs(d - 1 / 3) < 0.02 ? 1 : Math.abs(d - 2 / 3) < 0.02 ? 2 : 0;
-  if (third) {
-    const mod = "<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>";
-    return [{ beats: d, len: (third * DIV) / 3, xml: `<type>${third === 1 ? "eighth" : "quarter"}</type>${mod}` }];
+/** Tách trường độ (đơn vị DIV) thành các hình nốt, viết liên ba và liên năm khi cần. */
+function written(ticks: number): Written[] {
+  const triplet = TRIPLET.find(([len]) => len === ticks);
+  if (triplet) return [tuplet(...triplet, 3, 2)];
+  if (ticks === DIV / 5) return [tuplet(ticks, "16th", 5, 4)];
+  const out: Written[] = [];
+  let r = ticks;
+  if (r % 15) {
+    // Nốt thường nối sang một nốt liên ba, ví dụ 3⅔ phách
+    for (const p of PLAIN) {
+      const rest = TRIPLET.find(([len]) => len === r - p[0]);
+      if (rest) return [plain(p), tuplet(...rest, 3, 2)];
+    }
   }
-  return splitBeats(d).map((x) => {
-    const [type, dot] = TYPES[String(x)];
-    return { beats: x, len: x * DIV, xml: `<type>${type}</type>${dot ? "<dot/>" : ""}` };
-  });
+  while (r >= 15) {
+    const p = PLAIN.find(([len]) => len <= r)!;
+    out.push(plain(p));
+    r -= p[0];
+  }
+  // Phần lẻ quá nhỏ để thành hình nốt: dồn vào nốt cuối cho đủ ô nhịp
+  if (r && out.length) out[out.length - 1].len += r;
+  return out;
 }
 
 type Group = { s: number; d: number; ms: number[] };
@@ -123,33 +139,33 @@ function pitchXml(m: number, key: MusicKey) {
 
 function voiceXml(gs: Group[], bar: number, B: number, key: MusicKey, voice: number, staff: number | null): string {
   const a = bar * B;
-  const z = a + B;
+  const at = (beat: number) => Math.round((Math.min(a + B, Math.max(a, beat)) - a) * DIV);
   const tail = `<voice>${voice}</voice>`;
   const st = staff ? `<staff>${staff}</staff>` : "";
   let out = "";
-  let cur = a;
+  let cur = 0;
   const rest = (d: number) => {
     for (const w of written(d)) out += `<note><rest/><duration>${w.len}</duration>${tail}${w.xml}${st}</note>`;
   };
   for (const g of gs) {
-    const s = Math.max(a, g.s);
-    const e = Math.min(z, g.s + g.d);
-    if (e - s < 1e-6) continue;
+    const s = at(g.s);
+    const e = at(g.s + g.d);
+    if (e <= s) continue;
     if (s > cur) rest(s - cur);
     let p = s;
     for (const w of written(e - s)) {
-      const stop = p > g.s + 1e-6;
-      const start = p + w.beats < g.s + g.d - 1e-6;
+      const stop = p > s || g.s < a - 1e-3;
+      const start = p + w.len < e || g.s + g.d > a + B + 1e-3;
       const tie = `${stop ? '<tie type="stop"/>' : ""}${start ? '<tie type="start"/>' : ""}`;
       const tied = stop || start ? `<notations>${stop ? '<tied type="stop"/>' : ""}${start ? '<tied type="start"/>' : ""}</notations>` : "";
       g.ms.forEach((m, i) => {
         out += `<note>${i ? "<chord/>" : ""}${pitchXml(m, key)}<duration>${w.len}</duration>${tie}${tail}${w.xml}${st}${tied}</note>`;
       });
-      p += w.beats;
+      p += w.len;
     }
     cur = e;
   }
-  if (cur < z) rest(z - cur);
+  if (cur < B * DIV) rest(B * DIV - cur);
   return out;
 }
 

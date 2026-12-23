@@ -1,6 +1,6 @@
 /**
  * Kho 75+ bản nhạc & bài tập hòa tấu (dân gian, cổ điển & tân cổ điển).
- * Mỗi bài được mở rộng cấu trúc A-A-B-A-Coda đạt thời lượng luyện tập đầy đủ (~2:15–3:00 phút).
+ * Mỗi bài phát đúng số ô nhịp đã chép, không tự lặp lại cho dài thêm. Nguồn bản nhạc: THIRD_PARTY.md.
  */
 import { BEGINNER_SONGS } from "./repertoire/beginner";
 import { ELEMENTARY_SONGS } from "./repertoire/elementary";
@@ -10,7 +10,7 @@ import { ADVANCED_SONGS } from "./repertoire/advanced";
 import { ETUDE_SONGS } from "./repertoire/etudes";
 import { CLASSICS_50_A } from "./repertoire/classics50a";
 import { CLASSICS_50_B } from "./repertoire/classics50b";
-import { withPracticeLength } from "@/lib/song-length";
+import { withExcerptFlag } from "@/lib/song-length";
 
 export type Measure = { n: string; c: string };
 /** Nốt của bè đệm viết sẵn: s = phách tính từ đầu bài, d = số phách, m = MIDI, v = lực (1–127), h = tay piano. */
@@ -26,8 +26,6 @@ export type Song = {
   cello: "root" | "root-fifth" | "sustain";
   description: string;
   measures: Measure[];
-  /** Số ô nhịp thật, trước khi đoạn nhạc được lặp lại cho đủ thời lượng luyện tập. */
-  sourceBars?: number;
   /** Chỉ là một đoạn trích của tác phẩm. */
   excerpt?: boolean;
   /** Bè đệm viết sẵn (phòng phối khí). Không có thì bộ phát tự dựng từ hợp âm + kiểu đệm. */
@@ -43,6 +41,6 @@ export const SONGS: Song[] = [
   ...ADVANCED_SONGS,
   ...CLASSICS_50_A,
   ...CLASSICS_50_B,
-].map(withPracticeLength);
+].map(withExcerptFlag);
 
 export const songById = (id: string) => SONGS.find((s) => s.id === id);

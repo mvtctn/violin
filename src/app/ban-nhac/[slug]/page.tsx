@@ -60,7 +60,7 @@ export default async function SongSeoPage({ params }: { params: Promise<{ slug: 
   if (!song) notFound();
   const related = allLocalized.filter((s) => s.id !== song.id && s.difficulty === song.difficulty).slice(0, 6);
 
-  const previewBars = song.measures.slice(0, Math.min(12, song.sourceBars ?? 12)).map((m, idx) => {
+  const previewBars = song.measures.slice(0, 12).map((m, idx) => {
     const notes = parseSeq(m.n)
       .filter((e) => e.note)
       .map((e) => {
