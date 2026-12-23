@@ -16,6 +16,7 @@ import { PlayAlong } from "./audio/PlayAlong";
 import { EarExercise, PitchExercise, QuizExercise, RhythmExercise, type ScoreExtra } from "./audio/Exercises";
 import { Recorder } from "./audio/Recorder";
 import { Icon, IconTile } from "./art/Icons";
+import { TechniqueAnim, type DemoId } from "./art/TechniqueAnim";
 
 function BowDemo({ pattern, caption }: { pattern: ("down" | "up")[]; caption: string }) {
   const t = useT();
@@ -68,6 +69,12 @@ function StepView({ step, guestMode = false }: { step: Step; guestMode?: boolean
           <p className="text-cream/90">{step.text}</p>
         </div>
       );
+    case "anim":
+      return (
+        <div className="card p-4 sm:p-5">
+          <TechniqueAnim tech={step.demo} />
+        </div>
+      );
     case "violin-parts":
       return (
         <div className="card p-5">
@@ -112,6 +119,24 @@ function StepView({ step, guestMode = false }: { step: Step; guestMode?: boolean
   }
 }
 
+/** Xem lại động tác ngay trong lúc làm bài tập; chỉ dựng cảnh 3D khi mở. */
+function DemoReplay({ demo }: { demo: DemoId }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mb-5">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="btn btn-ghost">
+        {t(open ? "l.hideDemo" : "l.showDemo")}
+      </button>
+      {open && (
+        <div className="mt-4">
+          <TechniqueAnim tech={demo} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Điểm đạt, giống mức máy chủ chấm. */
 const PASS = 60;
 
@@ -148,6 +173,7 @@ export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLab
   }
 
   const ex = lesson.exercise;
+  const demo = lesson.steps.find((s) => s.kind === "anim")?.demo;
   // Trang học thử đã có tiêu đề chính riêng
   const Title = guestMode ? "h2" : "h1";
   return (
@@ -184,6 +210,7 @@ export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLab
             <div className="mb-4 flex items-center gap-2 text-sm font-semibold tracking-widest text-gold uppercase">
               <Icon name="target" className="h-4 w-4" /> {t("l.exercise")}
             </div>
+            {demo && !result && !saving && ex.type !== "quiz" && <DemoReplay demo={demo} />}
             {result ? (
               <div className="animate-pop py-6 text-center">
                 <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-gold/20 text-gold">

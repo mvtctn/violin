@@ -1,31 +1,59 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { getLang } from "@/i18n/server";
+import { getLang, getT, urlLang } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
 import { ensureProfile } from "@/lib/progress";
 import { getSongsFromDb } from "@/lib/songs-db";
-import { alternates } from "@/lib/seo";
+import { SITE_NAME, alternates, langPath } from "@/lib/seo";
+import { songListenTitle, songPageDescription } from "@/lib/song-seo";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
 import { EnsembleLibrary } from "@/app/(app)/ensemble/library";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const [lang, songs] = await Promise.all([getLang(), getSongsFromDb()]);
+const LEVELS = ["Cơ bản", "Sơ cấp", "Trung cấp", "Nâng cao"] as const;
+
+type Props = { searchParams: Promise<{ song?: string | string[] }> };
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const [sp, lang, inUrl] = await Promise.all([searchParams, getLang(), urlLang()]);
+  const songs = await getSongsFromDb(lang);
   const en = lang === "en";
-  return {
-    title: en ? `Listen to ${songs.length} Violin Pieces Free` : `Nghe ${songs.length} Bản Nhạc Violin Miễn Phí`,
-    description: en
+  const locale = en ? "en_US" : "vi_VN";
+
+  // Link của một bài: xem trước đúng bài đó khi chia sẻ, còn tìm kiếm dồn về trang bản nhạc riêng của bài
+  const song = typeof sp.song === "string" ? songs.find((s) => s.id === sp.song) : undefined;
+  if (song) {
+    const title = songListenTitle(song.title, en);
+    const description = songPageDescription(song, en);
+    const images = [{ url: `/ban-nhac/${song.id}/opengraph-image`, width: 1200, height: 630, alt: song.title }];
+    return {
+      title,
+      description,
+      alternates: alternates(`/ban-nhac/${song.id}`, inUrl),
+      openGraph: { type: "website", siteName: SITE_NAME, locale, url: `/nghe-nhac?song=${song.id}`, title, description, images },
+      twitter: { card: "summary_large_image", title, description, images },
+    };
+  }
+
+  const title = en ? `Listen to ${songs.length} Violin Pieces Free` : `Nghe ${songs.length} Bản Nhạc Violin Miễn Phí`;
+  const description = en
       ? `Listen to all ${songs.length} violin pieces with piano, viola, and cello. Follow the sheet music and fingerboard as they play. No account needed.`
-      : `Nghe trọn ${songs.length} bản nhạc violin cùng piano, viola và cello. Xem khuông nhạc và cần đàn chạy theo bài. Không cần đăng nhập.`,
-    alternates: alternates("/nghe-nhac"),
+      : `Nghe trọn ${songs.length} bản nhạc violin cùng piano, viola và cello. Xem khuông nhạc và cần đàn chạy theo bài. Không cần đăng nhập.`;
+  const images = [{ url: "/opengraph-image", width: 1200, height: 630, alt: title }];
+  return {
+    title,
+    description,
+    alternates: alternates("/nghe-nhac", inUrl),
+    openGraph: { type: "website", siteName: SITE_NAME, locale, url: langPath("/nghe-nhac", inUrl), title, description, images },
+    twitter: { card: "summary_large_image", title, description, images },
   };
 }
 
 /** Kho nhạc cho khách: nghe toàn bộ không cần tài khoản. Người đã đăng nhập dùng Phòng hòa tấu đầy đủ. */
-export default async function ListenPage({ searchParams }: { searchParams: Promise<{ song?: string | string[] }> }) {
-  const [sp, lang, user] = await Promise.all([searchParams, getLang(), getCurrentUser().catch(() => null)]);
+export default async function ListenPage({ searchParams }: Props) {
+  const [sp, { lang, t }, user] = await Promise.all([searchParams, getT(), getCurrentUser().catch(() => null)]);
   if (user) {
     const target = typeof sp.song === "string" ? `/ensemble?song=${encodeURIComponent(sp.song)}` : "/ensemble";
     // Người mới phải khai hồ sơ trước: giữ lại bài đang nghe để quay về đúng chỗ
@@ -68,6 +96,27 @@ export default async function ListenPage({ searchParams }: { searchParams: Promi
               {en ? "Browse sheet music" : "Xem bản nhạc từng bài"}
             </Link>
           </div>
+        </section>
+
+        {/* Danh sách trong trình phát là nút bấm; công cụ tìm kiếm cần liên kết thật tới trang từng bài */}
+        <section className="space-y-6 px-1.5 pt-12">
+          <h2 className="font-display text-2xl font-bold">{en ? "Sheet music for every piece" : "Sheet và cảm âm từng bài"}</h2>
+          {LEVELS.map((level) => (
+            <div key={level}>
+              <h3 className="font-display border-b border-white/10 pb-2 text-lg font-bold text-gold">{t(`tier.${level}`)}</h3>
+              <ul className="mt-2 grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {songs
+                  .filter((s) => s.difficulty === level)
+                  .map((s) => (
+                    <li key={s.id}>
+                      <Link href={`/ban-nhac/${s.id}`} prefetch={false} className="flex min-h-10 items-center text-sm text-cream/85 hover:text-gold">
+                        {s.title}
+                      </Link>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ))}
         </section>
       </main>
       <PublicFooter />

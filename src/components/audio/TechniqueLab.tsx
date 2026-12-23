@@ -275,7 +275,7 @@ export function TechniqueLab() {
           {msg && <p className="text-sm text-teal">{msg}</p>}
         </div>
 
-        <div className="space-y-3 rounded-2xl bg-black/25 p-4">
+        <div className="min-w-0 space-y-3 rounded-2xl bg-black/25 p-4">
           <TechniqueAnim tech={tech.id} />
           <div className="overflow-x-auto">
             <Staff events={events} className="h-24" />

@@ -4,7 +4,7 @@ import "./globals.css";
 import { OG_TITLE, SITE_NAME, SITE_URL, TAGLINE, alternates, siteDesc } from "@/lib/seo";
 import { PwaRegister } from "@/components/PwaRegister";
 import { AnalyticsGate } from "@/components/analytics/AnalyticsGate";
-import { getLang } from "@/i18n/server";
+import { getLang, urlLang } from "@/i18n/server";
 import { LangProvider } from "@/lib/i18n-client";
 import { ThemeProvider, type Theme } from "@/lib/theme-client";
 
@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
         ? ["learn violin", "learn violin online", "violin for beginners", "violin tuner", "how to tune a violin", "free violin lessons", "violin play along piano cello", "violin practice app"]
         : ["học violin", "học violin online", "violin cho người mới bắt đầu", "tuner violin", "lên dây violin", "học vĩ cầm", "violin miễn phí", "hòa tấu violin piano cello"],
     authors: [{ name: SITE_NAME }],
-    alternates: alternates("/"),
+    alternates: alternates("/", await urlLang()),
     openGraph: { type: "website", locale: lang === "en" ? "en_US" : "vi_VN", alternateLocale: lang === "en" ? ["vi_VN"] : ["en_US"], siteName: SITE_NAME, url: SITE_URL, title: `${SITE_NAME} – ${OG_TITLE[lang]}`, description: desc },
     twitter: { card: "summary_large_image", title: `${SITE_NAME} – ${OG_TITLE[lang]}`, description: desc },
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },

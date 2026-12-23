@@ -183,6 +183,7 @@ Bach's works for solo violin and solo cello are kept unaccompanied: bach-cello-p
 
 ## Software Packages Added
 - `smplr` — MIT License
+- `three` — MIT License
 - `web-push` — MIT License
 - `pdf-lib` — MIT License
 - `@pdf-lib/fontkit` — MIT License

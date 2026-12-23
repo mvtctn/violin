@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getLang } from "@/i18n/server";
+import { getLang, urlLang } from "@/i18n/server";
 import { LEVELS, ALL_LESSONS } from "@/content/curriculum";
 import { levelsFor } from "@/content/localize";
 import { getSongsFromDb } from "@/lib/songs-db";
@@ -23,7 +23,7 @@ export async function generateMetadata() {
           : "Violit – Học Violin Online Miễn Phí Từ Con Số 0",
     },
     description: siteDesc(lang),
-    alternates: alternates("/"),
+    alternates: alternates("/", await urlLang()),
   };
 }
 
