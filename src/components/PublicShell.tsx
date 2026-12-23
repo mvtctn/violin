@@ -6,6 +6,8 @@ import { LangToggle } from "@/lib/i18n-client";
 import { ThemeToggle } from "@/lib/theme-client";
 import { ThemedViolitLockup } from "@/components/art/ThemedLogo";
 import { siteBanners } from "@/lib/notices";
+import { AnalyticsSettingsButton } from "./analytics/Analytics";
+import { gaId } from "./analytics/AnalyticsGate";
 import { NoticeBar } from "./NoticeBar";
 import { PublicHeaderClient } from "./PublicHeaderClient";
 
@@ -15,6 +17,7 @@ const TXT = {
     learn: "Khám phá",
     c6: "Giáo trình 8 cấp độ",
     sheets: "Kho bản nhạc & Sheet Violin",
+    listen: "Nghe toàn bộ kho nhạc",
     tg: "Tuner & hướng dẫn lên dây",
     metronome: "Máy đếm nhịp online",
     scales: "Âm giai & thế tay violin",
@@ -26,6 +29,7 @@ const TXT = {
     learn: "Explore",
     c6: "8-level curriculum",
     sheets: "Violin sheet music library",
+    listen: "Listen to the whole library",
     tg: "Tuner & tuning guide",
     metronome: "Online violin metronome",
     scales: "Scales & fingerboard chart",
@@ -66,34 +70,39 @@ export async function PublicFooter() {
         </div>
         <div>
           <div className="mb-3 font-semibold text-cream">{x.learn}</div>
-          <ul className="space-y-2 text-muted">
+          <ul className="text-muted md:space-y-2">
             <li>
-              <Link href="/giao-trinh" className="hover:text-gold">
+              <Link href="/giao-trinh" className="inline-flex min-h-10 items-center hover:text-gold md:min-h-0">
                 {x.c6}
               </Link>
             </li>
             <li>
-              <Link href="/ban-nhac" className="hover:text-gold">
+              <Link href="/ban-nhac" className="inline-flex min-h-10 items-center hover:text-gold md:min-h-0">
                 {x.sheets}
               </Link>
             </li>
             <li>
-              <Link href="/len-day-violin" className="hover:text-gold">
+              <Link href="/nghe-nhac" className="inline-flex min-h-10 items-center hover:text-gold md:min-h-0">
+                {x.listen}
+              </Link>
+            </li>
+            <li>
+              <Link href="/len-day-violin" className="inline-flex min-h-10 items-center hover:text-gold md:min-h-0">
                 {x.tg}
               </Link>
             </li>
             <li>
-              <Link href="/metronome" className="hover:text-gold">
+              <Link href="/metronome" className="inline-flex min-h-10 items-center hover:text-gold md:min-h-0">
                 {x.metronome}
               </Link>
             </li>
             <li>
-              <Link href="/am-giai-violin" className="hover:text-gold">
+              <Link href="/am-giai-violin" className="inline-flex min-h-10 items-center hover:text-gold md:min-h-0">
                 {x.scales}
               </Link>
             </li>
             <li>
-              <Link href="/login" className="hover:text-gold">
+              <Link href="/login" className="inline-flex min-h-10 items-center hover:text-gold md:min-h-0">
                 {x.login}
               </Link>
             </li>
@@ -102,6 +111,7 @@ export async function PublicFooter() {
         <div className="text-xs leading-relaxed text-muted">
           {x.legal}
           <div className="mt-3 text-sm text-cream/70">© {new Date().getFullYear()} Violit</div>
+          {gaId() && <AnalyticsSettingsButton className="mt-2 text-sm underline hover:text-gold" />}
         </div>
       </div>
     </footer>

@@ -37,7 +37,9 @@ export function computeStaffLayout(events: Ev[], beatsPerBar?: number): StaffLay
     });
     x += w;
     beatAcc += ev.beats;
-    if (beatsPerBar && Math.abs(beatAcc % beatsPerBar) < 0.001 && i < events.length - 1) {
+    // Chùm ba (0.3333…) cộng dồn có thể hụt một chút trước vạch nhịp
+    const past = beatsPerBar ? beatAcc % beatsPerBar : 0;
+    if (beatsPerBar && Math.min(past, beatsPerBar - past) < 0.001 && i < events.length - 1) {
       bars.push(x - 4);
     }
   });
@@ -84,7 +86,13 @@ export function Staff({
   playheadBeat,
   onSeekBeat,
   preserveAspectRatio,
+  marks,
+  firstBar = 1,
 }: {
+  /** Màu và ký hiệu chấm của từng nốt (theo thứ tự nốt, không tính dấu lặng). */
+  marks?: ({ color: string; sign: string } | null)[];
+  /** Số của ô nhịp đầu tiên, khi chỉ hiện một đoạn. */
+  firstBar?: number;
   events: Ev[];
   active?: number;
   beatsPerBar?: number;
@@ -117,7 +125,8 @@ export function Staff({
       const on = myIdx === active;
       const s = step(ev.note);
       const y = BOTTOM - (s - E4) * (GAP / 2);
-      const color = on ? goldColor : inkColor;
+      const mark = marks?.[myIdx];
+      const color = on ? goldColor : (mark?.color ?? inkColor);
       const hollow = ev.beats >= 2;
       const up = s < 34;
       const ledgers: number[] = [];
@@ -138,6 +147,11 @@ export function Staff({
           }
         >
           {on && <circle cx={cx} cy={y} r="16" fill={goldColor} opacity=".2" />}
+          {mark?.sign && (
+            <text x={cx} y={152} fontSize="13" fontWeight="700" textAnchor="middle" fill={mark.color}>
+              {mark.sign}
+            </text>
+          )}
           {ledgers.map((ly) => (
             <line key={ly} x1={cx - 11} x2={cx + 11} y1={ly} y2={ly} stroke={staffColor} strokeWidth="1.2" />
           ))}
@@ -211,7 +225,7 @@ export function Staff({
         <g key={bx}>
           <line x1={bx} x2={bx} y1={BOTTOM} y2={BOTTOM - 4 * GAP} stroke={staffColor} strokeOpacity={bi % 4 === 3 ? ".95" : isLight ? ".7" : ".55"} strokeWidth={bi % 4 === 3 ? 1.5 : 1} />
           <text x={bx + 4} y={BOTTOM - 4 * GAP - 8} fontSize="9" fill={barNumColor} fillOpacity={isLight ? ".9" : ".7"}>
-            {bi + 2}
+            {bi + 1 + firstBar}
           </text>
         </g>
       ))}

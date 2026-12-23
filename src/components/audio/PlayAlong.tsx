@@ -1,11 +1,14 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { RoomId } from "@/lib/audio/engine";
 import { noteName } from "@/lib/music";
 import type { Song } from "@/content/songs";
+import { barsLabel } from "@/lib/song-length";
 import { useLang, useT } from "@/lib/i18n-client";
 import { Fingerboard, NoteBadge, Staff } from "../MusicArt";
 import { Icon } from "../art/Icons";
+import { MicSettings } from "./MicSettings";
+import { barsText, noteMark, RunReport } from "./RunReport";
 import { INSTR, usePlayAlong } from "./usePlayAlong";
 
 /** Hòa tấu gọn dùng trong trang bài học (chế độ `compact` hoặc đầy đủ). */
@@ -13,7 +16,10 @@ export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (s
   const t = useT();
   const lang = useLang();
   const staffWrap = useRef<HTMLDivElement>(null);
-  const pa = usePlayAlong({ song, onScore });
+  // Điểm cả bài cao nhất, chờ người học xem xong kết quả rồi tự bấm nộp
+  const [best, setBest] = useState<number | null>(null);
+  const pa = usePlayAlong({ song, onScore: (s) => setBest((b) => Math.max(b ?? 0, s)) });
+  const marks = useMemo(() => pa.marks.map(noteMark), [pa.marks]);
 
   useEffect(() => {
     const el = staffWrap.current;
@@ -32,7 +38,7 @@ export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (s
             <div className="chip mb-2">{t(`tier.${song.difficulty}`)}</div>
             <h3 className="font-display text-2xl">{song.title}</h3>
             <p className="text-sm text-muted">
-              {song.composer} · {song.beatsPerBar}/4 · {t("pa.bars", { n: song.measures.length })}
+              {song.composer} · {song.beatsPerBar}/4 · {barsLabel(song, lang === "en")}
             </p>
             {!compact && <p className="mt-2 max-w-xl text-sm text-cream/80">{song.description}</p>}
           </div>
@@ -91,7 +97,7 @@ export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (s
           </div>
         </div>
         <div ref={staffWrap} className="thin-scroll overflow-x-auto rounded-xl bg-black/20 px-2">
-          <Staff events={pa.events} active={pa.active} beatsPerBar={song.beatsPerBar} playheadBeat={pa.playing || pa.paused ? pa.currentBeat : null} onSeekBeat={pa.seekToBeat} className="h-36" />
+          <Staff events={pa.events} marks={marks} firstBar={(pa.practice?.from ?? 0) + 1} active={pa.active} beatsPerBar={song.beatsPerBar} playheadBeat={pa.playing || pa.paused ? pa.currentBeat : null} onSeekBeat={pa.seekToBeat} className="h-36" />
         </div>
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
           <div className="h-full rounded-full bg-gradient-to-r from-gold to-rose" style={{ width: `${pa.progress * 100}%` }} />
@@ -169,30 +175,39 @@ export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (s
             {t("pa.mic")}
           </label>
         </div>
+        {pa.useMic && (
+          <details className="mt-3 rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm">
+            <summary className="cursor-pointer py-1">
+              {t("mic.level")}: <b className="text-gold">{t(`mic.${pa.level}`)}</b>
+            </summary>
+            <div className="pt-2 pb-1">
+              <MicSettings level={pa.level} onLevel={pa.setLevel} busy={pa.playing} />
+            </div>
+          </details>
+        )}
+        {pa.practice && !pa.report && (
+          <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+            <span className="chip !border-gold/40 !text-gold">{t("rr.practising", { r: barsText(t, pa.practice) })}</span>
+            <button type="button" onClick={() => pa.practiceBars(null)} className="btn btn-ghost !px-3 !py-1.5 text-xs">
+              {t("rr.full")}
+            </button>
+          </div>
+        )}
         {pa.micErr && <p className="mt-3 rounded-xl bg-red-500/15 px-4 py-2 text-sm text-red-200">{pa.micErr}</p>}
 
         {pa.finished && (
           <div className="animate-fade-up mt-5 rounded-2xl bg-white/5 p-4">
-            {pa.result != null ? (
+            {pa.report ? (
               <>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-sm text-muted">{t("pa.pitchScore")}</div>
-                    <div className="font-display text-4xl text-gold tabular-nums">{pa.result}%</div>
-                  </div>
-                  <div className="text-right text-sm text-muted">{pa.result >= 80 ? t("pa.excellent") : pa.result >= 60 ? t("pa.good") : t("pa.slower")}</div>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-1">
-                  {pa.hits.map((h, i) => (
-                    <span
-                      key={i}
-                      title={pa.notes[i]?.note ?? ""}
-                      className={`h-3 w-3 rounded-sm ${h === null ? "bg-white/20" : h ? "bg-teal" : pa.octaveMiss[i] ? "bg-amber" : "bg-red-400/60"}`}
-                    />
-                  ))}
-                </div>
-                {pa.octaveMiss.some(Boolean) && <p className="mt-2 text-sm text-amber">{t("pa.octave", { n: pa.octaveMiss.filter(Boolean).length })}</p>}
+                <RunReport report={pa.report} noteNames={pa.notes.map((n) => n.note ?? "")} practice={pa.practice} onPractice={pa.practiceBars} />
+                {onScore && best !== null && (
+                  <button type="button" className="btn btn-gold mt-4" onClick={() => onScore(best)}>
+                    {t("rr.submit", { n: best })}
+                  </button>
+                )}
               </>
+            ) : pa.practice ? (
+              <p>{t("pa.done")}</p>
             ) : onScore ? (
               <div>
                 <p className="mb-3">{t("pa.self")}</p>

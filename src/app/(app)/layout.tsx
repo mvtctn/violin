@@ -7,6 +7,7 @@ import { rankForLang } from "@/content/localize";
 import { getLang } from "@/i18n/server";
 import { Nav } from "@/components/Nav";
 import { BadgeToast } from "@/components/BadgeToast";
+import { ClaimTrial } from "@/components/ClaimTrial";
 import { AppMain } from "@/components/AppMain";
 import { NoticeBar } from "@/components/NoticeBar";
 import { featureOnFor } from "@/lib/access";
@@ -84,6 +85,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         />
         <NoticeBar items={[...banners, ...inapp]} />
         <BadgeToast />
+        <ClaimTrial />
         <AppMain>{children}</AppMain>
       </div>
     </PracticeTimerProvider>

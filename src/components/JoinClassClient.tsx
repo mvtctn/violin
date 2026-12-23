@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { track } from "@/lib/analytics-client";
 import { api } from "@/lib/client";
 import { useLang, useT } from "@/lib/i18n-client";
 
@@ -32,11 +33,15 @@ export function JoinClassClient({ code, signedIn, title }: { code: string; signe
     fetch(`/api/classes/join?code=${encodeURIComponent(code)}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((d) => setCls(d.classPreview))
-      .catch(() => {
+      .catch((status: unknown) => {
         setNotFoundErr(true);
-        setErr(t("jn.notFound"));
+        setErr(
+          status === 429
+            ? en ? "Too many people opened invites from this network. Please try again in an hour." : "Có quá nhiều lượt mở lời mời từ mạng này. Hãy thử lại sau một giờ."
+            : t("jn.notFound"),
+        );
       });
-  }, [code, t]);
+  }, [code, t, en]);
 
   const join = async () => {
     if (!signedIn) {
@@ -47,6 +52,7 @@ export function JoinClassClient({ code, signedIn, title }: { code: string; signe
     setErr(null);
     try {
       const res = await api<{ id: string; status: string }>("/api/classes/join", "POST", { code });
+      track("join_class", { status: res.status });
       if (res.status === "pending") {
         setMsg(t("jn.pendingMsg"));
       } else {
@@ -69,7 +75,7 @@ export function JoinClassClient({ code, signedIn, title }: { code: string; signe
     return (
       <div className="w-full rounded-3xl border border-white/10 bg-[#2A1B37] p-8 text-center">
         <h1 className="font-display text-2xl font-bold text-[#F6EDDF]">{title}</h1>
-        <p className="mt-3 text-sm text-red-300">{t("jn.notFound")}</p>
+        <p className="mt-3 text-sm text-red-300">{err}</p>
         <Link href="/dashboard" className="mt-6 inline-block rounded-full border border-white/15 px-5 py-2 text-xs text-cream hover:bg-white/10">
           ← {t("nav.dashboard")}
         </Link>

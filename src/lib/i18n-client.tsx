@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useCallback, useContext, useTransition } from "react";
+import { createContext, useCallback, useContext, useMemo, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { makeT, type Lang, type TFn } from "@/i18n/dict";
 
@@ -10,9 +10,10 @@ export function LangProvider({ lang, children }: { lang: Lang; children: React.R
 }
 
 export const useLang = () => useContext(Ctx);
+/** Hàm dịch giữ nguyên giữa các lần render, để đưa vào danh sách phụ thuộc của useEffect mà không chạy lặp vô hạn. */
 export function useT(): TFn {
   const lang = useContext(Ctx);
-  return makeT(lang);
+  return useMemo(() => makeT(lang), [lang]);
 }
 
 /** Nút chuyển VI / EN — lưu lựa chọn vào cookie 1 năm rồi tải lại dữ liệu server. */
@@ -42,7 +43,7 @@ export function LangToggle({ className = "", compact = false }: { className?: st
           type="button"
           onClick={() => set(l)}
           aria-pressed={lang === l}
-          className={`rounded-full ${compact ? "px-2 py-0.5" : "px-2.5 py-1"} transition ${lang === l ? "bg-[#CFA55B] text-[#171020]" : "text-muted hover:text-cream"}`}
+          className={`rounded-full ${compact ? "min-w-9 px-2 py-0.5 md:min-w-0" : "min-w-9 px-2.5 py-1 md:min-w-0"} transition ${lang === l ? "bg-[#CFA55B] text-[#171020]" : "text-muted hover:text-cream"}`}
         >
           {l === "vi" ? "VI" : "EN"}
         </button>

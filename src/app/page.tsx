@@ -11,15 +11,7 @@ import { HeroListenBtn } from "@/components/home/HeroListenBtn";
 import { OpenStringsDemo } from "@/components/home/OpenStringsDemo";
 import { RepertoireCarousel, type SongCardItem } from "@/components/home/RepertoireCarousel";
 import { VioletLanding } from "@/components/home/VioletLanding";
-import {
-  AiTeacherShowcase,
-  CurriculumTimeline,
-  FaqSection,
-  FeatureBento,
-  FinalCta,
-  HowItWorks,
-  TeachersSection,
-} from "@/components/home/HomeSections";
+import { Benefits, CurriculumTimeline, FaqSection, FinalCta, TeachersSection } from "@/components/home/HomeSections";
 
 export async function generateMetadata() {
   const lang = await getLang();
@@ -45,6 +37,15 @@ export default async function HomePage() {
   const songs = await getSongsFromDb(lang);
   const faqs = faqFor(lang);
 
+  const carouselItems: SongCardItem[] = songs.slice(0, 14).map((s) => ({
+    id: s.id,
+    title: s.title,
+    composer: s.composer,
+    difficulty: s.difficulty,
+    bpm: s.bpm,
+    previewSeq: s.measures.slice(0, 4).map((m) => m.n).join(" "),
+  }));
+
   if (uiStyle?.preset === "violet") {
     return (
       <div className="flex min-h-screen flex-col">
@@ -60,7 +61,8 @@ export default async function HomePage() {
             en={en}
             songsCount={songs.length}
             lessonsCount={ALL_LESSONS.length}
-            levelsCount={LEVELS.length}
+            levels={levels}
+            songs={carouselItems}
             faqs={faqs}
           />
         </main>
@@ -68,15 +70,6 @@ export default async function HomePage() {
       </div>
     );
   }
-
-  const carouselItems: SongCardItem[] = songs.slice(0, 14).map((s) => ({
-    id: s.id,
-    title: s.title,
-    composer: s.composer,
-    difficulty: s.difficulty,
-    bpm: s.bpm,
-    previewSeq: s.measures.slice(0, 4).map((m) => m.n).join(" "),
-  }));
 
   const stats = [
     { v: `${LEVELS.length}`, l: en ? "Levels" : "Cấp độ" },
@@ -96,12 +89,11 @@ export default async function HomePage() {
       <PublicHeader />
 
       <main className="flex-1">
-        {/* 2.1 Hero */}
         <section className="woodgrain-bg relative overflow-hidden border-b border-white/5">
           <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-8 lg:grid-cols-12 lg:py-20">
             <div className="space-y-6 lg:col-span-7">
               <span className="chip text-gold">
-                {en ? "Bilingual VI/EN · Self-hosted real samples" : "Song ngữ Việt – Anh · Âm thanh mẫu thu thật"}
+                {en ? "Free · In English and Vietnamese" : "Miễn phí · Tiếng Việt và tiếng Anh"}
               </span>
               <h1 className="font-display text-[clamp(2.4rem,5.4vw,4.4rem)] leading-[1.08] font-bold">
                 {en ? (
@@ -116,83 +108,72 @@ export default async function HomePage() {
               </h1>
               <p className="max-w-xl text-base leading-relaxed text-cream/80 sm:text-lg">
                 {en
-                  ? "Interactive 8-level path with real-sample ensemble accompaniment, AudioWorklet YIN tuner, Just Intonation drone, MediaPipe posture guide, and teacher-student classes."
-                  : "Lộ trình 8 cấp độ kết hợp hòa tấu mẫu thật, Tuner AudioWorklet YIN, âm nền Drone luyện cao độ, huấn luyện tư thế cục bộ và lớp học giáo viên."}
+                  ? "Play into your microphone and see right away if a note is high or low. Follow 8 levels of short lessons and practise along with piano, viola, and cello."
+                  : "Kéo đàn trước micro và biết ngay nốt cao hay thấp. Học từng bài ngắn qua 8 cấp độ, tập cùng tiếng đệm piano, viola và cello."}
               </p>
               <div className="flex flex-wrap gap-3">
                 <Link href="/hoc-thu" className="btn btn-gold">
-                  {en ? "Try Lesson 1 free" : "Học thử Bài 1 ngay"}
-                </Link>
-                <Link href="/login" className="btn btn-ghost">
-                  {en ? "Sign in / Sign up" : "Đăng ký miễn phí"}
+                  {en ? "Play your A string" : "Kéo thử dây La"}
                 </Link>
                 <HeroListenBtn
-                  labelPlay={en ? "Listen to violin sample (8s)" : "Nghe thử âm thanh (8s)"}
-                  labelStop={en ? "Stop sample" : "Dừng nghe"}
+                  labelPlay={en ? "Hear a violin sample" : "Nghe tiếng đàn mẫu"}
+                  labelStop={en ? "Stop" : "Dừng nghe"}
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4 border-t border-white/10 pt-6 sm:grid-cols-4">
+              <div className="grid grid-cols-4 gap-3 border-t border-white/10 pt-6">
                 {stats.map((st) => (
                   <div key={st.l}>
                     <div className="font-display text-3xl font-bold text-gold">{st.v}</div>
-                    <div className="text-xs text-muted">{st.l}</div>
+                    <div className="text-sm text-muted">{st.l}</div>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="relative flex justify-center lg:col-span-5">
+            <div className="relative hidden justify-center lg:col-span-5 lg:flex">
               <div className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle_at_50%_45%,rgba(226,180,91,0.22),transparent_65%)]" />
               <ViolinSvg className="relative h-[360px] w-auto drop-shadow-[0_24px_48px_rgba(0,0,0,0.65)] sm:h-[440px]" />
             </div>
           </div>
         </section>
 
-        {/* 2.2 How it works */}
-        <HowItWorks en={en} />
+        <Benefits en={en} lessons={ALL_LESSONS.length} />
 
-        {/* 2.4 Interactive 4-string soundboard demo */}
         <section className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
           <OpenStringsDemo en={en} />
         </section>
 
-        {/* 2.3 Features bento in 4 groups */}
-        <FeatureBento en={en} />
-
-        {/* 2.5 AI Teacher & local audio analysis */}
-        <AiTeacherShowcase en={en} />
-
-        {/* 2.6 8-level curriculum */}
         <CurriculumTimeline levels={levels} en={en} />
 
-        {/* 2.7 Public-domain repertoire carousel */}
-        <section id="repertoire" className="mx-auto max-w-6xl space-y-6 px-4 py-16 sm:px-8">
+        <section id="repertoire" className="mx-auto max-w-6xl space-y-6 px-4 py-12 sm:px-8 sm:py-16">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h2 className="font-display text-3xl font-bold sm:text-4xl">
-                {en ? "Public-Domain Repertoire" : "Kho bài nhạc phạm vi công cộng"}
+                {en ? "Pieces to play" : "Bản nhạc để chơi"}
               </h2>
               <p className="mt-1.5 text-sm text-muted">
                 {en
-                  ? `${songs.length} folk, classical, and étude pieces — tap Preview to load audio lazily.`
-                  : `${songs.length} bài dân ca, cổ điển và étude kinh điển (Wohlfahrt, Kayser, Hřímalý, Ševčík, Kreutzer) — âm thanh chỉ tải khi bấm nghe thử.`}
+                  ? `${songs.length} folk songs, classical melodies, and études. Listen to every piece without an account.`
+                  : `${songs.length} bài dân ca, cổ điển và bài luyện ngón. Nghe trọn mọi bài, không cần đăng nhập.`}
               </p>
             </div>
-            <Link href="/ensemble" className="btn btn-ghost !py-2 text-sm">
-              {en ? "Open Ensemble" : "Mở phòng Hòa tấu"} →
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/nghe-nhac" className="btn btn-gold !py-2 text-sm">
+                {en ? "Listen to all" : "Nghe toàn bộ"} →
+              </Link>
+              <Link href="/ban-nhac" className="btn btn-ghost !py-2 text-sm">
+                {en ? "Sheet music" : "Xem bản nhạc"}
+              </Link>
+            </div>
           </div>
           <RepertoireCarousel items={carouselItems} en={en} />
         </section>
 
-        {/* 2.8 Teachers */}
         <TeachersSection en={en} />
 
-        {/* 2.9 FAQ */}
         <FaqSection faqs={faqs} en={en} />
 
-        {/* 2.11 Final CTA */}
         <FinalCta en={en} />
       </main>
 

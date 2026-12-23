@@ -1,3 +1,5 @@
+import { AnalyticsSettingsButton } from "@/components/analytics/Analytics";
+import { gaId } from "@/components/analytics/AnalyticsGate";
 import { requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { ensureProfile, practiceHistory } from "@/lib/progress";
@@ -48,6 +50,7 @@ export default async function ProfilePage() {
         studentClasses={classRows}
         activeOwnedClasses={activeOwned[0]?.cnt ?? 0}
       />
+      {gaId() && !p.is_minor && <AnalyticsSettingsButton className="mt-6 text-sm text-muted underline hover:text-gold" />}
     </div>
   );
 }

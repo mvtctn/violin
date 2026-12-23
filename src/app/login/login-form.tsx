@@ -3,9 +3,33 @@ import Script from "next/script";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { establishServerSession, VIBEAUTH_SCRIPT_PROPS, vibeAuth, waitForVibeAuth } from "@/lib/vibeauth-client";
+import { trackThen } from "@/lib/analytics-client";
 import { useT } from "@/lib/i18n-client";
+import { safeNext } from "@/lib/safe-next";
 
-export function LoginForm() {
+/** Đăng nhập Google rời khỏi trang và có thể quay về thiếu `?next=`, nên ghi nhớ tạm trong tab này. */
+const NEXT_KEY = "violit_login_next";
+
+function rememberNext(next: string | null) {
+  try {
+    if (next) sessionStorage.setItem(NEXT_KEY, next);
+    else sessionStorage.removeItem(NEXT_KEY);
+  } catch {
+    /* trình duyệt chặn lưu trữ: vẫn còn ?next= trên địa chỉ */
+  }
+}
+
+function takeRememberedNext(): string | null {
+  try {
+    const v = sessionStorage.getItem(NEXT_KEY);
+    sessionStorage.removeItem(NEXT_KEY);
+    return safeNext(v);
+  } catch {
+    return null;
+  }
+}
+
+export function LoginForm({ next = null }: { next?: string | null }) {
   const router = useRouter();
   const t = useT();
   const [ready, setReady] = useState(false);
@@ -18,11 +42,13 @@ export function LoginForm() {
 
   const finish = useCallback(async () => {
     const res = await establishServerSession();
-    if (res === "ok") {
-      router.replace("/dashboard");
+    if (res === "ok" || res === "created") {
+      await trackThen(res === "created" ? "sign_up" : "login");
+      const remembered = takeRememberedNext();
+      router.replace(next ?? remembered ?? "/dashboard");
       router.refresh();
     } else setError(t(res === "signups_closed" ? "lg.signupsClosed" : "lg.sessionErr"));
-  }, [router, t]);
+  }, [router, t, next]);
 
   async function run(fn: () => Promise<void>) {
     setBusy(true);
@@ -89,6 +115,7 @@ export function LoginForm() {
               url.searchParams.delete("logged_out");
               window.history.replaceState({}, "", url.pathname + url.search + url.hash);
             }
+            rememberNext(next);
             await vibeAuth().signInWithGoogle();
           })
         }

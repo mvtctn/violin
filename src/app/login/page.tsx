@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
+import { safeNext } from "@/lib/safe-next";
+import { alternates } from "@/lib/seo";
 import { getT } from "@/i18n/server";
 import { LangToggle } from "@/lib/i18n-client";
 import { ThemeToggle } from "@/lib/theme-client";
@@ -10,13 +12,14 @@ import { LoginForm } from "./login-form";
 
 export async function generateMetadata() {
   const { t } = await getT();
-  return { title: t("lg.signIn") };
+  return { title: t("lg.signIn"), alternates: alternates("/login") };
 }
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ logged_out?: string }> }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ logged_out?: string; next?: string | string[] }> }) {
   const [sp, { t }] = await Promise.all([searchParams, getT()]);
-  if (!sp.logged_out && (await getCurrentUser().catch(() => null))) redirect("/dashboard");
+  const next = safeNext(sp.next);
+  if (!sp.logged_out && (await getCurrentUser().catch(() => null))) redirect(next ?? "/dashboard");
   return (
     <main className="grid min-h-screen lg:grid-cols-2">
       <section className="relative hidden overflow-hidden lg:block">
@@ -42,7 +45,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </div>
           <h1 className="sr-only">{t("lg.welcome")} Violit</h1>
           <p className="mb-6 text-sm text-muted">{t("lg.desc")}</p>
-          <LoginForm />
+          <LoginForm next={next} />
         </div>
       </section>
     </main>

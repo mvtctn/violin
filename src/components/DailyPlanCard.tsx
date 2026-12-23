@@ -4,34 +4,27 @@ import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n-client";
 import { Icon } from "@/components/art/Icons";
 
-type SkillItem = { skill_key: string; accuracy: number; attempts: number; next_review_date: string };
+export type DailyPlanProps = {
+  nextLessonHref?: string;
+  nextLessonTitle?: string;
+  todayMin: number;
+  dailyGoalMin: number;
+  goalPct: number;
+  sched: { time: string; minutes: number; focus: string }[];
+  weekdayLabel: string;
+};
 
-const AXES = [
-  { key: "pitch", labelKey: "ai.pitch" },
-  { key: "rhythm", labelKey: "ai.rhythm" },
-  { key: "bowing", labelKey: "dp.bowing" },
-  { key: "strings", labelKey: "dp.strings" },
-  { key: "vibrato", labelKey: "ai.vibrato" },
-] as const;
-
-export function DailyPlanCard({ nextLessonHref, nextLessonTitle }: { nextLessonHref?: string; nextLessonTitle?: string }) {
+/** Bài tập hôm nay, mục tiêu và lịch tập, hiện thẳng trên trang Tổng quan. */
+export function DailyPlanCard({ nextLessonHref, nextLessonTitle, todayMin, dailyGoalMin, goalPct, sched, weekdayLabel }: DailyPlanProps) {
   const t = useT();
-  const [skills, setSkills] = useState<SkillItem[]>([]);
   const [running, setRunning] = useState(false);
   const [stepIdx, setStepIdx] = useState(0);
-  const [secsLeft, setSecsLeft] = useState(180);
-
-  useEffect(() => {
-    fetch("/api/skills")
-      .then((r) => r.json())
-      .then((d: { items?: SkillItem[] }) => setSkills(d.items ?? []))
-      .catch(() => undefined);
-  }, []);
+  const [secsLeft, setSecsLeft] = useState(0);
 
   const plan = [
+    { label: t("dp.tune"), mins: 2, href: "/tuner" },
     { label: t("dp.warmup"), mins: 3, href: "/intonation" },
-    { label: t("dp.weakSkill"), mins: 4, href: "/tuner" },
-    { label: nextLessonTitle ? t("dp.lesson", { t: nextLessonTitle }) : t("dp.repertoire"), mins: 5, href: nextLessonHref ?? "/ensemble" },
+    { label: nextLessonTitle ? t("dp.lesson", { t: nextLessonTitle }) : t("dp.repertoire"), mins: 7, href: nextLessonHref ?? "/ensemble" },
     { label: t("dp.review"), mins: 3, href: "/hero" },
   ];
 
@@ -52,95 +45,79 @@ export function DailyPlanCard({ nextLessonHref, nextLessonTitle }: { nextLessonH
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running, stepIdx]);
 
-  const valFor = (key: string) => {
-    const hit = skills.find((s) => s.skill_key === key);
-    return hit ? Math.max(15, Math.min(100, hit.accuracy)) : 52;
-  };
-
-  // Radar SVG
-  const cx = 75;
-  const cy = 75;
-  const R = 50;
-  const pts = AXES.map((a, i) => {
-    const ang = -Math.PI / 2 + (i * 2 * Math.PI) / AXES.length;
-    const v = valFor(a.key) / 100;
-    return {
-      x: cx + Math.cos(ang) * R * v,
-      y: cy + Math.sin(ang) * R * v,
-      lx: cx + Math.cos(ang) * (R + 16),
-      ly: cy + Math.sin(ang) * (R + 16),
-      label: t(a.labelKey),
-    };
-  });
+  function toggle() {
+    if (!running) {
+      setStepIdx(0);
+      setSecsLeft(plan[0].mins * 60);
+    }
+    setRunning(!running);
+  }
 
   return (
-    <div className="card grid gap-6 p-6 md:grid-cols-[1fr_180px]">
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+    <section className="card grid gap-6 p-5 sm:p-6 md:grid-cols-[1fr_240px]">
+      <div className="min-w-0 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-display text-xl text-gold">{t("dp.title")}</h2>
-            <p className="text-xs text-muted">{t("dp.subtitle")}</p>
+            <h2 className="font-display text-xl font-bold text-gold sm:text-2xl">{t("dp.title")}</h2>
+            <p className="text-sm text-muted">{t("dp.subtitle")}</p>
           </div>
-          <button
-            type="button"
-            className={`btn !py-2 text-xs ${running ? "btn-ghost" : "btn-gold"}`}
-            onClick={() => {
-              if (running) {
-                setRunning(false);
-              } else {
-                setStepIdx(0);
-                setSecsLeft(plan[0].mins * 60);
-                setRunning(true);
-              }
-            }}
-          >
-            <Icon name="clock" className="h-3.5 w-3.5" />
-            {running
-              ? `${String(Math.floor(secsLeft / 60)).padStart(2, "0")}:${String(secsLeft % 60).padStart(2, "0")}`
-              : t("dp.start")}
+          <button type="button" className="btn btn-ghost !py-2 text-sm tabular-nums" onClick={toggle}>
+            <Icon name="clock" className="h-4 w-4" />
+            {running ? `${String(Math.floor(secsLeft / 60)).padStart(2, "0")}:${String(secsLeft % 60).padStart(2, "0")}` : t("dp.start")}
           </button>
         </div>
-
-        <ol className="space-y-2 text-sm">
+        <ol className="space-y-2">
           {plan.map((item, i) => (
-            <li
-              key={item.label}
-              className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2 transition ${
-                running && i === stepIdx ? "border-gold/50 bg-gold/10" : "border-white/5 bg-white/[0.02]"
-              }`}
-            >
-              <Link href={item.href} className="truncate font-medium hover:text-gold">
-                {i + 1}. {item.label}
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                className={`flex min-h-11 items-center justify-between gap-3 rounded-xl border px-3 py-2 transition hover:border-gold/40 ${
+                  running && i === stepIdx ? "border-gold/50 bg-gold/10" : "border-white/10 bg-white/[0.02]"
+                }`}
+              >
+                <span className="min-w-0 font-medium">
+                  {i + 1}. {item.label}
+                </span>
+                <span className="shrink-0 text-sm text-muted">{t("d.minutes", { n: item.mins })}</span>
               </Link>
-              <span className="shrink-0 text-xs text-muted">{item.mins}m</span>
             </li>
           ))}
         </ol>
       </div>
 
-      {/* Skill Radar SVG */}
-      <div className="flex flex-col items-center justify-center">
-        <svg viewBox="0 0 150 150" className="h-36 w-36">
-          {[0.33, 0.66, 1].map((r) => (
-            <polygon
-              key={r}
-              fill="none"
-              stroke="#ffffff18"
-              points={AXES.map((_, i) => {
-                const ang = -Math.PI / 2 + (i * 2 * Math.PI) / AXES.length;
-                return `${cx + Math.cos(ang) * R * r},${cy + Math.sin(ang) * R * r}`;
-              }).join(" ")}
-            />
-          ))}
-          <polygon fill="#e2b45b33" stroke="#e2b45b" strokeWidth="1.5" points={pts.map((p) => `${p.x},${p.y}`).join(" ")} />
-          {pts.map((p) => (
-            <text key={p.label} x={p.lx} y={p.ly} textAnchor="middle" dominantBaseline="middle" fill="#b7aa9f" fontSize="8">
-              {p.label}
-            </text>
-          ))}
-        </svg>
-        <span className="text-[11px] text-muted">{t("dp.radar")}</span>
+      <div className="space-y-4 border-t border-white/10 pt-4 md:border-t-0 md:border-l md:pt-0 md:pl-6">
+        <div>
+          <div className="text-sm text-muted">{t("dp.goal")}</div>
+          <div className="mt-1 font-display text-3xl font-bold tabular-nums">
+            {todayMin}/{dailyGoalMin}
+          </div>
+          <div className="text-sm text-muted">{t("d.minPractice")}</div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
+            <div className="h-full rounded-full bg-gradient-to-r from-gold to-rose" style={{ width: `${goalPct}%` }} />
+          </div>
+        </div>
+        <div>
+          <div className="text-sm text-muted">
+            {t("d.scheduleFor")} {weekdayLabel}
+          </div>
+          {sched.length ? (
+            <ul className="mt-2 space-y-1.5">
+              {sched.map((s, i) => (
+                <li key={i} className="flex justify-between gap-2 rounded-lg bg-white/5 px-3 py-1.5 text-sm">
+                  <span className="min-w-0 truncate">
+                    {s.time} · {s.focus || t("d.practiceDefault")}
+                  </span>
+                  <span className="shrink-0 text-muted">{s.minutes}′</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Link href="/schedule" className="mt-1 inline-flex min-h-10 items-center text-sm text-gold hover:underline">
+              {t("d.makeSchedule")} →
+            </Link>
+          )}
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

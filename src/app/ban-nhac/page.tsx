@@ -80,9 +80,12 @@ export default async function PublicRepertoirePage() {
         </h1>
         <p className="mt-3 max-w-3xl text-cream/80">
           {en
-            ? `Explore ${songs.length}+ public-domain violin pieces. Every piece has its own interactive sheet page with audio play-along, bowings, fingerings, tempo control, mic pitch tracking, and free MusicXML download.`
-            : `Khám phá ${songs.length}+ bản nhạc violin miễn phí bản quyền. Mỗi bài đều có trang sheet riêng với nghe mẫu 4 bè, ký hiệu kéo vĩ, ngón bấm thế 1, chỉnh tempo, theo dõi micro và tải MusicXML miễn phí.`}
+            ? `Explore ${songs.length}+ public-domain violin pieces. Every piece has its own interactive sheet page with bowings, fingerings, tempo control, and audio you can play without an account. Sign in free for mic pitch tracking and MusicXML download. Pieces marked “Excerpt” contain a passage of the work, not the whole piece.`
+            : `Khám phá ${songs.length}+ bản nhạc violin miễn phí bản quyền. Mỗi bài đều có trang sheet riêng với nghe mẫu 4 bè không cần đăng nhập, ký hiệu kéo vĩ, ngón bấm thế 1 và chỉnh tempo. Đăng nhập miễn phí để chấm cao độ bằng micro và tải MusicXML. Bài ghi “Trích đoạn” chỉ gồm một đoạn của tác phẩm, không phải toàn bài.`}
         </p>
+        <Link href="/nghe-nhac" className="btn btn-gold mt-5">
+          {en ? `Listen to all ${songs.length} pieces` : `Nghe toàn bộ ${songs.length} bài`} →
+        </Link>
 
         <div className="mt-10 space-y-10">
           {GROUPS.map((g) => {
@@ -109,6 +112,7 @@ export default async function PublicRepertoirePage() {
                       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/5 pt-2.5 text-[11px] text-muted">
                         <span className="chip !px-2 !py-0.5">{s.bpm} BPM</span>
                         <span className="chip !px-2 !py-0.5">{s.beatsPerBar}/4</span>
+                        {s.excerpt && <span className="chip !border-teal/40 !px-2 !py-0.5 !text-teal">{en ? "Excerpt" : "Trích đoạn"}</span>}
                         <span className="ml-auto text-gold">{en ? "View sheet →" : "Xem sheet →"}</span>
                       </div>
                     </Link>

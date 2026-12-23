@@ -2,7 +2,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { useLang, useT } from "@/lib/i18n-client";
 import { Icon } from "@/components/art/Icons";
@@ -35,6 +35,8 @@ export function PracticeStudio({
   const en = useLang() === "en";
   const router = useRouter();
   const timer = usePracticeTimer();
+  // `timer` đổi mỗi lần đồng hồ nhích; hai hàm này thì cố định, nên callback bên dưới không đổi theo
+  const { notifyToolActive, confirmStillPracticing } = timer;
 
   const [tab, setTab] = useState<TabId>("metronome");
   const [metroOn, setMetroOn] = useState(false);
@@ -88,31 +90,38 @@ export function PracticeStudio({
   const handleMetroActive = useCallback(
     (on: boolean) => {
       setMetroOn(on);
-      if (on) timer.notifyToolActive("metronome");
+      if (on) notifyToolActive("metronome");
     },
-    [timer],
+    [notifyToolActive],
   );
   const handleDroneActive = useCallback(
     (on: boolean) => {
       setDroneOn(on);
-      if (on) timer.notifyToolActive("drone");
+      if (on) notifyToolActive("drone");
     },
-    [timer],
+    [notifyToolActive],
   );
   const handleRecActive = useCallback(
     (on: boolean) => {
       setRecOn(on);
-      if (on) timer.notifyToolActive("recording");
+      if (on) notifyToolActive("recording");
     },
-    [timer],
+    [notifyToolActive],
   );
   const handleTunerActive = useCallback(
     (on: boolean) => {
       setTunerOn(on);
-      if (on) timer.notifyToolActive("tuner");
+      if (on) notifyToolActive("tuner");
     },
-    [timer],
+    [notifyToolActive],
   );
+
+  // Đang ghi âm là đang tập: không để đồng hồ coi là ngồi không rồi tự dừng
+  useEffect(() => {
+    if (!recOn) return;
+    const id = window.setInterval(confirmStillPracticing, 30_000);
+    return () => clearInterval(id);
+  }, [recOn, confirmStillPracticing]);
 
   const tabs: { id: TabId; label: string; icon: string; active: boolean }[] = [
     { id: "metronome", label: t("p.metronome"), icon: "metronome", active: metroOn },

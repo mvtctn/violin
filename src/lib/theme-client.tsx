@@ -77,7 +77,7 @@ export function ThemeToggle({ compact = false, className = "" }: { compact?: boo
       aria-label={label}
       title={label}
       className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/5 text-xs font-semibold text-cream/85 transition hover:border-gold/50 hover:text-gold ${
-        compact ? "h-8 w-8 p-0 sm:h-8 sm:w-auto sm:px-2.5" : "px-3 py-1.5"
+        compact ? "h-10 w-10 p-0 sm:h-8 sm:w-auto sm:px-2.5" : "px-3 py-1.5"
       } ${className}`}
     >
       {isLight ? (

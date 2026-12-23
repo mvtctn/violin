@@ -5,6 +5,15 @@
 @import "@fontsource/be-vietnam-pro/700.css";
 @import "@fontsource/noto-music/400.css";
 
+/* Máy tính bảng nằm ngang trong khung không cuộn được (phòng hòa tấu của học viên): dùng cho bố cục thấp. */
+@custom-variant tablet-fit {
+  @media (min-width: 48rem) and (max-width: 79.99rem) and (orientation: landscape) {
+    [data-tablet-fit] & {
+      @slot;
+    }
+  }
+}
+
 @theme {
   --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
@@ -72,8 +81,13 @@ h2, h3, h4 {
   box-shadow: 0 10px 40px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   backdrop-filter: blur(8px);
 }
+/* Trong lớp components để hidden / sm:hidden… của Tailwind còn thắng được */
+@layer components {
+  .btn {
+    display: inline-flex;
+  }
+}
 .btn {
-  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
@@ -494,18 +508,43 @@ html[data-theme="light"] .violet-glass-card {
   box-shadow: 0 0 28px 2px rgba(125, 77, 229, 0.55);
 }
 
-/* Vùng chạm tối thiểu 40px trên màn hình cảm ứng */
-@media (pointer: coarse) {
-  .touch-area :is(button, select, summary, a.btn),
-  .touch-area input:not([type="checkbox"], [type="radio"], [type="range"]) {
+/* Điện thoại và màn hình cảm ứng: đích chạm đủ lớn cho ngón tay */
+button,
+a,
+summary,
+label {
+  touch-action: manipulation;
+}
+/* Thanh trượt trong hàng flex phải co lại được, nếu không sẽ đẩy nút bên cạnh ra ngoài */
+input[type="range"] {
+  min-width: 0;
+}
+@media (pointer: coarse), (max-width: 767px) {
+  .btn,
+  .input,
+  select {
+    min-height: 44px;
+  }
+  :where(button, summary) {
     min-height: 40px;
+  }
+  /* Nút chỉ có biểu tượng */
+  :where(button, a)[class*="place-items-center"],
+  .touch-area button {
     min-width: 40px;
-  }
-  .touch-area label:has(input) {
     min-height: 40px;
   }
-  .touch-area input[type="range"] {
-    height: 40px;
+  label:has(> input:is([type="checkbox"], [type="radio"])) {
+    min-height: 44px;
+  }
+  input[type="range"] {
+    min-height: 40px;
+  }
+  /* Dưới 16px thì iOS tự phóng to cả trang khi chạm vào ô nhập */
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
   }
 }
 

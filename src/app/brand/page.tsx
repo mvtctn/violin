@@ -5,7 +5,7 @@ import { ViolitLockup, ViolitMark, ViolitWordmark } from "@/components/art/Violi
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
 
 export const metadata = {
-  title: "Brand Guidelines · Violit",
+  title: "Brand Guidelines",
   robots: { index: false, follow: false },
 };
 

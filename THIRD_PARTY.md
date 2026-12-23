@@ -5,6 +5,182 @@
 - **VSCO 2 Community Edition** (Versilian Studios — Temple Block woodblock): **CC0 1.0 Universal**
 - **OpenAIR Impulse Responses** (University of York — Dixon Studio Theatre, Central Hall, York Minster): **CC-BY 4.0 / CC-BY**
 
+## Sheet Music Sources
+Only melodies in the public domain were used. Keys were transposed and accompaniment chords were derived for this app.
+- **Mutopia Project** (mutopiaproject.org): Bach, Vivaldi, Mozart, Beethoven, Brahms, Chopin, Satie, Pachelbel and others — **Public Domain / CC BY / CC BY-SA**, per piece
+- **OpenScore Lieder Corpus** (Schubert, Brahms, Fauré songs): **CC0 1.0**
+- **Wikipedia** score examples (folk songs, carols, symphony themes): **CC BY-SA 4.0**
+- **Essen Folksong Collection** (`ccarh/essen-folksong-collection`): "Song of the Wind"
+- **SBurrell23/Sheets** and **baobach/abc_search** (ABC transcriptions of public-domain works; no licence stated by the repositories)
+- **yetist/music-score**: "Go Tell Aunt Rhody"
+
+### Source per song (song id)
+- Traditional tunes written out from common knowledge, not checked against a printed source: au-clair, sakura, cuckoo-song
+- abcnotation: P9aZReN: tchaikovsky-nutcracker
+- abcnotation: PMWUhzg: czardas, czardas-monti
+- abcnotation: PXeDX6Q: mozart-papageno
+- abcnotation: QK6oiwS: salut-damour, salut-damour-elgar
+- abcnotation: QTTy7qJ: bourree-handel
+- abcnotation: Qb1RdU1: chopin-waltz-am
+- abcnotation: QejujTS: meditation-thais, thais-meditation
+- abcnotation: QwU9SEJ: hunters-chorus
+- abcnotation: Vzkn9hD: wohlfahrt-45-2
+- abcnotation: WpSwxE3: gossec-gavotte, gavotte-gossec
+- abcnotation: XxaVJrd: kreisler-liebesleid
+- abcnotation: Yexc75b: wohlfahrt-45-1
+- abcnotation: Zebw692: kuhlau-sonatina-op55-1
+- abcnotation: aRX9xue: bach-gavotte-d
+- abcnotation: aS965mV: handel-largo
+- abcnotation: am1izGu: massenet-elegie
+- abcnotation: bxvLVr7: verdi-brindisi
+- abcnotation: cPF7Q9o: long-long-ago
+- abcnotation: cXD4w2x: dvorak-slavonic-2
+- abcnotation: cuJ3kDV: bach-badinerie
+- abcnotation: dSH297g: beethoven-minuet-g
+- abcnotation: dZ4SvE7: wohlfahrt-45-4
+- abcnotation: dokoaDF: kreisler-schon-rosmarin
+- abcnotation: eTxzwns: pastoral-theme
+- https://en.wikipedia.org/wiki/Amazing_Grace: amazing-grace
+- https://en.wikipedia.org/wiki/Auld_Lang_Syne: auld-lang-syne
+- https://en.wikipedia.org/wiki/Boil_Them_Cabbage_Down: boil-cabbage
+- https://en.wikipedia.org/wiki/For_He's_a_Jolly_Good_Fellow: jolly-fellow
+- https://en.wikipedia.org/wiki/H%C3%A4nschen_klein: lightly-row
+- https://en.wikipedia.org/wiki/Happy_Birthday_to_You: happy-birthday
+- https://en.wikipedia.org/wiki/Ihr_Kinderlein%2C_kommet: o-come-little, o-come-little-children
+- https://en.wikipedia.org/wiki/Londonderry_Air: danny-boy
+- https://en.wikipedia.org/wiki/M%C3%A1_vlast: moldau
+- https://en.wikipedia.org/wiki/Scarborough_Fair_(ballad): scarborough-fair
+- https://en.wikipedia.org/wiki/Silent_Night: silent-night
+- https://en.wikipedia.org/wiki/Symphony_No._94_(Haydn): haydn-surprise
+- https://en.wikipedia.org/wiki/Symphony_No._9_(Beethoven): ode
+- https://en.wikipedia.org/wiki/Thine_Be_the_Glory: chorus-judas-maccabaeus
+- https://en.wikipedia.org/wiki/Violin_Concerto_(Mendelssohn): mendelssohn-concerto
+- https://github.com/OpenScore/Lieder: brahms-lullaby, apres-un-reve, ave-maria, schubert-serenade, schubert-trout, ave-maria-schubert
+- https://github.com/SBurrell23/Sheets: new-world-easy, jingle-bells, greensleeves-easy, oh-susanna, sleeping-beauty, humoresque, swan-lake, morning-mood, traumerei, shenandoah, nessun-dorma, waltz-of-flowers, barcarolle, clair-de-lune, jesu-joy, turkish-march, mozart-40, the-swan, hungarian-dance-5, handel-hornpipe, boccherini-minuet, beethoven-moonlight, beethoven-sym7, schubert-marche-militaire, mendelssohn-wedding, chopin-nocturne-eb, tchaikovsky-sugar-plum, tchaikovsky-june, grieg-solveig, strauss-blue-danube, strauss-radetzky, bizet-habanera, bizet-toreador, verdi-la-donna, rossini-william-tell, offenbach-cancan, puccini-o-mio, elgar-pomp
+- https://github.com/ccarh/essen-folksong-collection: song-of-wind
+- https://github.com/yetist/music-score: aunt-rhody
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1043/concerto-in-d-minor/concerto-in-d-minor-lys/solo_violin2_1.ly: bach-double, double-concerto-bach
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1068/bach_air_bmv_1068/bach_air_bmv_1068.ly: bach-air, air-on-g-string
+- https://www.mutopiaproject.org/ftp/BachJS/BWV508/BistDuBeiMir/BistDuBeiMir.ly: bist-du-bei-mir
+- https://www.mutopiaproject.org/ftp/BachJS/BWV996/bourree/bourree.ly: bach-bouree
+- https://www.mutopiaproject.org/ftp/BachJS/BWVAnh114/anna-magdalena-04/anna-magdalena-04.ly: minuet, minuet-3-bach
+- https://www.mutopiaproject.org/ftp/BachJS/BWVAnh116/anna-magdalena-07/anna-magdalena-07.ly: minuet-2-bach
+- https://www.mutopiaproject.org/ftp/BachJS/BWVAnh126/anna-magdalena-22/anna-magdalena-22.ly: musette-d, musette-bach
+- https://www.mutopiaproject.org/ftp/BeethovenLv/O13/pathetique-2/pathetique-2.ly: beethoven-pathetique
+- https://www.mutopiaproject.org/ftp/BeethovenLv/WoO59/fur_Elise_WoO59/fur_Elise_WoO59.ly: fur-elise
+- https://www.mutopiaproject.org/ftp/BrahmsJ/O39/waltz-op39-15/waltz-op39-15.ly: brahms-waltz-a
+- https://www.mutopiaproject.org/ftp/ChopinFF/O28/Chop-28-4/Chop-28-4.ly: chopin-prelude-e
+- https://www.mutopiaproject.org/ftp/GriegE/O46/Dans_l_antre_du_roi_de_la_montagne/Dans_l_antre_du_roi_de_la_montagne.ly: mountain-king
+- https://www.mutopiaproject.org/ftp/KuhlauF/O20/sonatine-1-allegro/sonatine-1-allegro.ly: kuhlau-sonatina-op20-1
+- https://www.mutopiaproject.org/ftp/MozartWA/AveverumM/AveverumM.ly: mozart-ave-verum
+- https://www.mutopiaproject.org/ftp/MozartWA/KV525/MozartWA-KV525/: eine-kleine, mozart-romanze
+- https://www.mutopiaproject.org/ftp/PachelbelJ/Canon_per_3_Violini_e_Basso/: canon
+- https://www.mutopiaproject.org/ftp/PaganiniN/O1/Caprice_24/Caprice_24.ly: paganini-caprice-24
+- https://www.mutopiaproject.org/ftp/SatieE/Gnossienne/no_1/no_1.ly: gnossienne-1
+- https://www.mutopiaproject.org/ftp/SatieE/gymnopedie_1/gymnopedie_1.ly: gymnopedie-1
+- https://www.mutopiaproject.org/ftp/VivaldiA/O3/vivaldi-o3/vivaldi-o3-lys/6/notes1.ily: vivaldi-rv356, concerto-a-minor-1-vivaldi
+- https://www.mutopiaproject.org/ftp/VivaldiA/O3/vivaldi-o3/vivaldi-o3-lys/6/notes3.ily: concerto-a-minor-3-vivaldi
+- https://www.mutopiaproject.org/ftp/VivaldiA/O8/autumn/autumn-lys/autumn1.ly: vivaldi-autumn-easy
+- https://www.mutopiaproject.org/ftp/VivaldiA/O8/spring/spring-lys/spring1.ly: vivaldi-spring
+- https://www.mutopiaproject.org/ftp/VivaldiA/O8/summer/summer-lys/summer3.ly: vivaldi-summer
+- https://www.mutopiaproject.org/ftp/VivaldiA/O8/winter/winter-lys/winter2.ly: vivaldi-winter
+
+### 100 pieces added in migrations 0026–0027 (song id)
+Mutopia files are CC0, CC BY 4.0 or CC BY-SA 4.0 as stated in each file; Wikipedia scores are CC BY-SA 4.0. Changes made: transposed to suit the violin, repeats written once unless the form needs them, double stops reduced to the top line.
+Accompaniment chords come from the other parts of the score, except for 35 pieces whose source has the melody only; there the chords were derived from the melody: row-your-boat, london-bridge, pop-goes-the-weasel, alouette, pont-avignon, michael-row, gedanken-sind-frei, kommt-ein-vogel, mond-ist-aufgegangen, away-in-a-manger, red-river-valley, bella-ciao, skye-boat-song, midnight-clear, o-little-town, o-holy-night, muss-i-denn, stenka-razin, arirang, mo-li-hua, la-cucaracha, korobeiniki, songs-my-mother, neapolitan-dance, garryowen, girl-i-left-behind, irish-washerwoman, st-patricks-day, soldiers-joy, turkey-in-the-straw, arkansas-traveler, sailors-hornpipe, fishers-hornpipe, devils-dream, eccles-grave.
+Bach's works for solo violin and solo cello are kept unaccompanied: bach-cello-prelude, bach-gavotte-rondeau, bach-gigue-e, bach-allemande-dm, bach-corrente-dm, bach-giga-dm, bach-borea, bach-allegro-am, bach-allegro-assai, bach-presto-gm, bach-preludio-e.
+- https://en.wikipedia.org/wiki/Alouette_(song): alouette
+- https://en.wikipedia.org/wiki/Angels_We_Have_Heard_on_High: angels-we-have-heard
+- https://en.wikipedia.org/wiki/Arirang: arirang
+- https://en.wikipedia.org/wiki/Away_in_a_Manger: away-in-a-manger
+- https://en.wikipedia.org/wiki/Bella_ciao: bella-ciao
+- https://en.wikipedia.org/wiki/Der_Mond_ist_aufgegangen: mond-ist-aufgegangen
+- https://en.wikipedia.org/wiki/Die_Gedanken_sind_frei: gedanken-sind-frei
+- https://en.wikipedia.org/wiki/Es_ist_ein_Ros_entsprungen: es-ist-ein-ros
+- https://en.wikipedia.org/wiki/God_Rest_Ye_Merry%2C_Gentlemen: god-rest-ye
+- https://en.wikipedia.org/wiki/Hark!_The_Herald_Angels_Sing: hark-the-herald
+- https://en.wikipedia.org/wiki/Hava_Nagila: hava-nagila
+- https://en.wikipedia.org/wiki/It_Came_Upon_the_Midnight_Clear: midnight-clear
+- https://en.wikipedia.org/wiki/Joy_to_the_World: joy-to-the-world
+- https://en.wikipedia.org/wiki/Kommt_ein_Vogel_geflogen: kommt-ein-vogel
+- https://en.wikipedia.org/wiki/Korobeiniki: korobeiniki
+- https://en.wikipedia.org/wiki/La_Cucaracha: la-cucaracha
+- https://en.wikipedia.org/wiki/London_Bridge_Is_Falling_Down: london-bridge
+- https://en.wikipedia.org/wiki/Michael%2C_Row_the_Boat_Ashore: michael-row
+- https://en.wikipedia.org/wiki/Mo_Li_Hua: mo-li-hua
+- https://en.wikipedia.org/wiki/Muss_i_denn: muss-i-denn
+- https://en.wikipedia.org/wiki/My_Bonnie_Lies_over_the_Ocean: my-bonnie
+- https://en.wikipedia.org/wiki/O_Little_Town_of_Bethlehem: o-little-town
+- https://en.wikipedia.org/wiki/O_Tannenbaum: o-tannenbaum
+- https://en.wikipedia.org/wiki/Pop_Goes_the_Weasel: pop-goes-the-weasel
+- https://en.wikipedia.org/wiki/Red_River_Valley_(song): red-river-valley
+- https://en.wikipedia.org/wiki/Row%2C_Row%2C_Row_Your_Boat: row-your-boat
+- https://en.wikipedia.org/wiki/Shchedryk_(song): carol-of-the-bells
+- https://en.wikipedia.org/wiki/Stenka_Razin: stenka-razin
+- https://en.wikipedia.org/wiki/Sur_le_Pont_d'Avignon: pont-avignon
+- https://en.wikipedia.org/wiki/The_Skye_Boat_Song: skye-boat-song
+- https://en.wikipedia.org/wiki/Waltzing_Matilda: waltzing-matilda
+- https://github.com/OpenScore/Lieder/blob/main/scores/Satie,_Erik/_/Je_te_veux/lc6986302.mscx: je-te-veux
+- https://github.com/cuthbertLab/music21/tree/master/music21/corpus/ryansMammoth: garryowen, girl-i-left-behind, irish-washerwoman, st-patricks-day, soldiers-joy, turkey-in-the-straw, arkansas-traveler, sailors-hornpipe, fishers-hornpipe, devils-dream
+- https://www.mutopiaproject.org/ftp/AdamA/minuit_chretiens/minuit_chretiens.ly: o-holy-night
+- https://www.mutopiaproject.org/ftp/Anonymous/GoodKingWenceslas/GoodKingWenceslas.ly: good-king-wenceslas
+- https://www.mutopiaproject.org/ftp/Anonymous/Old100-orig/Old100-orig.ly: old-hundredth
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1001/bwv-1001_4/bwv-1001_4.ly: bach-presto-gm
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1002/partita-1/partita-1-lys/7.ly: bach-borea
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1003/bwv-1003_4/bwv-1003_4.ly: bach-allegro-am
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1004/bwv-1004_1/bwv-1004_1.ly: bach-allemande-dm
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1004/bwv-1004_2/bwv-1004_2.ly: bach-corrente-dm
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1004/bwv-1004_4_giga/bwv-1004_4_giga.ly: bach-giga-dm
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1005/bwv-1005_4/bwv-1005_4.ly: bach-allegro-assai
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1006/bwv-1006_1/bwv-1006_1.ly: bach-preludio-e
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1006/bwv-1006_3/bwv-1006_3.ly: bach-gavotte-rondeau
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1006/bwv-1006_7/bwv-1006_7.ly: bach-gigue-e
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1007/bwv1007/bwv1007-lys/bwv1007_prelude.ly: bach-cello-prelude
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1031/bach_siciliano_bmv_1031/bach_siciliano_bmv_1031.ly: bach-siciliano
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1042/concerto-in-e-major/concerto-in-e-major-lys/solo_violin_1.ly: bach-e-major-concerto
+- https://www.mutopiaproject.org/ftp/BachJS/BWV1056/arioso/arioso.ly: bach-arioso
+- https://www.mutopiaproject.org/ftp/BeethovenLv/O40/Romanze_Opus40/Romanze_Opus40-lys/violinoprincipale.ly: beethoven-romance-g
+- https://www.mutopiaproject.org/ftp/BeethovenLv/O50/Romanze_Opus50/Romanze_Opus50-lys/violinoprincipale.ly: beethoven-romance-f
+- https://www.mutopiaproject.org/ftp/BeethovenLv/O61/violin_concerto_3/violin_concerto_3-lys/violinoprincipale.ly: beethoven-rondo
+- https://www.mutopiaproject.org/ftp/DvorakA/O55/dvorak-als-die-alte-mutter/dvorak-als-die-alte-mutter.ly: songs-my-mother
+- https://www.mutopiaproject.org/ftp/DykesJB/nicaea/nicaea.ly: holy-holy-holy
+- https://www.mutopiaproject.org/ftp/EcclesH/sonata/sonata.ly: eccles-grave
+- https://www.mutopiaproject.org/ftp/FaureG/O50/GF_pavane50/GF_pavane50-lys/GF_pavane50.ly: faure-pavane
+- https://www.mutopiaproject.org/ftp/FaureG/O56/faure_dolly_berceuse/faure_dolly_berceuse.ly: dolly-berceuse
+- https://www.mutopiaproject.org/ftp/FosterSC/hardtimes/hardtimes.ly: hard-times
+- https://www.mutopiaproject.org/ftp/FosterSC/oldfolks/oldfolks.ly: swanee-river
+- https://www.mutopiaproject.org/ftp/GiordanoG/caromioben/caromioben.ly: caro-mio-ben
+- https://www.mutopiaproject.org/ftp/GriegE/O46/03-anitrasdance/03-anitrasdance-lys/violiniI.ly: anitras-dance
+- https://www.mutopiaproject.org/ftp/HandelGF/BWV351/LaRej/LaRej.ly: la-rejouissance
+- https://www.mutopiaproject.org/ftp/HandelGF/HWV361/hwv361/hwv361-lys/HWV361-violin-2.ly: handel-sonata-a-2
+- https://www.mutopiaproject.org/ftp/HandelGF/HWV361/hwv361/hwv361-lys/HWV361-violin-4.ly: handel-sonata-a-4
+- https://www.mutopiaproject.org/ftp/HandelGF/hallelujah/hallelujah-lys/soprano.ly: hallelujah
+- https://www.mutopiaproject.org/ftp/HaydnFJ/Austria/Austria.ly: haydn-emperor-hymn
+- https://www.mutopiaproject.org/ftp/HolstGT/Thaxted/Thaxted.ly: jupiter-thaxted
+- https://www.mutopiaproject.org/ftp/HolstGT/cranham/cranham.ly: bleak-midwinter
+- https://www.mutopiaproject.org/ftp/JoplinS/entertainer/entertainer.ly: entertainer
+- https://www.mutopiaproject.org/ftp/LutherM/ein_feste_burg/ein_feste_burg.ly: ein-feste-burg
+- https://www.mutopiaproject.org/ftp/MartiniGB/Gavotte/Gavotte.ly: martini-gavotte
+- https://www.mutopiaproject.org/ftp/MonkWH/eventide/eventide.ly: abide-with-me
+- https://www.mutopiaproject.org/ftp/MozartWA/KV620/magicflute-14-aria/magicflute-14-aria-lys/MF14-Arie.ly: queen-of-night
+- https://www.mutopiaproject.org/ftp/NeithardtA/O141/01-HomeSweetHome/01-HomeSweetHome.ly: home-sweet-home
+- https://www.mutopiaproject.org/ftp/NeithardtA/O141/02-BlueBells/02-BlueBells.ly: blue-bells-of-scotland
+- https://www.mutopiaproject.org/ftp/NeithardtA/O141/03-TheLastRoseOfSummer/03-TheLastRoseOfSummer.ly: last-rose-of-summer
+- https://www.mutopiaproject.org/ftp/RougetdeLisleCJ/Marseillaise1792/Marseillaise1792.ly: marseillaise
+- https://www.mutopiaproject.org/ftp/SatieE/gymnopedie_3/gymnopedie_3.ly: gymnopedie-3
+- https://www.mutopiaproject.org/ftp/SchubertF/D547/AnDieMusik/AnDieMusik.ly: an-die-musik
+- https://www.mutopiaproject.org/ftp/SchubertF/D780/MomentsNo3/MomentsNo3.ly: moment-musical-3
+- https://www.mutopiaproject.org/ftp/SchumannR/O15/SchumannOp15No01/SchumannOp15No01.ly: foreign-lands
+- https://www.mutopiaproject.org/ftp/SchumannR/O68/schumann-op68-01-melodie/schumann-op68-01-melodie.ly: schumann-melody
+- https://www.mutopiaproject.org/ftp/SchumannR/O68/schumann-op68-02-marche-militaire/schumann-op68-02-marche-militaire.ly: soldiers-march
+- https://www.mutopiaproject.org/ftp/SchumannR/O68/schumann-op68-10-gai-laboureur/schumann-op68-10-gai-laboureur.ly: happy-farmer
+- https://www.mutopiaproject.org/ftp/SilcherF/loreley/loreley.ly: loreley
+- https://www.mutopiaproject.org/ftp/TchaikovskyPI/O39/05MarchOfTheWoodenSoldiers/05MarchOfTheWoodenSoldiers.ly: wooden-soldiers
+- https://www.mutopiaproject.org/ftp/TchaikovskyPI/O39/16OldFrenchSong/16OldFrenchSong.ly: old-french-song
+- https://www.mutopiaproject.org/ftp/TchaikovskyPI/dansenapolitaine/dansenapolitaine.ly: neapolitan-dance
+- https://www.mutopiaproject.org/ftp/WadeJF/adeste/adeste.ly: adeste-fideles
+- https://www.mutopiaproject.org/ftp/WernerH/Heidenroeslein/Heidenroeslein.ly: heidenroslein-werner
+
 ## Software Packages Added
 - `smplr` — MIT License
 - `web-push` — MIT License

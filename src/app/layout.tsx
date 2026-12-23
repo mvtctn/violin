@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import "./globals.css";
 import { OG_TITLE, SITE_NAME, SITE_URL, TAGLINE, alternates, siteDesc } from "@/lib/seo";
 import { PwaRegister } from "@/components/PwaRegister";
+import { AnalyticsGate } from "@/components/analytics/AnalyticsGate";
 import { getLang } from "@/i18n/server";
 import { LangProvider } from "@/lib/i18n-client";
 import { ThemeProvider, type Theme } from "@/lib/theme-client";
@@ -55,6 +56,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <LangProvider lang={lang}>
             {children}
             <PwaRegister />
+            <AnalyticsGate />
           </LangProvider>
         </ThemeProvider>
       </body>

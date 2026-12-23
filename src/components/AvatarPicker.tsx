@@ -98,7 +98,7 @@ export function AvatarPicker({
               onClick={() => onChange(presetAvatarDataUrl(p.id, displayName || "V"))}
               title={p.label}
               aria-label={p.label}
-              className="h-7 w-7 rounded-full border border-white/25 transition hover:scale-105"
+              className="h-10 w-10 rounded-full border border-white/25 md:h-7 md:w-7 transition hover:scale-105"
               style={{ backgroundColor: p.bg }}
             />
           ))}

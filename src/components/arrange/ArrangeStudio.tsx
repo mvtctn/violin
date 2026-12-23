@@ -1,23 +1,26 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { arrange, easiestTranspose, melodyBars, newDoc, normalizeNotes, scaleTempo, shiftBars, transposeDoc } from "@/lib/arrange/arranger";
 import { arrangementToMidi, arrangementToMusicXML } from "@/lib/arrange/export";
 import { keyLabel, paletteFor, spellMidi } from "@/lib/arrange/harmony";
-import { extractNotes, rawToMelody, TranscribeError, type RawNote } from "@/lib/arrange/transcribe";
+import { decodeClip, hearNotes, type Clip } from "@/lib/arrange/listen";
+import { rawToMelody, TranscribeError, type RawNote } from "@/lib/arrange/transcribe";
 import { MAX_NOTES, STYLES, VIOLIN_HIGH, VIOLIN_LOW, type ArrangeDoc, type ArrangeStyle, type MelodyNote, type Meter, type MusicKey } from "@/lib/arrange/types";
 import type { SavedArrangement } from "@/lib/arrange/store";
-import { audio, playSpec } from "@/lib/audio/engine";
+import { playSpec } from "@/lib/audio/engine";
 import { api } from "@/lib/client";
 import { useLang } from "@/lib/i18n-client";
 import { Icon } from "@/components/art/Icons";
 import { PlayAlong } from "@/components/audio/PlayAlong";
+import { ClipPicker } from "./ClipPicker";
 import { MelodyEditor } from "./MelodyEditor";
 import { MAX_SECONDS, useMelodyRecorder, type Take } from "./useMelodyRecorder";
 
 const TX = {
   vi: {
     step: "Thu giai điệu",
-    how: "Mỗi lần một nốt: hát “la la”, huýt sáo hoặc kéo đàn, càng ít tiếng ồn càng chính xác. Tối đa 90 giây.",
+    how: "Hát “la la”, huýt sáo hoặc kéo đàn từng nốt một, tối đa 90 giây. Càng ít tiếng ồn càng chính xác.",
+    fileHint: "Tệp mp3, m4a, wav… đến 25 MB. Bài dài thì bạn chọn đoạn cần chép. Có nhạc đệm nhỏ hơn giai điệu vẫn chép được, nhưng có thể phải sửa thêm vài nốt.",
     privacy: "Âm thanh được xử lý ngay trên máy bạn và không gửi đi đâu. Khi lưu, chỉ nốt nhạc được lưu.",
     click: "Bật máy đếm nhịp (nên đeo tai nghe)",
     meter: "Loại nhịp",
@@ -71,6 +74,7 @@ const TX = {
     wav: "Âm thanh (WAV)",
     midi: "MIDI",
     xml: "Tổng phổ (MusicXML)",
+    mixed: "Bản thu có nhạc đệm nên mình chép giai điệu nổi nhất. Hãy nghe lại và sửa những nốt chưa đúng.",
     lowConf: "Nhịp của bản thu chưa rõ. Nếu nghe lệch, hãy đổi loại nhịp, dời vạch nhịp hoặc thu lại với máy đếm nhịp.",
     summary: (b: number, k: string) => `${b} ô nhịp · tông ${k}`,
     major: "trưởng",
@@ -79,7 +83,7 @@ const TX = {
       mic: "Không dùng được micro. Hãy cho phép quyền micro trong trình duyệt.",
       too_short: "Đoạn thu quá ngắn. Hãy thu ít nhất vài giây.",
       silent: "Không nghe thấy gì. Hãy kiểm tra micro và lại gần hơn.",
-      no_melody: "Chưa nghe ra giai điệu. Hãy thử nơi yên tĩnh hơn, chỉ một giọng hoặc một nhạc cụ.",
+      no_melody: "Chưa nghe ra giai điệu. Hãy thử nơi yên tĩnh hơn, hoặc bản thu có giai điệu nổi rõ hơn nhạc đệm.",
       decode: "Không đọc được tệp này. Hãy dùng tệp mp3, m4a, wav hoặc webm.",
       big: "Tệp quá lớn (tối đa 25 MB).",
       quota: "Bạn đã lưu 50 bản phối. Hãy xóa bớt để lưu thêm.",
@@ -97,7 +101,8 @@ const TX = {
   },
   en: {
     step: "Record a melody",
-    how: "One note at a time: sing “la la”, whistle or play. The quieter the room, the better. Up to 90 seconds.",
+    how: "Sing “la la”, whistle or play one note at a time, up to 90 seconds. The quieter the room, the better.",
+    fileHint: "An mp3, m4a or wav file up to 25 MB. For a long piece you choose the part to write down. Backing quieter than the melody is fine, though a few notes may need fixing.",
     privacy: "Audio is processed on your device and never uploaded. Saving stores only the notes.",
     click: "Use a metronome (headphones recommended)",
     meter: "Time signature",
@@ -151,6 +156,7 @@ const TX = {
     wav: "Audio (WAV)",
     midi: "MIDI",
     xml: "Full score (MusicXML)",
+    mixed: "This recording has backing music, so the most prominent melody was written down. Listen through and fix any wrong notes.",
     lowConf: "The beat in this recording is unclear. If it sounds off, change the time signature, move the barlines, or record again with the metronome.",
     summary: (b: number, k: string) => `${b} bars · key of ${k}`,
     major: "major",
@@ -159,7 +165,7 @@ const TX = {
       mic: "The microphone is unavailable. Allow microphone access in your browser.",
       too_short: "That was too short. Record at least a few seconds.",
       silent: "Nothing was heard. Check the microphone and move closer.",
-      no_melody: "No melody was recognised. Try a quieter place with a single voice or instrument.",
+      no_melody: "No melody was recognised. Try a quieter place, or a recording where the melody stands out from the backing.",
       decode: "This file could not be read. Use an mp3, m4a, wav or webm file.",
       big: "The file is too large (25 MB at most).",
       quota: "You have 50 saved arrangements. Delete some to save more.",
@@ -225,36 +231,41 @@ export function ArrangeStudio({ initialSaved }: { initialSaved: SavedArrangement
   const source = useRef<Source | null>(null);
   const [confidence, setConfidence] = useState(1);
   const fileRef = useRef<HTMLInputElement>(null);
-  const job = useRef(0);
+  const job = useRef<AbortController | null>(null);
+  const [mixed, setMixed] = useState(false);
+  /** Tệp dài đang chờ chọn đoạn. */
+  const [long, setLong] = useState<{ clip: Clip; take: Take; name?: string } | null>(null);
+  useEffect(() => () => job.current?.abort(), []);
 
   const clickBeats: Meter = meter || 4;
   const rec = useMelodyRecorder((take) => void analyze(take, { bpm: take.clickOrigin === null ? null : bpm, beats: meter || (take.clickOrigin === null ? null : clickBeats) }));
 
-  async function analyze(take: Take, hint: { bpm: number | null; beats: Meter | null }, name?: string) {
-    const run = ++job.current;
+  async function analyze(take: Take, hint: { bpm: number | null; beats: Meter | null }, name?: string, part?: { clip: Clip; start: number }) {
+    job.current?.abort();
+    const run = new AbortController();
+    job.current = run;
     setErr(null);
     setNote(null);
+    setLong(null);
     setProgress(0);
     try {
-      const buf = await audio()
-        .decodeAudioData(await take.blob.arrayBuffer())
-        .catch(() => null);
-      if (!buf) return setErr("decode");
-      const len = Math.min(buf.length, Math.ceil((MAX_SECONDS + 12) * buf.sampleRate));
-      const mono = new Float32Array(len);
-      for (let c = 0; c < buf.numberOfChannels; c++) {
-        const d = buf.getChannelData(c);
-        for (let i = 0; i < len; i++) mono[i] += d[i] / buf.numberOfChannels;
-      }
-      const raw = await extractNotes(mono, buf.sampleRate, { clickOrigin: take.clickOrigin, onProgress: (p) => run === job.current && setProgress(p) });
-      if (run !== job.current) return;
-      const r = rawToMelody(raw.slice(0, MAX_NOTES), { bpm: hint.bpm, beatsPerBar: hint.beats, clickOrigin: take.clickOrigin });
-      source.current = { raw, clickOrigin: take.clickOrigin, confidence: r.rhythmConfidence };
+      const clip = part?.clip ?? (await decodeClip(take.blob));
+      if (run.signal.aborted) return;
+      if (!clip) return setErr("decode");
+      // Bản thu trực tiếp có thêm ô đếm trước nên dư vài giây; tệp tải lên dài hơn thì để người dùng chọn đoạn
+      if (name !== undefined && !part && clip.seconds > MAX_SECONDS + 5) return setLong({ clip, take, name });
+      const from = Math.floor((part?.start ?? 0) * clip.sampleRate);
+      const samples = clip.samples.slice(from, from + Math.ceil((MAX_SECONDS + (part ? 0 : 12)) * clip.sampleRate));
+      const heard = await hearNotes(samples, clip.sampleRate, { clickOrigin: take.clickOrigin, signal: run.signal, onProgress: setProgress });
+      if (run.signal.aborted) return;
+      const r = rawToMelody(heard.raw.slice(0, MAX_NOTES), { bpm: hint.bpm, beatsPerBar: hint.beats, clickOrigin: take.clickOrigin });
+      source.current = { raw: heard.raw, clickOrigin: take.clickOrigin, confidence: r.rhythmConfidence };
       setConfidence(r.rhythmConfidence);
+      setMixed(heard.mixed);
       setDoc(newDoc(r.notes, r.bpm, r.beatsPerBar));
       setPast([]);
       setId(null);
-      setTitle((name ?? x.defTitle).slice(0, 80));
+      setTitle((name || x.defTitle).slice(0, 80));
       setDirty(true);
       setSel(null);
       setOrigUrl((old) => {
@@ -262,9 +273,9 @@ export function ArrangeStudio({ initialSaved }: { initialSaved: SavedArrangement
         return URL.createObjectURL(take.blob);
       });
     } catch (e) {
-      if (run === job.current) setErr(e instanceof TranscribeError ? e.code : "decode");
+      if (!run.signal.aborted) setErr(e instanceof TranscribeError ? e.code : "decode");
     } finally {
-      if (run === job.current) setProgress(null);
+      if (!run.signal.aborted) setProgress(null);
     }
   }
 
@@ -384,6 +395,7 @@ export function ArrangeStudio({ initialSaved }: { initialSaved: SavedArrangement
     setConfirmNew(false);
     source.current = null;
     setConfidence(1);
+    setMixed(false);
     setDoc(item.doc);
     setPast([]);
     setId(item.id);
@@ -479,7 +491,25 @@ export function ArrangeStudio({ initialSaved }: { initialSaved: SavedArrangement
               <div className="mx-auto h-2 max-w-sm overflow-hidden rounded-full bg-white/10">
                 <div className="h-full bg-gold transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
               </div>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => {
+                  job.current?.abort();
+                  setProgress(null);
+                }}
+              >
+                {x.cancel}
+              </button>
             </div>
+          ) : long ? (
+            <ClipPicker
+              clip={long.clip}
+              blob={long.take.blob}
+              en={en}
+              onPick={(start) => void analyze(long.take, { bpm: null, beats: meter || null }, long.name, { clip: long.clip, start })}
+              onCancel={() => setLong(null)}
+            />
           ) : recording ? (
             <div className="space-y-5 py-4 text-center">
               <div className="font-display text-5xl tabular-nums" aria-live={counting ? "assertive" : "off"}>
@@ -563,6 +593,7 @@ export function ArrangeStudio({ initialSaved }: { initialSaved: SavedArrangement
                   }}
                 />
               </div>
+              <p className="text-sm text-muted">{x.fileHint}</p>
               <p className="flex items-start gap-2 text-xs text-muted">
                 <Icon name="lock" className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {x.privacy}
               </p>
@@ -570,7 +601,7 @@ export function ArrangeStudio({ initialSaved }: { initialSaved: SavedArrangement
           )}
           {errBox}
         </section>
-        {progress === null && !recording && savedList}
+        {progress === null && !recording && !long && savedList}
       </div>
     );
   }
@@ -578,7 +609,7 @@ export function ArrangeStudio({ initialSaved }: { initialSaved: SavedArrangement
   /* ---------- Bước phối ---------- */
   const palette = paletteFor(doc.key);
   const easy = easiestTranspose(doc.key);
-  const small = "btn btn-ghost !px-3 !py-1.5 text-xs";
+  const small = "btn btn-ghost !px-3 !py-1.5 text-sm sm:text-xs";
   return (
     <div className="space-y-5">
       <section className="card space-y-4 p-4 sm:p-5">
@@ -609,6 +640,7 @@ export function ArrangeStudio({ initialSaved }: { initialSaved: SavedArrangement
           {x.summary(bars, keyLabel(doc.key))}
           {confirmNew ? ` · ${x.anewAsk}` : note ? ` · ${note}` : dirty ? ` · ${x.unsaved}` : ""}
         </p>
+        {mixed && <p className="rounded-xl border border-gold/30 bg-gold/10 px-4 py-2.5 text-sm">{x.mixed}</p>}
         {confidence < 0.45 && <p className="rounded-xl border border-gold/30 bg-gold/10 px-4 py-2.5 text-sm">{x.lowConf}</p>}
         {errBox}
         <div role="radiogroup" aria-label={x.style} className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -646,8 +678,8 @@ export function ArrangeStudio({ initialSaved }: { initialSaved: SavedArrangement
             setSel(i);
           }}
         />
-        <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label={x.melody}>
-          <b className="w-24 text-sm tabular-nums">{current ? `${spellMidi(current.m, doc.key)} · ${current.d}` : "–"}</b>
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center" role="toolbar" aria-label={x.melody}>
+          <b className="col-span-2 text-sm tabular-nums sm:w-24">{current ? `${spellMidi(current.m, doc.key)} · ${current.d}` : "–"}</b>
           <button type="button" className={small} disabled={!current} onClick={() => editNote((n) => ({ ...n, m: n.m + 1 }))}>{x.up}</button>
           <button type="button" className={small} disabled={!current} onClick={() => editNote((n) => ({ ...n, m: n.m - 1 }))}>{x.down}</button>
           <button type="button" className={small} disabled={!current} onClick={() => editNote((n) => ({ ...n, d: n.d - 0.25 }))}>{x.shorter}</button>
@@ -715,7 +747,7 @@ export function ArrangeStudio({ initialSaved }: { initialSaved: SavedArrangement
             />
           </label>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <button type="button" className={small} disabled={doc.bpm < 80} onClick={() => change(scaleTempo(doc, 0.5), true)}>{x.half}</button>
           <button type="button" className={small} disabled={doc.bpm > 100} onClick={() => change(scaleTempo(doc, 2), true)}>{x.dbl}</button>
           <button type="button" className={small} onClick={() => change(shiftBars(doc, -1), true)}>{x.barL}</button>

@@ -2,6 +2,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/client";
+import { safeNext } from "@/lib/safe-next";
 import { TIMEZONES } from "@/lib/timezones";
 import { useLang, useT } from "@/lib/i18n-client";
 import { AvatarPicker } from "./AvatarPicker";
@@ -28,8 +29,7 @@ export function WelcomeWizard({
   const lang = useLang();
   const router = useRouter();
   const params = useSearchParams();
-  const rawNext = params.get("next");
-  const nextUrl = rawNext && /^\/(?![/\\])/.test(rawNext) ? rawNext : null;
+  const nextUrl = safeNext(params.get("next"));
 
   const [step, setStep] = useState(1);
   const [role, setRole] = useState<"student" | "teacher">(initialRole === "teacher" ? "teacher" : "student");

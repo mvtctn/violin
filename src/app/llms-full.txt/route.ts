@@ -15,7 +15,7 @@ export function GET() {
     "## Tính năng chính",
     "- Hòa tấu mẫu thu thật tự host (FluidR3_GM MIT, VSCO-2-CE CC0, OpenAIR IRs CC-BY).",
     "- Tuner AudioWorklet YIN & Phòng luyện cao độ Drone (Just vs Equal Intonation).",
-    "- Violin Hero (trò chơi luyện nhịp), Lộ trình bài tập hôm nay (SM-2).",
+    "- Violin Hero (trò chơi luyện nhịp), Bài tập hôm nay (4 bước, khoảng 15 phút).",
     "- Bản nhạc tương tác & xuất/nhập MusicXML 3.1 (Beta).",
     "- Camera huấn luyện tư thế MediaPipe Pose & Hand chạy cục bộ trên trình duyệt (Beta).",
     "- Lớp học giáo viên / học viên (mã mời, giao bài, bình luận theo thời điểm, chấm điểm).",

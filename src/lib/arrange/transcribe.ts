@@ -1,12 +1,13 @@
 /**
- * Ghi âm → giai điệu: nhận cao độ (YIN), tách nốt, dò nhịp và lượng tử hóa về lưới phách.
+ * Ghi âm → giai điệu: nhận cao độ (pitch-track), tách nốt, dò nhịp và lượng tử hóa về lưới phách.
  * Thuần tính toán (không dùng Web Audio), chạy hoàn toàn trên máy người dùng: âm thanh không rời thiết bị.
- * Phạm vi: MỘT giai điệu đơn âm (hát, ngân, huýt sáo, violin, sáo…), nhịp chia đôi (chưa hỗ trợ liên ba).
+ * Phạm vi: MỘT giai điệu (hát, ngân, huýt sáo, violin, sáo…), có thể kèm nhạc đệm nhỏ hơn giai điệu; nhịp chia đôi (chưa hỗ trợ liên ba).
  */
+import { quantile, trackMelody, type Track } from "./pitch-track";
 import type { MelodyNote, Meter } from "./types";
 
-export type RawNote = { t: number; end: number; midi: number };
-type Track = { hop: number; midi: Float32Array; rms: Float32Array; gate: number };
+/** `c`: độ chắc chắn 0..1; `e`: độ lớn so với mức chung của bản thu. */
+export type RawNote = { t: number; end: number; midi: number; c?: number; e?: number };
 
 export type Transcription = {
   notes: MelodyNote[];
@@ -26,18 +27,15 @@ export class TranscribeError extends Error {
   }
 }
 
-const FMIN = 65;
-const FMAX = 2100;
-const HOP_SEC = 0.01;
-/** Độ trũng năng lượng để coi là kéo lại cùng nốt. Đo trên 234 nốt violin kéo liền: 0,68 cân bằng giữa sót và cắt nhầm. */
-const DIP = 0.68;
+/** Độ trũng của giai điệu để coi là kéo lại cùng nốt: thấp hơn thì sót, cao hơn thì rung cũng bị cắt. */
+const DIP = 0.74;
+/** Số khung (trên 12) mà bè đệm phải còn vang sau khi giai điệu vào. */
+const RING = 8;
+/** Đoạn đầu nhỏ hơn nốt sau chừng này thì coi là tiếng của bè đệm. */
+const STOLEN = 0.85;
 const median = (a: number[]) => {
   const s = [...a].sort((x, y) => x - y);
   return s.length ? s[s.length >> 1] : 0;
-};
-const quantile = (a: Float32Array, q: number) => {
-  const s = Float32Array.from(a).sort();
-  return s.length ? s[Math.min(s.length - 1, Math.floor(q * s.length))] : 0;
 };
 
 /** Hạ tần số lấy mẫu về ~22 kHz (lọc thông thấp trước để không chồng phổ). */
@@ -64,70 +62,6 @@ export function decimate(x: Float32Array, sr: number): { x: Float32Array; sr: nu
     y[i] = acc / sum;
   }
   return { x: y, sr: sr / k };
-}
-
-/** Cao độ từng khung 10 ms (NaN = không có tiếng). Nhả luồng định kỳ để giao diện không bị đứng. */
-async function trackPitch(input: Float32Array, inputSr: number, onProgress?: (p: number) => void): Promise<Track> {
-  const { x, sr } = decimate(input, inputSr);
-  const win = Math.round(sr * 0.035);
-  const tauMax = Math.ceil(sr / FMIN);
-  const tauMin = Math.max(2, Math.floor(sr / FMAX));
-  const hop = Math.max(1, Math.round(sr * HOP_SEC));
-  const frames = Math.max(0, Math.floor((x.length - win - tauMax) / hop));
-  const midi = new Float32Array(frames).fill(NaN);
-  const rms = new Float32Array(frames);
-  for (let f = 0; f < frames; f++) {
-    let e = 0;
-    for (let j = f * hop, end = j + win; j < end; j++) e += x[j] * x[j];
-    rms[f] = Math.sqrt(e / win);
-  }
-  const peak = quantile(rms, 0.95);
-  const floor = quantile(rms, 0.08);
-  const gate = Math.max(0.0015, peak * 0.05, Math.min(floor * 2.5, peak * 0.15));
-
-  const d = new Float32Array(tauMax + 1);
-  let lastYield = Date.now();
-  for (let f = 0; f < frames; f++) {
-    if (Date.now() - lastYield > 24) {
-      onProgress?.(f / frames);
-      await new Promise((r) => setTimeout(r, 0));
-      lastYield = Date.now();
-    }
-    if (rms[f] < gate) continue;
-    const o = f * hop;
-    let run = 0;
-    d[0] = 1;
-    for (let tau = 1; tau <= tauMax; tau++) {
-      let s = 0;
-      for (let j = o, end = o + win; j < end; j++) {
-        const df = x[j] - x[j + tau];
-        s += df * df;
-      }
-      run += s;
-      d[tau] = run > 0 ? (s * tau) / run : 1;
-    }
-    let best = -1;
-    for (let tau = tauMin; tau < tauMax; tau++) {
-      if (d[tau] < 0.15) {
-        while (tau + 1 < tauMax && d[tau + 1] < d[tau]) tau++;
-        best = tau;
-        break;
-      }
-    }
-    if (best < 0) {
-      let m = 0.35;
-      for (let tau = tauMin; tau < tauMax; tau++) if (d[tau] < m) [m, best] = [d[tau], tau];
-      if (best < 0) continue;
-    }
-    const a = d[best - 1];
-    const b = d[best];
-    const c = d[best + 1] ?? b;
-    const den = a - 2 * b + c;
-    const tau = best + (den > 1e-9 ? Math.max(-0.5, Math.min(0.5, (a - c) / (2 * den))) : 0);
-    midi[f] = 69 + 12 * Math.log2(sr / tau / 440);
-  }
-  onProgress?.(1);
-  return { hop: hop / sr, midi, rms, gate };
 }
 
 function smooth(midi: Float32Array): Float32Array {
@@ -194,7 +128,7 @@ function segment(tr: Track): RawNote[] {
   for (let i = 0; i < env.length; i++) {
     let s = 0;
     let n = 0;
-    for (let j = Math.max(0, i - 2); j <= Math.min(env.length - 1, i + 2); j++, n++) s += tr.rms[j];
+    for (let j = Math.max(0, i - 2); j <= Math.min(env.length - 1, i + 2); j++, n++) s += tr.env[j];
     env[i] = s / n;
   }
   const split: Seg[] = [];
@@ -216,15 +150,42 @@ function segment(tr: Track): RawNote[] {
     split.push({ a, b: s.b });
   }
 
-  const notes = split
+  const level = median(Array.from(tr.env).filter((v, i) => v > 0 && !Number.isNaN(m[i]))) || 1;
+  const notes: RawNote[] = split
     .filter((s) => s.b - s.a >= 6)
     .map((s) => {
       const pad = s.b - s.a > 14 ? 3 : 1;
       const vals: number[] = [];
       for (let i = s.a + pad; i < s.b - pad; i++) if (!Number.isNaN(m[i])) vals.push(m[i]);
-      return { t: s.a * tr.hop, end: s.b * tr.hop, midi: vals.length ? median(vals) : m[s.a] };
+      return {
+        t: s.a * tr.hop,
+        end: s.b * tr.hop,
+        midi: vals.length ? median(vals) : m[s.a],
+        c: median(Array.from(tr.conf.subarray(s.a, s.b))),
+        e: median(Array.from(tr.env.subarray(s.a, s.b))) / level,
+      };
     })
     .filter((n) => Number.isFinite(n.midi));
+
+  if (tr.mixed) {
+    // Lúc vừa vào nốt, bè đệm có thể nổi hơn giai điệu trong chốc lát: trả đoạn đó về nốt thật ngay sau
+    const rings = (n: RawNote, from: number) => {
+      const a = Math.round(from / tr.hop) + 2;
+      let hit = 0;
+      for (let f = a; f < a + 12; f++) if (f < m.length && tr.sounding(f, n.midi)) hit++;
+      return hit >= RING;
+    };
+    for (let i = notes.length - 2; i >= 0; i--) {
+      const n = notes[i];
+      const next = notes[i + 1];
+      if (n.end - n.t < 0.36 && next.t - n.end < 0.04 && next.end - next.t > 0.1 && n.e! < STOLEN * next.e! && rings(n, next.t)) {
+        next.t = n.t;
+        notes.splice(i, 1);
+      }
+    }
+    // Khe giữa hai nốt lộ ra bè đệm: nốt ngắn và nhỏ thì bỏ
+    for (let i = notes.length - 1; i >= 0; i--) if (notes[i].end - notes[i].t < 0.16 && notes[i].e! < 0.7) notes.splice(i, 1);
+  }
 
   // Sửa nhảy quãng 8 ngắn (họa âm) nếu hai nốt kề đều ở quãng kia
   for (let i = 1; i + 1 < notes.length; i++) {
@@ -387,6 +348,8 @@ export type TranscribeOptions = {
   beatsPerBar?: Meter | null;
   /** Giây trong bản thu ứng với phách 1 đầu tiên của máy đếm nhịp. */
   clickOrigin?: number | null;
+  /** Bản thu có nhạc đệm hay không; bỏ trống thì tự nhận. */
+  mixed?: boolean | null;
   onProgress?: (p: number) => void;
 };
 
@@ -429,19 +392,23 @@ export function rawToMelody(raw: RawNote[], opts: TranscribeOptions = {}): Omit<
   };
 }
 
-export async function extractNotes(samples: Float32Array, sampleRate: number, opts: TranscribeOptions = {}): Promise<RawNote[]> {
+/** `mixed`: nghe thấy nhạc đệm, nên phần chép có thể cần sửa nhiều hơn. */
+export type Heard = { raw: RawNote[]; mixed: boolean };
+
+export async function listen(samples: Float32Array, sampleRate: number, opts: TranscribeOptions = {}): Promise<Heard> {
   if (samples.length < sampleRate * 1.2) throw new TranscribeError("too_short");
-  const tr = await trackPitch(samples, sampleRate, opts.onProgress);
+  const low = decimate(samples, sampleRate);
+  const tr = await trackMelody(low.x, low.sr, { mixed: opts.mixed, onProgress: opts.onProgress });
   if (quantile(tr.rms, 0.95) < 0.003) throw new TranscribeError("silent");
   let raw = segment(tr);
   // Bỏ tiếng máy đếm nhịp lọt vào micro trong ô đếm trước
   if (opts.clickOrigin != null) raw = raw.filter((n) => n.t >= opts.clickOrigin! - 0.25);
   raw = snapPitch(raw);
   if (raw.length < 3) throw new TranscribeError("no_melody");
-  return raw;
+  return { raw, mixed: tr.mixed };
 }
 
 export async function transcribe(samples: Float32Array, sampleRate: number, opts: TranscribeOptions = {}): Promise<Transcription> {
-  const raw = await extractNotes(samples, sampleRate, opts);
+  const { raw } = await listen(samples, sampleRate, opts);
   return { ...rawToMelody(raw, opts), raw };
 }

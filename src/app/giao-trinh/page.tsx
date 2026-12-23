@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { LEVELS } from "@/content/curriculum";
 import { levelsFor } from "@/content/localize";
 import { getSongsFromDb } from "@/lib/songs-db";
 import { getLang } from "@/i18n/server";
@@ -12,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
   const en = lang === "en";
   return {
-    title: en ? "6-Level Violin Curriculum for Beginners" : "Giáo trình học Violin 6 cấp độ cho người mới",
+    title: en ? `${LEVELS.length}-Level Violin Curriculum for Beginners` : `Giáo trình học Violin ${LEVELS.length} cấp độ cho người mới`,
     description: en
       ? "Complete violin syllabus: anatomy, posture, bow hold, tuning, bowing, first position, reading notes, D/A/G major scales, vibrato and ensemble with piano & cello."
       : "Giáo trình violin chi tiết: cấu tạo đàn, tư thế, cầm vĩ, lên dây, kéo vĩ, thế bấm thứ nhất, đọc nốt, gam Rê–La–Sol trưởng, vibrato và hòa tấu với piano, cello.",

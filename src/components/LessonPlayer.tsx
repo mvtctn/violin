@@ -1,4 +1,5 @@
 "use client";
+import { track } from "@/lib/analytics-client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -6,6 +7,7 @@ import type { Lesson, Step } from "@/content/curriculum";
 import { songById } from "@/content/songs";
 import { songFor } from "@/content/localize";
 import { api } from "@/lib/client";
+import { saveTrial } from "@/lib/trial";
 import { useLang, useT } from "@/lib/i18n-client";
 import { ViolinParts } from "./ViolinArt";
 import { BowAnimation, BowHoldArt, NoteValues, PostureArt } from "./MusicArt";
@@ -110,6 +112,9 @@ function StepView({ step, guestMode = false }: { step: Step; guestMode?: boolean
   }
 }
 
+/** Điểm đạt, giống mức máy chủ chấm. */
+const PASS = 60;
+
 export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLabel, alreadyDone, guestMode = false }: { lesson: Lesson; levelTitle: string; levelColor: string; nextHref: string | null; nextLabel: string; alreadyDone: boolean; guestMode?: boolean }) {
   const router = useRouter();
   const t = useT();
@@ -123,7 +128,9 @@ export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLab
 
   async function submit(score: number, extra: ScoreExtra = {}) {
     if (guestMode) {
-      const passed = score >= 70;
+      const passed = score >= PASS;
+      track("trial_lesson_complete", { passed });
+      if (passed && extra.answers) saveTrial({ lessonId: lesson.id, answers: extra.answers, at: Date.now() });
       setResult({ passed, xp: passed ? 25 : 0, score, self: extra.self });
       return;
     }
@@ -141,10 +148,12 @@ export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLab
   }
 
   const ex = lesson.exercise;
+  // Trang học thử đã có tiêu đề chính riêng
+  const Title = guestMode ? "h2" : "h1";
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <Link href={guestMode ? "/giao-trinh" : "/learn"} className="text-muted hover:text-cream">
+        <Link href={guestMode ? "/giao-trinh" : "/learn"} className="inline-flex min-h-10 items-center text-muted hover:text-cream">
           {t("l.path")}
         </Link>
         <span className="chip" style={{ background: levelColor + "30" }}>
@@ -155,7 +164,7 @@ export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLab
       <div className="mb-6 flex items-center gap-4">
         <IconTile emoji={lesson.icon} color={levelColor} size="lg" />
         <div>
-          <h1 className="font-display text-3xl font-bold sm:text-4xl">{lesson.title}</h1>
+          <Title className="font-display text-3xl font-bold sm:text-4xl">{lesson.title}</Title>
           <p className="text-muted">
             {lesson.summary} · {t("l.minutes", { n: lesson.minutes })}
           </p>
@@ -192,7 +201,7 @@ export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLab
                   </button>
                   {result.passed && guestMode && (
                     <Link href="/login" className="btn btn-gold">
-                      {lang === "en" ? "Sign in free to save progress & unlock Lesson 2 →" : "Đăng nhập miễn phí để lưu tiến độ & học Bài 2 →"}
+                      {lang === "en" ? "Sign up free to keep this result and open Lesson 2 →" : "Đăng ký miễn phí để giữ kết quả và mở Bài 2 →"}
                     </Link>
                   )}
                   {result.passed && !guestMode && nextHref && (
