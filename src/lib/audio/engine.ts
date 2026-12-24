@@ -6,7 +6,7 @@
  * - Piano & Harpsichord sạch tiếng, không vỡ/rè khi đánh hợp âm dày
  * - Phòng hòa nhạc stereo mượt + bộ giới hạn đỉnh (brickwall limiter) chống méo tiếng tuyệt đối
  */
-import { Sampler as SampleBank } from "smplr";
+import { Scheduler, Sampler as SampleBank } from "smplr";
 import { chordMidis, midiToFreq, noteToMidi, parseSeq } from "@/lib/music";
 import { attackCut, trimmed } from "./attack";
 import { getA4 } from "./tuning";
@@ -164,11 +164,13 @@ export function preloadEnsembleSamples(_instruments: InstrumentName[] = ["woodbl
   };
 
   samplePromise = (async () => {
+    // smplr mặc định giữ nốt lại tới 200 ms trước giờ phát, máy bận hơn thế là hụt nốt: giao thẳng cho Web Audio
+    const scheduler = Scheduler(c, { lookaheadMs: 5000 });
     const loadSf = async ({ key, pan, gain, reverb }: { key: SfKey; pan: number; gain: number; reverb: number }) => {
       try {
         const buffers = await loadNotes(c, `/samples/fluidr3/${key}-mp3.js.gz`);
         const bus = makeBus(gain, pan, undefined, reverb);
-        const sf = new SampleBank(c, { buffers, destination: bus });
+        const sf = new SampleBank(c, { buffers, destination: bus, scheduler });
         const boost = c.createGain();
         boost.gain.value = SF_GAIN;
         sf.output.addInsert(boost);
@@ -693,6 +695,8 @@ export class Ensemble {
   private from = -Infinity;
   /** Độ trễ loa đã làm mượt: trình duyệt báo số nhảy vài ms mỗi lần hỏi, dùng thẳng thì con trỏ rung. */
   private lag = 0;
+  /** Số giây lập lịch trước. Khi ghi âm cần dài hơn để máy bận hoặc tab bị che không làm nhạc ngắt quãng. */
+  lookahead = 0.35;
 
   private stopActive(fadeSec = 0.03) {
     if (this.timer !== null) {
@@ -831,7 +835,7 @@ export class Ensemble {
     const scheduleAhead = () => {
       if (!this.running || this.paused) return;
       const now = c.currentTime;
-      const horizon = now + 0.35;
+      const horizon = now + this.lookahead;
 
       if (this.nodes.length > 64) {
         this.nodes = this.nodes.filter((n) => n.end > now - 0.1);

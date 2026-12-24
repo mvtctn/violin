@@ -1,9 +1,19 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { audio, Ensemble } from "@/lib/audio/engine";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { audio, Ensemble, getAudioLatency, getMasterVolume, makeBus, preloadEnsembleSamples, setMasterVolume, type Mix } from "@/lib/audio/engine";
+import { getMicDelay } from "@/lib/audio/tuning";
+import { parseSeq } from "@/lib/music";
 import { songById } from "@/content/songs";
 import { useLang } from "@/lib/i18n-client";
+import { Staff } from "../MusicArt";
 import { RecordingReport } from "./RecordingReport";
+
+const BACKING: Mix = { violin: false, viola: true, piano: true, cello: true, click: false };
+const MAX_SECONDS = 180;
+/** Không đeo tai nghe: phát phần đệm nhỏ lại để tiếng loa không át tiếng đàn trong micro. */
+const SPEAKER_VOLUME = 0.4;
+
+const within = (p: Promise<unknown>, ms: number) => Promise.race([p.catch(() => undefined), new Promise((ok) => setTimeout(ok, ms))]);
 
 function pickMime() {
   for (const m of ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"]) if (typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)) return m;
@@ -29,7 +39,7 @@ export function Recorder({
   onActiveChange?: (rec: boolean) => void;
 }) {
   const en = useLang() === "en";
-  const [state, setState] = useState<"idle" | "rec" | "review" | "saving">("idle");
+  const [state, setState] = useState<"idle" | "starting" | "rec" | "review" | "saving">("idle");
   const [err, setErr] = useState<string | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
@@ -39,12 +49,37 @@ export function Recorder({
   const [levels, setLevels] = useState<number[]>(Array(40).fill(0));
   const rec = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
-  const t0 = useRef(0);
+  /** Tăng lên mỗi lần bắt đầu/hủy, để bước chờ cũ biết mình đã hết hiệu lực. */
+  const run = useRef(0);
   const timer = useRef(0);
   const src = useRef<MediaStreamAudioSourceNode | null>(null);
   const raf = useRef(0);
   const ens = useRef<Ensemble | null>(null);
   const song = songId ? songById(songId) : undefined;
+  const [headphones, setHeadphones] = useState(false);
+  /** Vị trí trên bản nhạc tính bằng phách, âm khi đang đếm vào; null khi nhạc không chạy. */
+  const [pos, setPos] = useState<number | null>(null);
+  const [together, setTogether] = useState(false);
+  /** Giây trong bản thu ứng với phách đầu tiên của bài; null khi thu không có phần đệm. */
+  const musicAt = useRef<number | null>(null);
+  const fullVolume = useRef<number | null>(null);
+  const follow = useRef(0);
+  const wake = useRef<WakeLockSentinel | null>(null);
+  const duet = useRef<AudioBufferSourceNode | null>(null);
+  const plain = useRef<HTMLAudioElement>(null);
+  const staffWrap = useRef<HTMLDivElement>(null);
+  const events = useMemo(() => song?.measures.flatMap((m) => parseSeq(m.n)) ?? [], [song]);
+  const totalBeats = song ? song.measures.length * song.beatsPerBar : 0;
+  const active = useMemo(() => {
+    let beat = 0;
+    let k = -1;
+    for (const ev of events) {
+      if (ev.note) k++;
+      if (pos != null && pos >= beat && pos < beat + ev.beats) return ev.note ? k : -1;
+      beat += ev.beats;
+    }
+    return -1;
+  }, [events, pos]);
 
   useEffect(() => {
     if (defaultTitle) setTitle(defaultTitle);
@@ -58,35 +93,95 @@ export function Recorder({
     onActiveChange?.(state === "rec");
   }, [state, onActiveChange]);
 
-  useEffect(() => () => cleanup(), []);  
+  useEffect(
+    () => () => {
+      run.current++;
+      const r = rec.current;
+      if (r && r.state !== "inactive") {
+        r.onstop = null;
+        r.stop();
+      }
+      cleanup();
+    },
+    [],
+  );
+  useEffect(() => {
+    const el = staffWrap.current;
+    if (!el || pos == null || !totalBeats) return;
+    el.scrollTo({ left: Math.max(0, (Math.max(0, pos) / totalBeats) * el.scrollWidth - el.clientWidth / 3) });
+  }, [pos, totalBeats]);
+
   function cleanup() {
     clearInterval(timer.current);
     cancelAnimationFrame(raf.current);
     src.current?.disconnect();
     src.current = null;
     stream.current?.getTracks().forEach((t) => t.stop());
+    stream.current = null;
+    void wake.current?.release().catch(() => undefined);
+    wake.current = null;
+    stopMusic();
+  }
+  function stopMusic() {
+    clearInterval(follow.current);
     ens.current?.stop();
+    try {
+      duet.current?.stop();
+    } catch {
+      /* đã dừng */
+    }
+    duet.current = null;
+    if (fullVolume.current != null) setMasterVolume(fullVolume.current);
+    fullVolume.current = null;
+    setPos(null);
+    setTogether(false);
+  }
+
+  /** Cho con chạy trên bản nhạc bám theo đồng hồ âm thanh, trễ đúng bằng lúc tai nghe thấy tiếng. */
+  function followMusic(onEnd: () => void) {
+    clearInterval(follow.current);
+    follow.current = window.setInterval(() => {
+      const e = ens.current;
+      if (!e?.timeline) return;
+      const el = e.elapsed();
+      setPos(el / e.timeline.spb);
+      if (el > e.timeline.total + 1) onEnd();
+    }, 50);
   }
 
   async function start() {
+    const id = ++run.current;
     setErr(null);
+    setState("starting");
+    musicAt.current = null;
     try {
+      const ctx = audio(); // mở trong lúc bấm nút, nếu không Safari sẽ chặn tiếng
+      const withMusic = backing && !!song;
+      const samples = withMusic ? preloadEnsembleSamples() : null;
       const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      if (id !== run.current) return s.getTracks().forEach((t) => t.stop());
       stream.current = s;
+      // Tải xong nhạc cụ rồi mới thu: tải giữa chừng làm nhạc khựng và đổi tiếng giữa bài
+      if (samples) await within(samples, 15_000);
+      await within(ctx.resume(), 1500);
+      if (id !== run.current) return;
       const mime = pickMime();
-      const r = new MediaRecorder(s, mime ? { mimeType: mime, audioBitsPerSecond: 128000 } : undefined);
+      // Bài dài thu nhẹ hơn một chút để không vượt giới hạn 4 MB khi lưu
+      const longest = withMusic ? ((song.measures.length + countInBars) * song.beatsPerBar * 60) / song.bpm + 5 : MAX_SECONDS;
+      const bits = Math.round(Math.min(128_000, (3_500_000 * 8) / longest));
+      const r = new MediaRecorder(s, mime ? { mimeType: mime, audioBitsPerSecond: bits } : undefined);
       const chunks: Blob[] = [];
       r.ondataavailable = (e) => {
         if (e.data.size) chunks.push(e.data);
       };
       r.onstop = () => {
+        cleanup();
         const b = new Blob(chunks, { type: (r.mimeType || "audio/webm").split(";")[0] });
         setBlob(b);
         setUrl(URL.createObjectURL(b));
         setState("review");
       };
       // Đo mức âm để vẽ sóng
-      const ctx = audio();
       const an = ctx.createAnalyser();
       an.fftSize = 512;
       src.current = ctx.createMediaStreamSource(s);
@@ -100,27 +195,99 @@ export function Recorder({
         raf.current = requestAnimationFrame(draw);
       };
       draw();
-      r.start(250);
       rec.current = r;
-      t0.current = Date.now();
+      const started = new Promise<void>((ok) => {
+        r.onstart = () => ok();
+      });
+      // Bản thu bắt đầu ngay từ lời gọi start; sự kiện "start" tới sau vài chục ms nên không dùng làm mốc
+      const t0 = ctx.currentTime;
+      r.start(250);
+      await within(started, 1500); // vài thiết bị không báo "start"
+      if (id !== run.current || r.state !== "recording") return;
+      let limit = MAX_SECONDS;
+      if (withMusic) {
+        if (!headphones) {
+          fullVolume.current = getMasterVolume();
+          setMasterVolume(fullVolume.current * SPEAKER_VOLUME);
+        }
+        const e = (ens.current ??= new Ensemble());
+        e.lookahead = 2;
+        const tl = e.play(song, song.bpm, BACKING, countInBars);
+        // Người chơi bám theo tiếng nghe được, trễ hơn lúc lập lịch đúng bằng độ trễ phát của thiết bị
+        musicAt.current = e.startAt - t0 + getAudioLatency() + (getMicDelay() ?? 0);
+        limit = Math.max(limit, musicAt.current + tl.total + 2);
+        followMusic(stop);
+      }
       setSecs(0);
       timer.current = window.setInterval(() => {
-        const s2 = Math.floor((Date.now() - t0.current) / 1000);
-        setSecs(s2);
-        if (s2 >= 180) stop();
+        const el = ctx.currentTime - t0;
+        setSecs(Math.floor(el));
+        if (el >= limit) stop();
       }, 250);
       setState("rec");
-      if (backing && song) (ens.current ??= new Ensemble()).play(song, song.bpm, { violin: false, viola: true, piano: true, cello: true, click: false }, countInBars);
+      // Giữ màn hình sáng: điện thoại tự khóa giữa bài sẽ ngắt cả nhạc lẫn micro
+      const lock = await navigator.wakeLock?.request("screen").catch(() => null);
+      if (lock && id === run.current && r.state === "recording") wake.current = lock;
+      else void lock?.release();
     } catch {
+      if (id !== run.current) return;
+      run.current++;
+      const r = rec.current;
+      if (r && r.state !== "inactive") {
+        r.onstop = null;
+        r.stop();
+      }
+      cleanup();
+      setState("idle");
       setErr(en ? "Can't access the microphone. Please allow microphone access in your browser." : "Không truy cập được micro. Hãy cho phép quyền micro trong trình duyệt.");
     }
   }
   function stop() {
     if (rec.current?.state === "recording") rec.current.stop();
-    cleanup();
+    else cleanup();
   }
+
+  /** Nghe lại bản thu ghép đúng nhịp với phần đệm, bỏ qua đoạn đếm vào. */
+  async function playTogether() {
+    if (!blob || !song || musicAt.current == null) return;
+    const id = ++run.current;
+    setErr(null);
+    setTogether(true);
+    try {
+      const ctx = audio();
+      const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+      await within(preloadEnsembleSamples(), 15_000);
+      if (id !== run.current) return;
+      let peak = 0;
+      for (const v of buf.getChannelData(0)) peak = Math.max(peak, Math.abs(v));
+      const n = ctx.createBufferSource();
+      n.buffer = buf;
+      const bus = makeBus(peak > 0 ? Math.min(6, 0.9 / peak) : 1, 0, undefined, 0.3);
+      n.connect(bus);
+      n.onended = () => {
+        bus.disconnect();
+        if (duet.current === n) stopMusic();
+      };
+      const e = (ens.current ??= new Ensemble());
+      e.lookahead = 2;
+      e.play(song, song.bpm, BACKING, 0);
+      n.start(e.startAt, musicAt.current);
+      duet.current = n;
+      followMusic(stopMusic);
+    } catch {
+      if (id !== run.current) return;
+      stopMusic();
+      setErr(en ? "Couldn't play this recording with the backing." : "Không phát ghép được bản thu với phần đệm.");
+    }
+  }
+  function stopTogether() {
+    run.current++;
+    stopMusic();
+  }
+
   async function save() {
     if (!blob) return;
+    stopTogether();
     setState("saving");
     try {
       const q = new URLSearchParams({ title, duration: String(secs * 1000) });
@@ -142,12 +309,25 @@ export function Recorder({
 
   return (
     <div className="card p-5">
+      {song && (
+        <div className="relative mb-4">
+          <div ref={staffWrap} className="thin-scroll overflow-x-auto rounded-xl bg-black/20 px-2">
+            <Staff events={events} active={active} beatsPerBar={song.beatsPerBar} playheadBeat={pos == null ? null : Math.max(0, pos)} className="h-36" />
+          </div>
+          {pos != null && pos < 0 && (
+            <div className="pointer-events-none absolute inset-0 grid place-items-center">
+              <span className="grid h-16 w-16 place-items-center rounded-full bg-night/90 font-display text-4xl text-gold">{Math.ceil(-pos)}</span>
+            </div>
+          )}
+        </div>
+      )}
       <div className="flex h-20 items-center gap-[3px]">
         {levels.map((l, i) => (
           <span key={i} className="flex-1 rounded-full bg-gradient-to-t from-rose to-gold transition-all" style={{ height: `${8 + l * 92}%`, opacity: state === "rec" ? 1 : 0.25 }} />
         ))}
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
+        {state === "starting" && <p className="text-muted">{en ? "Preparing the microphone and backing…" : "Đang chuẩn bị micro và phần đệm…"}</p>}
         {state === "idle" && (
           <>
             <button onClick={start} className="btn btn-gold">
@@ -158,6 +338,19 @@ export function Recorder({
                 <input type="checkbox" checked={backing} onChange={(e) => setBacking(e.target.checked)} className="accent-[#e2b45b]" />
                 {en ? "Play piano + cello backing" : "Phát phần đệm piano + cello"} “{song.title}”
               </label>
+            )}
+            {song && backing && (
+              <>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={headphones} onChange={(e) => setHeadphones(e.target.checked)} className="accent-[#e2b45b]" />
+                  {en ? "I'm wearing headphones" : "Tôi đang đeo tai nghe"}
+                </label>
+                <p className="w-full text-xs text-muted">
+                  {en
+                    ? "Wired headphones give the clearest recording. Without them the backing plays softer, because the mic also picks up the speaker. Bluetooth headsets often make the mic sound muffled."
+                    : "Đeo tai nghe có dây để tiếng thu rõ nhất. Nếu dùng loa ngoài, phần đệm sẽ phát nhỏ lại vì micro thu cả tiếng loa. Tai nghe Bluetooth thường làm tiếng micro bị đục."}
+                </p>
+              </>
             )}
           </>
         )}
@@ -174,7 +367,20 @@ export function Recorder({
         )}
         {(state === "review" || state === "saving") && url && (
           <div className="w-full space-y-3">
-            <audio src={url} controls className="w-full" />
+            <audio src={url} controls onPlay={stopTogether} ref={plain} className="w-full" />
+            {song && musicAt.current != null && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (together) return stopTogether();
+                  plain.current?.pause();
+                  void playTogether();
+                }}
+                className="btn btn-ghost"
+              >
+                {together ? (en ? "■ Stop" : "■ Dừng") : en ? "▶ Listen with the backing" : "▶ Nghe ghép với phần đệm"}
+              </button>
+            )}
             {blob && <RecordingReport blob={blob} audioUrl={url} song={song} />}
             <div className="flex flex-wrap gap-2">
               <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 80))} className="input max-w-xs" />
@@ -183,6 +389,7 @@ export function Recorder({
               </button>
               <button
                 onClick={() => {
+                  stopTogether();
                   setUrl(null);
                   setBlob(null);
                   setState("idle");
