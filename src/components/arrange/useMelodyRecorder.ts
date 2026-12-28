@@ -1,14 +1,11 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { audio, click, getAudioLatency, makeBus, preloadEnsembleSamples } from "@/lib/audio/engine";
+import { audio, click, getAudioLatency, makeBus, preloadSamples } from "@/lib/audio/engine";
+import { openMic, pickRecordMime } from "@/lib/audio/session";
+import { useWakeLock } from "@/lib/use-wake-lock";
 
 export const MAX_SECONDS = 90;
 export type Take = { blob: Blob; clickOrigin: number | null };
-
-function pickMime() {
-  if (typeof MediaRecorder === "undefined") return "";
-  return ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find((m) => MediaRecorder.isTypeSupported(m)) ?? "";
-}
 
 /** Thu một giai điệu, có thể kèm máy đếm nhịp (đếm trước 1 ô). */
 export function useMelodyRecorder(onDone: (take: Take) => void) {
@@ -17,6 +14,7 @@ export function useMelodyRecorder(onDone: (take: Take) => void) {
   const [level, setLevel] = useState(0);
   /** Phách đang đếm: âm = đếm trước. null = không dùng máy đếm nhịp. */
   const [beat, setBeat] = useState<number | null>(null);
+  useWakeLock(state === "rec");
   const cleanup = useRef<() => void>(() => {});
   const rec = useRef<MediaRecorder | null>(null);
   const keep = useRef(false);
@@ -47,8 +45,8 @@ export function useMelodyRecorder(onDone: (take: Take) => void) {
     let stream: MediaStream | null = null;
     try {
       const c = audio();
-      if (click4) void preloadEnsembleSamples();
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      if (click4) void preloadSamples();
+      stream = await openMic();
       if (id !== run.current) {
         stream.getTracks().forEach((t) => t.stop());
         return;
@@ -58,7 +56,7 @@ export function useMelodyRecorder(onDone: (take: Take) => void) {
       const an = c.createAnalyser();
       an.fftSize = 1024;
       src.connect(an);
-      const mime = pickMime();
+      const mime = pickRecordMime();
       const r = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 128000 } : undefined);
       rec.current = r;
       keep.current = true;

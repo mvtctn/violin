@@ -1,5 +1,7 @@
 /** Đo độ trễ từ lúc máy phát tiếng gõ tới lúc micro nghe lại, để chấm nhịp đúng trên từng thiết bị. */
 
+import { openMic } from "./session";
+
 /** Vị trí tiếng gõ trong đoạn thu: mẫu đầu tiên vượt hẳn nền nhiễu ngay trước đó. -1 nếu không nghe thấy. */
 export function clickOnset(buf: Float32Array, noiseEnd: number): number {
   let floor = 0;
@@ -21,7 +23,7 @@ export function settleDelay(values: number[]): number | null {
 export async function measureRoundTrip(clicks = 7): Promise<number | null> {
   const { audio, click, makeBus } = await import("./engine");
   const c = audio();
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  const stream = await openMic();
   const src = c.createMediaStreamSource(stream);
   const an = c.createAnalyser();
   an.fftSize = 32768;

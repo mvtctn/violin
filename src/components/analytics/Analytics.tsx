@@ -34,7 +34,7 @@ export function Analytics({ gaId }: { gaId: string }) {
   return (
     <section
       aria-label={en ? "Analytics choice" : "Lựa chọn đo lường"}
-      className="fixed inset-x-3 bottom-20 z-[60] mx-auto max-w-lg rounded-2xl border border-gold/30 bg-night/95 p-4 shadow-2xl backdrop-blur xl:bottom-6"
+      className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[60] mx-auto max-w-lg rounded-2xl border border-gold/30 bg-night/95 p-4 shadow-2xl backdrop-blur xl:bottom-6"
     >
       <p className="text-sm leading-relaxed text-cream/90">
         {en

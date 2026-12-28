@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { enqueueTake, listPendingTakes, removePendingTake, uploadTakeChunked, type PendingTake } from "@/lib/audio/upload-queue";
+import { saveFile } from "@/lib/save-file";
 import { useLang } from "@/lib/i18n-client";
 
 /** Bản thu không ghi được vào trình duyệt (hết chỗ, chế độ riêng tư): giữ trong bộ nhớ trang để còn tải về hoặc gửi lại. */
@@ -107,13 +108,8 @@ export function TakeQueuePanel({ queue }: { queue: ReturnType<typeof useTakeQueu
   if (!items.length) return null;
 
   const download = (item: PendingTake) => {
-    const url = URL.createObjectURL(item.blob);
-    const a = document.createElement("a");
-    a.href = url;
     const ext = item.mime.includes("mp4") ? "m4a" : item.mime.includes("ogg") ? "ogg" : "webm";
-    a.download = `violit-take-${new Date(item.createdAt).toISOString().slice(0, 19).replaceAll(":", "-")}.${ext}`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    void saveFile(item.blob, `violit-take-${new Date(item.createdAt).toISOString().slice(0, 19).replaceAll(":", "-")}.${ext}`);
   };
   const btn = "min-h-9 rounded-full border border-gold/40 px-3.5 text-xs font-semibold text-gold disabled:opacity-40";
 

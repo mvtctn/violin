@@ -4,6 +4,7 @@ import { featureOnFor } from "@/lib/access";
 import { badgesFor, levelsFor, rankForLang, ranksFor } from "@/content/localize";
 import { getT } from "@/i18n/server";
 import { Icon } from "@/components/art/Icons";
+import { SaveLink } from "@/components/SaveLink";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -50,15 +51,16 @@ export default async function AwardsPage() {
           <h2 className="font-display text-2xl text-gold">{lang === "en" ? "PDF Certificates" : "Chứng chỉ tốt nghiệp PDF"}</h2>
           <div className="flex flex-wrap gap-2">
             {passedLevels.map((l) => (
-              <a
+              <SaveLink
                 key={l.id}
+                name={`violit-${l.id}.pdf`}
                 href={`/api/certificates/${l.id}`}
                 target="_blank"
                 rel="noreferrer"
                 className="btn btn-gold !py-2 text-xs"
               >
                 <Icon name="award" className="h-4 w-4" /> {l.title} (PDF)
-              </a>
+              </SaveLink>
             ))}
           </div>
         </section>

@@ -40,7 +40,7 @@ export function ClaimTrial() {
 
   if (!saved) return null;
   return (
-    <div role="status" className="fixed inset-x-0 top-20 z-50 flex justify-center px-4">
+    <div role="status" className="fixed inset-x-0 top-[calc(5rem+var(--sat))] z-50 flex justify-center px-4">
       <div className="card flex items-center gap-3 border-teal/40 bg-night/95 px-5 py-3 text-sm shadow-2xl">
         <Icon name="check" className="h-5 w-5 shrink-0 text-teal" />
         {en ? "Your trial of Lesson 1 is saved. Lesson 2 is open." : "Đã lưu kết quả học thử Bài 1. Bài 2 đã mở."}

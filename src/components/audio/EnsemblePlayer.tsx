@@ -5,12 +5,13 @@ import type { Mix, RoomId } from "@/lib/audio/engine";
 import { fingeringFor, noteName, STRINGS, stringLabel } from "@/lib/music";
 import type { Song } from "@/content/songs";
 import { useLang, useT } from "@/lib/i18n-client";
-import { beatToStaffX, computeStaffLayout, Fingerboard, Staff } from "../MusicArt";
+import { computeStaffLayout, Fingerboard, Staff } from "../MusicArt";
 import { Icon } from "../art/Icons";
 import { EnsembleSeekBar } from "./EnsembleSeekBar";
 import type { LockedFeature } from "../SignInDialog";
 import { MicSettings } from "./MicSettings";
 import { barsText, noteMark, RunReport } from "./RunReport";
+import { useFollowPlayhead } from "./useFollowPlayhead";
 import { INSTR, usePlayAlong, type Practice } from "./usePlayAlong";
 
 export type LoopMode = "off" | "one" | "all";
@@ -116,10 +117,14 @@ export function EnsemblePlayer({
   };
   const moveSplitDrag = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!dragRef.current) return;
-    applyStaffH(dragRef.current.startH + (e.clientY - dragRef.current.startY));
+    // Đang kéo thì sửa thẳng chiều cao; buông tay mới lưu và vẽ lại trình phát
+    const h = Math.max(96, Math.min(280, dragRef.current.startH + (e.clientY - dragRef.current.startY)));
+    if (staffBoxRef.current) staffBoxRef.current.style.height = `${h}px`;
   };
-  const endSplitDrag = () => {
+  const endSplitDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
     dragRef.current = null;
+    if (drag && Math.abs(e.clientY - drag.startY) >= 1) applyStaffH(staffBoxRef.current?.getBoundingClientRect().height ?? drag.startH);
   };
 
   const clearNextTimer = () => {
@@ -190,21 +195,12 @@ export function EnsemblePlayer({
   }, [autoPlayToken, song.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Tự cuộn ngang khuông nhạc để giữ con trỏ ở ~1/3 bên trái khung nhìn
-  useEffect(() => {
-    const el = staffWrap.current;
-    if (!el || (!pa.playing && !pa.paused)) return;
-    const layout = computeStaffLayout(pa.events, song.beatsPerBar);
-    const svgX = beatToStaffX(layout, pa.currentBeat);
-    const svgEl = el.querySelector("svg");
-    const renderedW = svgEl ? svgEl.getBoundingClientRect().width : layout.width;
-    const px = (svgX / Math.max(1, layout.width)) * renderedW;
-    const targetLeft = Math.max(0, px - el.clientWidth / 3);
-    el.scrollLeft = targetLeft;
-  }, [pa.currentBeat, pa.events, pa.paused, pa.playing, song.beatsPerBar]);
+  const staffLayout = useMemo(() => computeStaffLayout(pa.events, song.beatsPerBar), [pa.events, song.beatsPerBar]);
+  useFollowPlayhead(staffWrap, staffLayout, pa.playhead, pa.playing || pa.paused);
 
   const handlePrevBtn = () => {
     clearNextTimer();
-    if (pa.elapsed > 3) {
+    if ((pa.playhead.get() * 60) / pa.tempo > 3) {
       pa.seek(0);
     } else {
       onPrev();
@@ -242,10 +238,10 @@ export function EnsemblePlayer({
         handleNextBtn();
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
-        pa.seekToBeat(Math.max(0, pa.currentBeat - song.beatsPerBar));
+        pa.seekToBeat(Math.max(0, pa.playhead.get() - song.beatsPerBar));
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
-        pa.seekToBeat(Math.min(pa.totalBeats, pa.currentBeat + song.beatsPerBar));
+        pa.seekToBeat(Math.min(pa.totalBeats, pa.playhead.get() + song.beatsPerBar));
       } else if (e.key.toLowerCase() === "l") {
         e.preventDefault();
         onCycleLoop();
@@ -271,27 +267,44 @@ export function EnsemblePlayer({
 
   // Media Session API (nút điều khiển màn hình khóa & phím media bàn phím)
   useEffect(() => {
-    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
-    try {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: song.title,
-        artist: song.composer,
-        album: "Violit",
-        artwork: [{ src: "/icons/192", sizes: "192x192", type: "image/png" }],
-      });
-      navigator.mediaSession.playbackState = pa.playing ? "playing" : pa.paused ? "paused" : "none";
-      navigator.mediaSession.setActionHandler("play", () => pa.togglePlay());
-      navigator.mediaSession.setActionHandler("pause", () => pa.pause());
-      navigator.mediaSession.setActionHandler("stop", () => pa.stop());
-      navigator.mediaSession.setActionHandler("previoustrack", () => handlePrevBtn());
-      navigator.mediaSession.setActionHandler("nexttrack", () => handleNextBtn());
-      navigator.mediaSession.setActionHandler("seekto", (d) => {
-        if (typeof d.seekTime === "number") pa.seek(d.seekTime);
-      });
-    } catch {
-      /* trình duyệt không hỗ trợ đầy đủ */
-    }
-  });
+    if (!("mediaSession" in navigator) || typeof MediaMetadata === "undefined") return;
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: song.title,
+      artist: song.composer,
+      album: "Violit",
+      artwork: [192, 512].map((n) => ({ src: `/icons/${n}`, sizes: `${n}x${n}`, type: "image/png" })),
+    });
+  }, [song.title, song.composer]);
+  useEffect(() => {
+    if ("mediaSession" in navigator) navigator.mediaSession.playbackState = pa.playing ? "playing" : pa.paused ? "paused" : "none";
+  }, [pa.playing, pa.paused]);
+  const mediaRef = useRef<Partial<Record<MediaSessionAction, (d: MediaSessionActionDetails) => void>>>({});
+  mediaRef.current = {
+    play: () => pa.togglePlay(),
+    pause: () => pa.pause(),
+    stop: () => pa.stop(),
+    previoustrack: () => handlePrevBtn(),
+    nexttrack: () => handleNextBtn(),
+    seekto: (d) => {
+      if (typeof d.seekTime === "number") pa.seek(d.seekTime);
+    },
+  };
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    const actions = Object.keys(mediaRef.current) as MediaSessionAction[];
+    const set = (a: MediaSessionAction, fn: MediaSessionActionHandler | null) => {
+      try {
+        navigator.mediaSession.setActionHandler(a, fn);
+      } catch {
+        /* trình duyệt không có nút này */
+      }
+    };
+    for (const a of actions) set(a, (d) => mediaRef.current[a]?.(d));
+    return () => {
+      for (const a of actions) set(a, null);
+      navigator.mediaSession.playbackState = "none";
+    };
+  }, []);
 
   const cur = pa.curNote;
   const minTempo = Math.round(song.bpm * 0.5);
@@ -337,7 +350,7 @@ export function EnsemblePlayer({
                 title={`${t(i.tKey)}: ${on ? t("pa.on") : t("pa.off")}${lockNote}`}
                 aria-label={`${t(i.tKey)}: ${on ? t("pa.on") : t("pa.off")}${lockNote}`}
                 aria-pressed={on}
-                className="grid h-8 w-8 place-items-center rounded-lg border text-[10px] font-bold transition"
+                className="grid h-8 w-8 place-items-center rounded-lg border text-[10px] font-bold transition pointer-coarse:h-10 pointer-coarse:w-10"
                 style={{
                   background: on ? i.color + "26" : "rgba(255,255,255,0.03)",
                   borderColor: on ? i.color + "70" : "rgba(255,255,255,0.08)",
@@ -360,7 +373,7 @@ export function EnsemblePlayer({
             title={t("pa.tips")}
             aria-label={t("pa.tips")}
             aria-expanded={tipsOpen}
-            className={`hidden h-8 w-8 place-items-center rounded-lg border transition sm:grid ${
+            className={`hidden h-8 w-8 place-items-center rounded-lg border transition sm:grid pointer-coarse:h-10 pointer-coarse:w-10 ${
               tipsOpen ? "border-gold/50 bg-gold/15 text-gold" : "border-white/10 bg-white/[0.03] text-muted hover:text-cream"
             }`}
           >
@@ -372,7 +385,7 @@ export function EnsemblePlayer({
             onClick={() => setShowFb((v) => !v)}
             title={showFb ? t("pa.hideFb") : t("pa.showFb")}
             aria-label={showFb ? t("pa.hideFb") : t("pa.showFb")}
-            className={`hidden h-8 items-center gap-1 rounded-lg border px-2 text-[11px] font-medium transition sm:inline-flex ${
+            className={`hidden h-8 items-center gap-1 rounded-lg border px-2 pointer-coarse:h-10 pointer-coarse:px-3 text-[11px] font-medium transition sm:inline-flex ${
               showFb ? "border-teal/40 bg-teal/12 text-teal" : "border-white/10 bg-white/[0.03] text-muted hover:text-cream"
             }`}
           >
@@ -398,7 +411,7 @@ export function EnsemblePlayer({
             title={t("pa.settings")}
             aria-label={t("pa.settings")}
             aria-expanded={settingsOpen}
-            className={`grid h-8 w-8 place-items-center rounded-lg border transition ${
+            className={`grid h-8 w-8 place-items-center rounded-lg border transition pointer-coarse:h-10 pointer-coarse:w-10 ${
               settingsOpen ? "border-gold/50 bg-gold/15 text-gold" : "border-white/10 bg-white/[0.03] text-muted hover:text-cream"
             }`}
           >
@@ -438,7 +451,7 @@ export function EnsemblePlayer({
 
         {/* Popover Tuỳ chỉnh (Phòng vang, nguồn âm, click, mẹo) */}
         {settingsOpen && (
-          <div className="absolute top-full right-3 z-30 mt-1.5 w-[min(320px,calc(100%-1.5rem))] space-y-3 tablet-fit:max-h-[42dvh] tablet-fit:overflow-y-auto rounded-2xl border border-white/15 bg-[#17111d]/95 p-4 text-xs shadow-2xl backdrop-blur-xl">
+          <div className="absolute top-full right-3 z-30 mt-1.5 w-[min(320px,calc(100%-1.5rem))] max-h-[min(60dvh,460px)] space-y-3 overflow-y-auto overscroll-contain tablet-fit:max-h-[42dvh] rounded-2xl border border-white/15 bg-[#17111d]/95 p-4 text-xs shadow-2xl backdrop-blur-xl">
             <div className="flex items-center justify-between font-semibold text-cream">
               <span>{t("pa.settings")}</span>
               <button type="button" onClick={() => setSettingsOpen(false)} aria-label={t("e.close")} className="text-muted hover:text-cream">
@@ -529,6 +542,18 @@ export function EnsemblePlayer({
             </>
             )}
 
+            {/* Điện thoại không đủ chỗ cho thanh tốc độ và nút lặp ở hàng nút phát */}
+            <div className="space-y-2.5 border-t border-white/10 pt-2.5 md:hidden">
+              <label className="flex items-center gap-2">
+                <span className="w-16 text-muted">{t("pa.tempo")}</span>
+                <input type="range" min={minTempo} max={maxTempo} value={pa.tempo} onChange={(e) => pa.setTempo(Number(e.target.value))} className="min-w-0 flex-1 accent-[#e2b45b]" />
+                <b className="w-9 text-right tabular-nums">{pa.tempo}</b>
+              </label>
+              <button type="button" onClick={onCycleLoop} className={`flex min-h-10 w-full items-center gap-2 rounded-xl border px-3 text-left font-medium sm:hidden ${loopMode !== "off" ? "border-gold/50 bg-gold/15 text-gold" : "border-white/10 bg-white/5 text-cream"}`}>
+                <Icon name={loopMode === "one" ? "repeatOne" : "repeat"} className="h-4 w-4" /> {loopLabel}
+              </button>
+            </div>
+
             <div className="space-y-1.5 border-t border-white/10 pt-2.5">
               <div className="text-muted">{lang === "en" ? "Layout priority" : "Chế độ bố cục"}</div>
               <div className="grid grid-cols-3 gap-1">
@@ -613,7 +638,7 @@ export function EnsemblePlayer({
             firstBar={(pa.practice?.from ?? 0) + 1}
             active={pa.active}
             beatsPerBar={song.beatsPerBar}
-            playheadBeat={pa.currentBeat}
+            playhead={pa.playhead}
             onSeekBeat={pa.seekToBeat}
             className="h-28 w-auto shrink-0 sm:h-36 md:h-full md:max-h-[180px]"
           />
@@ -647,7 +672,7 @@ export function EnsemblePlayer({
             applyStaffH((staffBoxRef.current?.getBoundingClientRect().height ?? 132) + 16);
           }
         }}
-        className="group flex h-3 shrink-0 cursor-row-resize items-center justify-center border-y border-white/10 bg-[#2A1B37]/60 select-none touch-none hover:bg-[#2A1B37]"
+        className="group flex h-3 shrink-0 cursor-row-resize pointer-coarse:h-6 items-center justify-center border-y border-white/10 bg-[#2A1B37]/60 select-none touch-none hover:bg-[#2A1B37]"
       >
         <span className="h-1 w-12 rounded-full bg-[#CFA55B]/45 group-hover:bg-[#CFA55B]" />
       </div>
@@ -752,7 +777,8 @@ export function EnsemblePlayer({
       {/* Row 4: Thanh điều khiển (Transport Bar dính đáy) */}
       <div className="shrink-0 border-t border-white/10 bg-[#140e19]/90 px-3 pt-2 pb-3 backdrop-blur-xl sm:px-4">
         <EnsembleSeekBar
-          elapsed={pa.elapsed}
+          playhead={pa.playhead}
+          totalBeats={pa.totalBeats}
           duration={pa.duration}
           totalBars={pa.song.measures.length}
           firstBar={(pa.practice?.from ?? 0) + 1}
@@ -852,7 +878,7 @@ export function EnsemblePlayer({
                 clearNextTimer();
                 pa.stop();
               }}
-              disabled={!pa.playing && !pa.paused && pa.elapsed === 0}
+              disabled={!pa.playing && !pa.paused && !pa.finished}
               title={t("pa.stop")}
               aria-label={t("pa.stop")}
               className="hidden h-8 w-8 place-items-center rounded-full text-muted transition hover:bg-white/10 hover:text-cream disabled:opacity-30 sm:grid"

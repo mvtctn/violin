@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 import { COLORS } from "@/lib/brand";
 
+const icons = [{ src: "/icons/96", sizes: "96x96", type: "image/png" }];
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
@@ -11,6 +13,9 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",
+    display_override: ["standalone", "minimal-ui"],
+    // Bấm biểu tượng hay thông báo thì dùng lại cửa sổ đang mở, không mở thêm cửa sổ thứ hai
+    launch_handler: { client_mode: "navigate-existing" },
     orientation: "any",
     background_color: COLORS.night,
     theme_color: COLORS.night,
@@ -23,9 +28,9 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/512?maskable=1", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "Tuner lên dây", url: "/tuner" },
-      { name: "Hòa tấu", url: "/ensemble" },
-      { name: "Luyện tập", url: "/practice" },
+      { name: "Tuner lên dây", url: "/tuner", icons },
+      { name: "Hòa tấu", url: "/ensemble", icons },
+      { name: "Luyện tập", url: "/practice", icons },
     ],
   };
 }

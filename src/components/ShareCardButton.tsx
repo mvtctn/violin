@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useLang } from "@/lib/i18n-client";
 import { Icon } from "@/components/art/Icons";
+import { SaveLink } from "@/components/SaveLink";
 
 export function ShareCardButton({
   title,
@@ -53,9 +54,9 @@ export function ShareCardButton({
           {copied ? (en ? "Copied link!" : "Đã chép link!") : (en ? labelEn : labelVi)}
         </button>
       )}
-      <a href={imageUrl} download={downloadName} className="btn btn-ghost !py-1.5 text-xs">
+      <SaveLink href={imageUrl} name={downloadName} className="btn btn-ghost !py-1.5 text-xs">
         {en ? "Download share card (PNG)" : "Tải ảnh chia sẻ (PNG)"}
-      </a>
+      </SaveLink>
     </div>
   );
 }

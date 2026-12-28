@@ -68,7 +68,7 @@ export function PublicHeaderClient({ user = null, variant = "classic" }: { user?
   return (
     <>
       <header
-        className={`fixed inset-x-0 top-0 z-50 border-b backdrop-blur-xl transition-all duration-200 ${
+        className={`px-safe fixed inset-x-0 top-(--sat) z-50 border-b backdrop-blur-xl transition-[background-color,border-color,box-shadow,padding] duration-200 ${
           isViolet
             ? isLight
               ? scrolled
@@ -177,7 +177,7 @@ export function PublicHeaderClient({ user = null, variant = "classic" }: { user?
         </nav>
 
         {open && (
-          <div className="border-t border-white/10 bg-ink/98 px-4 py-3 lg:hidden">
+          <div className="max-h-[calc(100dvh-4rem-var(--sat))] overflow-y-auto overscroll-contain border-t border-white/10 bg-ink/98 px-4 py-3 lg:hidden">
             <div className="mx-auto flex max-w-6xl flex-col gap-1 text-sm">
               {links.map((l) => {
                 const isAct = l.id && activeId === l.id;
@@ -199,7 +199,7 @@ export function PublicHeaderClient({ user = null, variant = "classic" }: { user?
           </div>
         )}
       </header>
-      <div className="h-[60px] shrink-0" aria-hidden />
+      <div className="h-[70px] shrink-0 lg:h-[60px]" aria-hidden />
     </>
   );
 }

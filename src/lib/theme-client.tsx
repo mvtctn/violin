@@ -4,6 +4,8 @@ import { useLang } from "@/lib/i18n-client";
 
 export type Theme = "dark" | "light";
 
+export const THEME_COLOR: Record<Theme, string> = { dark: "#171020", light: "#FAF6EE" };
+
 type ThemeCtx = {
   theme: Theme;
   setTheme: (t: Theme) => void;
@@ -23,6 +25,8 @@ function applyTheme(t: Theme) {
   root.classList.toggle("light", t === "light");
   root.classList.toggle("dark", t === "dark");
   root.style.colorScheme = t;
+  // Thanh công cụ của trình duyệt đổi màu theo giao diện
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", THEME_COLOR[t]));
   try {
     window.localStorage.setItem("violit_theme", t);
   } catch {

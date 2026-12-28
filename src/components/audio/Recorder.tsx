@@ -1,14 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { audio, Ensemble } from "@/lib/audio/engine";
+import { openMic, pickRecordMime } from "@/lib/audio/session";
+import { useWakeLock } from "@/lib/use-wake-lock";
 import { songById } from "@/content/songs";
 import { useLang } from "@/lib/i18n-client";
 import { RecordingReport } from "./RecordingReport";
-
-function pickMime() {
-  for (const m of ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"]) if (typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)) return m;
-  return "";
-}
 
 /** Ghi âm bằng MediaRecorder, có thể phát phần đệm piano + cello cùng lúc, nghe lại và lưu lên server. */
 export function Recorder({
@@ -54,6 +51,7 @@ export function Recorder({
     setBacking(withBacking ?? !!songId);
   }, [songId, withBacking]);
 
+  useWakeLock(state === "rec");
   useEffect(() => {
     onActiveChange?.(state === "rec");
   }, [state, onActiveChange]);
@@ -71,9 +69,9 @@ export function Recorder({
   async function start() {
     setErr(null);
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      const s = await openMic();
       stream.current = s;
-      const mime = pickMime();
+      const mime = pickRecordMime();
       const r = new MediaRecorder(s, mime ? { mimeType: mime, audioBitsPerSecond: 128000 } : undefined);
       const chunks: Blob[] = [];
       r.ondataavailable = (e) => {
@@ -92,12 +90,15 @@ export function Recorder({
       src.current = ctx.createMediaStreamSource(s);
       src.current.connect(an);
       const buf = new Float32Array(an.fftSize);
-      const draw = () => {
+      let drawn = 0;
+      const draw = (now = 0) => {
+        raf.current = requestAnimationFrame(draw);
+        if (now - drawn < 50) return; // 20 lần/giây là đủ mượt cho sóng âm
+        drawn = now;
         an.getFloatTimeDomainData(buf);
         let m = 0;
         for (const v of buf) m = Math.max(m, Math.abs(v));
         setLevels((l) => [...l.slice(1), Math.min(1, m * 1.6)]);
-        raf.current = requestAnimationFrame(draw);
       };
       draw();
       r.start(250);

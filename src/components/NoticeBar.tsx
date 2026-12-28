@@ -51,7 +51,7 @@ export function NoticeBar({ items, floating = false }: { items: Notice[]; floati
     <div
       ref={box}
       role="status"
-      className={floating ? "fixed inset-x-3 bottom-3 z-40 mx-auto max-w-2xl space-y-2" : "mx-auto w-full max-w-7xl space-y-2 px-3.5 pt-3 sm:px-6 md:px-8 xl:px-10"}
+      className={floating ? "fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-2xl space-y-2" : "mx-auto w-full max-w-7xl space-y-2 px-3.5 pt-3 sm:px-6 md:px-8 xl:px-10"}
     >
       {shown.map((n) => (
         <div

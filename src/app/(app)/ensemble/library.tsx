@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { Song, SongInfo } from "@/content/songs";
 import type { Mix } from "@/lib/audio/engine";
@@ -47,6 +47,7 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
 
   const [tier, setTier] = useState<TierKey>("all");
   const [q, setQ] = useState("");
+  const search = useDeferredValue(q); // gõ phím không phải chờ lọc xong cả kho bài
   const { song, loading, failed, open } = useOpenSong(initial);
   // Bài đang được chọn trong danh sách, đi trước `song` trong lúc chờ tải nốt nhạc
   const [sel, setSel] = useState(initial.id);
@@ -94,7 +95,7 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
   }, [guest, lang, t, urlTitle]);
 
   const list = useMemo(() => {
-    const query = q.trim().toLowerCase();
+    const query = search.trim().toLowerCase();
     return songs.filter((s) => {
       if (tier !== "all" && s.difficulty !== tier) return false;
       if (!query) return true;
@@ -104,7 +105,7 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
         s.description.toLowerCase().includes(query)
       );
     });
-  }, [songs, tier, q]);
+  }, [songs, tier, search]);
 
   const activeIdx = list.findIndex((s) => s.id === sel);
 
@@ -122,7 +123,7 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
     if (!item) return;
     const targetTop = item.offsetTop - container.clientHeight / 2 + item.offsetHeight / 2;
     container.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
-  }, [sel, tier, q]);
+  }, [sel, tier, search]);
 
   const selectSong = useCallback(
     async (id: string, autoPlay = true) => {
@@ -225,6 +226,46 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
     }
   };
 
+  // Mở danh sách trên điện thoại thì hiện ngay chỗ bài đang chọn
+  const sheetListRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (mobileSheetOpen) sheetListRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [mobileSheetOpen]);
+
+  const rows = useMemo(
+    () =>
+      list.map((s, idx) => {
+        const active = s.id === sel;
+        return (
+          <button
+            key={s.id}
+            type="button"
+            role="option"
+            data-song-id={s.id}
+            aria-selected={active}
+            aria-current={active ? "true" : undefined}
+            onClick={() => selectSong(s.id, true)}
+            className={`flex h-12 w-full items-center gap-2.5 px-3 text-left transition-colors ${
+              active ? "bg-gold/14 text-gold" : "text-cream hover:bg-white/[0.05] active:bg-white/10"
+            }`}
+          >
+            <span className="grid w-6 shrink-0 place-items-center font-mono text-[11px] text-muted tabular-nums">
+              {active ? <EqBars playing={isPlaying} /> : String(idx + 1).padStart(2, "0")}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-xs font-semibold">{s.title}</span>
+              <span className="hidden truncate text-[10px] text-muted lg:block">{s.composer}</span>
+            </span>
+            <span className="flex shrink-0 items-center gap-2">
+              <span className="text-[11px] text-muted tabular-nums">{formatTime(songDurationAt(s, tempoMap[s.id] ?? s.bpm))}</span>
+              <span className={`h-2 w-2 rounded-full ${TIER_DOT[s.difficulty]}`} title={t(`tier.${s.difficulty}`)} />
+            </span>
+          </button>
+        );
+      }),
+    [list, sel, isPlaying, tempoMap, selectSong, t],
+  );
+
   const renderPlaylistBody = (isMobileSheet = false) => (
     <div className="flex h-full min-h-0 flex-col">
       {/* Sticky Search & Segmented Tier Filter */}
@@ -265,12 +306,12 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
 
       {/* Scrollable Song Rows */}
       <div
-        ref={isMobileSheet ? undefined : listRef}
+        ref={isMobileSheet ? sheetListRef : listRef}
         role="listbox"
         tabIndex={0}
         aria-label={t("e.playlist")}
         onKeyDown={handleListKeyDown}
-        className="thin-scroll min-h-0 flex-1 divide-y divide-white/5 overflow-y-auto outline-none"
+        className="thin-scroll relative min-h-0 flex-1 divide-y divide-white/5 overflow-y-auto overscroll-contain outline-none"
       >
         {list.length === 0 ? (
           <div className="flex flex-col items-center gap-2 p-6 text-center text-xs text-muted">
@@ -287,35 +328,7 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
             </button>
           </div>
         ) : (
-          list.map((s, idx) => {
-            const active = s.id === sel;
-            return (
-              <button
-                key={s.id}
-                type="button"
-                role="option"
-                data-song-id={s.id}
-                aria-selected={active}
-                aria-current={active ? "true" : undefined}
-                onClick={() => selectSong(s.id, true)}
-                className={`flex h-12 w-full items-center gap-2.5 px-3 text-left transition ${
-                  active ? "bg-gold/14 text-gold" : "text-cream hover:bg-white/[0.05]"
-                }`}
-              >
-                <span className="grid w-6 shrink-0 place-items-center font-mono text-[11px] text-muted tabular-nums">
-                  {active ? <EqBars playing={isPlaying} /> : String(idx + 1).padStart(2, "0")}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-xs font-semibold">{s.title}</span>
-                  <span className="hidden truncate text-[10px] text-muted lg:block">{s.composer}</span>
-                </span>
-                <span className="flex shrink-0 items-center gap-2">
-                  <span className="text-[11px] text-muted tabular-nums">{formatTime(songDurationAt(s, tempoMap[s.id] ?? s.bpm))}</span>
-                  <span className={`h-2 w-2 rounded-full ${TIER_DOT[s.difficulty]}`} title={t(`tier.${s.difficulty}`)} />
-                </span>
-              </button>
-            );
-          })
+          rows
         )}
       </div>
     </div>
@@ -331,7 +344,7 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
       {/* Cột trái: Trình phát */}
       {/* Máy tính bảng: trình phát co lại để nút phát luôn hiện. Khách cuộn được trang nên giới hạn theo màn hình,
           học viên không cuộn được nên giới hạn theo phần còn lại sau khi chừa chỗ cho danh sách */}
-      <div className={`min-h-0 min-w-0 md:max-xl:flex md:max-xl:flex-col ${guest ? "md:max-xl:max-h-[calc(100dvh-125px)]" : ""}`}>
+      <div className={`min-h-0 min-w-0 md:max-xl:flex md:max-xl:flex-col ${guest ? "md:max-xl:max-h-[calc(100dvh-135px-var(--sat))] short:max-h-none" : ""}`}>
         {(loading || failed) && (
           <p role="status" className="card mb-2 px-3 py-1.5 text-center text-xs text-muted">
             {loading ? t("c.loading") : t("c.errGeneric")}
@@ -360,7 +373,7 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
       </div>
 
       {/* Danh sách bài: tự giãn hết phần không gian còn lại dưới trình phát trên iPad/Surface, cột phải trên Desktop xl */}
-      <aside className={`card hidden overflow-hidden md:flex md:flex-col xl:h-auto ${guest ? "min-h-[180px] md:h-[480px]" : "min-h-0 md:h-full xl:min-h-[180px]"}`}>{renderPlaylistBody(false)}</aside>
+      <aside className={`card hidden overflow-hidden md:flex md:flex-col xl:h-auto ${guest ? "min-h-[180px] md:h-[480px]" : "min-h-0 md:h-full xl:min-h-[180px] short:h-[85dvh]"}`}>{renderPlaylistBody(false)}</aside>
 
       {/* Bottom Sheet danh sách bài cho điện thoại (< 768px) */}
       {mobileSheetOpen && (
@@ -369,20 +382,20 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
           onClick={() => setMobileSheetOpen(false)}
         >
           <div
-            className="pb-safe fixed inset-x-0 bottom-0 flex h-[76dvh] flex-col overflow-hidden rounded-t-3xl border-t border-white/15 bg-[#16101c] shadow-2xl"
+            className="pb-safe px-safe fixed inset-x-0 bottom-0 flex h-[76dvh] flex-col overflow-hidden rounded-t-3xl border-t border-white/15 bg-[#16101c] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
-            onTouchStart={(e) => {
-              sheetTouchStartY.current = e.touches[0].clientY;
-            }}
-            onTouchEnd={(e) => {
-              const start = sheetTouchStartY.current;
-              if (start !== null && e.changedTouches[0].clientY - start > 80) {
-                setMobileSheetOpen(false);
-              }
-              sheetTouchStartY.current = null;
-            }}
           >
-            <div className="flex shrink-0 flex-col items-center border-b border-white/10 pt-2 pb-2">
+            {/* Vuốt xuống để đóng chỉ tính ở phần tay nắm; trong danh sách thì vuốt là để cuộn */}
+            <div
+              onTouchStart={(e) => {
+                sheetTouchStartY.current = e.touches[0].clientY;
+              }}
+              onTouchEnd={(e) => {
+                const start = sheetTouchStartY.current;
+                if (start !== null && e.changedTouches[0].clientY - start > 50) setMobileSheetOpen(false);
+                sheetTouchStartY.current = null;
+              }}
+              className="flex shrink-0 touch-none flex-col items-center border-b border-white/10 pt-2 pb-2">
               <span className="mb-1.5 h-1 w-10 rounded-full bg-white/25" />
               <div className="flex w-full items-center justify-between px-4">
                 <span className="text-sm font-semibold">{t("e.openList")}</span>

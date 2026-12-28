@@ -11,6 +11,7 @@ import { playSpec } from "@/lib/audio/engine";
 import { api } from "@/lib/client";
 import { useLang } from "@/lib/i18n-client";
 import { Icon } from "@/components/art/Icons";
+import { saveFile } from "@/lib/save-file";
 import { PlayAlong } from "@/components/audio/PlayAlong";
 import { ClipPicker } from "./ClipPicker";
 import { MelodyEditor } from "./MelodyEditor";
@@ -187,12 +188,7 @@ type ErrKey = keyof (typeof TX)["vi"]["err"];
 const KEYS: MusicKey[] = (["major", "minor"] as const).flatMap((mode) => Array.from({ length: 12 }, (_, tonic) => ({ tonic, mode })));
 
 function download(data: BlobPart, type: string, name: string) {
-  const url = URL.createObjectURL(new Blob([data], { type }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  void saveFile(new Blob([data], { type }), name);
 }
 const fileName = (s: string) =>
   s

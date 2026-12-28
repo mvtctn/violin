@@ -1,5 +1,6 @@
 "use client";
 import { audio } from "./engine";
+import { openMic } from "./session";
 
 export type PitchReading = { freq: number; clarity: number; rms: number };
 
@@ -69,9 +70,7 @@ export class Mic {
 
   async start() {
     const c = audio();
-    this.stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-    });
+    this.stream = await openMic();
     this.src = c.createMediaStreamSource(this.stream);
 
     if (typeof AudioWorkletNode !== "undefined" && c.audioWorklet) {

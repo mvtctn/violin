@@ -11,7 +11,9 @@ import { chordMidis, midiToFreq, noteToMidi, parseSeq } from "@/lib/music";
 import { attackCut, trimmed } from "./attack";
 import { getA4 } from "./tuning";
 import type { Song } from "@/content/songs";
-import { Sampler, type InstrumentName, type RoomId } from "./sampler";
+import { keepNotes, samplesFor } from "./sample-notes";
+import { Sampler, type RoomId } from "./sampler";
+import { playbackSession } from "./session";
 
 export type { RoomId };
 
@@ -26,11 +28,12 @@ let convNode: ConvolverNode;
 let sampler: Sampler | null = null;
 
 type SfKey = "violin" | "viola" | "cello" | "acoustic_grand_piano" | "harpsichord";
-type SfEntry = { sf: SampleBank; bus: GainNode; ready: boolean };
+type SfEntry = { sf: SampleBank; bus: GainNode; /** Nốt có trong bộ mẫu */ available: number[]; /** Nốt đã giải mã */ notes: Map<number, AudioBuffer> };
 const sfBank: Partial<Record<SfKey, SfEntry>> = {};
 
 export type SampleState = "idle" | "loading" | "ready" | "fallback";
-let samplePromise: Promise<void> | null = null;
+/** Phòng đang nghe đã dùng đúng bản ghi độ vang thật. */
+let roomReady = false;
 let sampleState: SampleState = "idle";
 let sampleProgress = 0;
 let currentRoom: RoomId = "hall";
@@ -94,39 +97,70 @@ export function setReverbMix(amount: number) {
 
 export async function setReverbRoom(room: RoomId) {
   currentRoom = room;
-  const c = audio();
-  if (!sampler) sampler = new Sampler(c);
+  roomReady = false;
+  // Chưa ai bấm phát thì chỉ ghi nhớ: iOS khóa AudioContext tạo ra trước lần chạm đầu tiên
+  if (!ctx) return;
+  if (!sampler) sampler = new Sampler(ctx);
   const ir = await sampler.loadIR(room);
-  if (ir && convNode) {
+  if (ir && room === currentRoom) {
     convNode.buffer = ir;
+    roomReady = true;
   }
 }
 
 /** Mức tăng âm mặc định của smplr cho bộ mẫu này; các bus đã chỉnh theo mức đó. */
 const SF_GAIN = 5;
 
-/** Tải bộ mẫu MIDI.js (mp3 dạng base64, nén gzip), giải mã và cắt phần vào tiếng chậm của từng nốt. */
-async function loadNotes(c: AudioContext, url: string): Promise<Record<string, AudioBuffer>> {
-  const res = await fetch(url);
-  if (!res.ok || !res.body) throw new Error(`Không tải được ${url}`);
-  const js = await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).text();
-  const out: Record<string, AudioBuffer> = {};
-  await Promise.all(
-    [...js.matchAll(/"([A-G]b?-?\d)":\s*"data:audio\/mp3;base64,([^"]+)"/g)].map(async ([, note, b64]) => {
-      try {
-        const raw = await c.decodeAudioData(Uint8Array.from(atob(b64), (x) => x.charCodeAt(0)).buffer);
-        const cut = attackCut(raw.getChannelData(0), raw.sampleRate);
-        const chans = Array.from({ length: raw.numberOfChannels }, (_, i) => trimmed(raw.getChannelData(i), raw.sampleRate, cut));
-        const buf = c.createBuffer(chans.length, chans[0].length, raw.sampleRate);
-        chans.forEach((d, i) => buf.copyToChannel(d, i));
-        out[note] = buf;
-      } catch {
-        /* nốt hỏng: nốt gần nhất thay thế */
-      }
-    }),
-  );
-  if (!Object.keys(out).length) throw new Error(`Không giải mã được ${url}`);
-  return out;
+type Pack = Map<number, { name: string; b64: string }>;
+const packs: Partial<Record<SfKey, Promise<Pack>>> = {};
+
+/** Tải bộ mẫu MIDI.js (mp3 dạng base64, nén gzip). Mới chỉ là mp3 khoảng 2 MB, nốt nào cần mới giải mã. */
+function loadPack(key: SfKey): Promise<Pack> {
+  const hit = packs[key];
+  if (hit) return hit;
+  const url = `/samples/fluidr3/${key}-mp3.js.gz`;
+  const p = (async () => {
+    const res = await fetch(url);
+    if (!res.ok || !res.body) throw new Error(`Không tải được ${url}`);
+    const js = await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).text();
+    const out: Pack = new Map();
+    for (const [, name, b64] of js.matchAll(/"([A-G]b?-?\d)":\s*"data:audio\/mp3;base64,([^"]+)"/g)) out.set(noteToMidi(name), { name, b64 });
+    if (!out.size) throw new Error(`Bộ mẫu trống ${url}`);
+    return out;
+  })();
+  p.catch(() => delete packs[key]);
+  packs[key] = p;
+  return p;
+}
+
+/** Điện thoại, máy tính bảng ít RAM: mẫu stereo gộp về mono và giữ ít nốt hơn. */
+const smallDevice = () => window.matchMedia("(pointer: coarse)").matches;
+
+function sameSides(a: Float32Array, b: Float32Array) {
+  for (let i = 0; i < a.length; i += 7) if (Math.abs(a[i] - b[i]) > 0.002) return false;
+  return true;
+}
+
+/** Giải mã một nốt và cắt phần vào tiếng chậm. */
+async function decodeNote(c: AudioContext, b64: string): Promise<AudioBuffer> {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const raw = await c.decodeAudioData(bytes.buffer);
+  let sides = Array.from({ length: raw.numberOfChannels }, (_, i) => raw.getChannelData(i));
+  if (sides.length === 2) {
+    const [l, r] = sides;
+    if (sameSides(l, r)) sides = [l];
+    else if (smallDevice()) {
+      for (let i = 0; i < l.length; i++) l[i] = (l[i] + r[i]) / 2;
+      sides = [l];
+    }
+  }
+  const cut = attackCut(sides[0], raw.sampleRate);
+  const chans = sides.map((x) => trimmed(x, raw.sampleRate, cut));
+  const buf = c.createBuffer(chans.length, chans[0].length, raw.sampleRate);
+  chans.forEach((x, i) => buf.copyToChannel(x, i));
+  return buf;
 }
 
 /** Độ trễ đầu ra + cơ sở (giây) để bù khi chấm nhịp và play-along. */
@@ -137,63 +171,116 @@ export function getAudioLatency(): number {
   return Math.max(0, outLat + baseLat);
 }
 
-/** Tải trước bộ mẫu cục bộ tự host (/samples/fluidr3/*-mp3.js qua smplr + woodblock + IR OpenAIR); fallback về synth nếu offline/lỗi. */
-export function preloadEnsembleSamples(_instruments: InstrumentName[] = ["woodblock"]): Promise<void> {
+const SF_SPECS: Record<SfKey, { pan: number; gain: number; reverb: number }> = {
+  violin: { pan: -0.25, gain: 0.85, reverb: 1.0 },
+  acoustic_grand_piano: { pan: 0, gain: 0.72, reverb: 0.75 },
+  viola: { pan: 0.12, gain: 0.55, reverb: 0.9 },
+  cello: { pan: 0.3, gain: 0.78, reverb: 0.85 },
+  harpsichord: { pan: 0, gain: 0.65, reverb: 0.7 },
+};
+
+/** Các nốt (midi) cần có mẫu thật, theo nhạc cụ. */
+export type SampleNeeds = Partial<Record<SfKey, number[]>>;
+
+const pianoKey = (song: Song): SfKey => (song.piano === "harpsichord" ? "harpsichord" : "acoustic_grand_piano");
+
+/** Những nốt mà một bài dùng tới. */
+export function songNeeds(song: Song, tl = buildTimeline(song, song.bpm, 0)): SampleNeeds {
+  const midis = (part: { midi: number }[]) => [...new Set(part.map((n) => n.midi))];
+  return { violin: midis(tl.violin), viola: midis(tl.viola), cello: midis(tl.cello), [pianoKey(song)]: midis(tl.piano) };
+}
+
+/** Nhạc cụ này đã có đủ mẫu cho các nốt trong `midis` chưa. */
+function covers(e: SfEntry | undefined, midis: number[] = []): boolean {
+  return !!e && samplesFor(e.available, midis).every((n) => e.notes.has(n));
+}
+
+const sfQueue: Partial<Record<SfKey, Promise<unknown>>> = {};
+
+/** Giải mã thêm các nốt còn thiếu của một nhạc cụ. Các lượt nạp cùng nhạc cụ chạy lần lượt. */
+function ensureNotes(c: AudioContext, key: SfKey, midis: number[]): Promise<void> {
+  const run = async () => {
+    const old = sfBank[key];
+    if (covers(old, midis)) return;
+    const pack = await loadPack(key);
+    const available = [...pack.keys()];
+    const need = samplesFor(available, midis);
+    const notes = new Map<number, AudioBuffer>();
+    for (const n of keepNotes([...(old?.notes.keys() ?? [])], need, smallDevice() ? 30 : 88)) {
+      const buf = old?.notes.get(n);
+      if (buf) notes.set(n, buf);
+    }
+    const missing = need.filter((n) => !notes.has(n));
+    // Từng nhóm nhỏ để màn hình vẫn phản hồi trong lúc giải mã
+    for (let i = 0; i < missing.length; i += 6) {
+      await Promise.all(
+        missing.slice(i, i + 6).map(async (n) => {
+          try {
+            notes.set(n, await decodeNote(c, pack.get(n)!.b64));
+          } catch {
+            /* nốt hỏng: nốt gần nhất thay thế */
+          }
+        }),
+      );
+    }
+    if (!notes.size) throw new Error(`Không giải mã được ${key}`);
+    const spec = SF_SPECS[key];
+    const bus = old?.bus ?? makeBus(spec.gain, spec.pan, undefined, spec.reverb);
+    const sf = new SampleBank(c, { buffers: Object.fromEntries([...notes].map(([n, b]) => [pack.get(n)!.name, b])), destination: bus });
+    const boost = c.createGain();
+    boost.gain.value = SF_GAIN;
+    sf.output.addInsert(boost);
+    await sf.load;
+    // Bỏ nốt hỏng khỏi danh sách để không giải mã lại mãi
+    const next: SfEntry = { sf, bus, available: available.filter((n) => notes.has(n) || !need.includes(n)), notes };
+    const before = old?.sf;
+    // Bài đang phát giữ sẵn mục này, nên đổi ruột chứ không thay mục mới
+    if (old) Object.assign(old, next);
+    else sfBank[key] = next;
+    // Tiếng đang ngân của bộ cũ được ngân hết rồi mới bỏ
+    if (before) setTimeout(() => before.dispose(), 15_000);
+  };
+  const next = (sfQueue[key] ?? Promise.resolve()).catch(() => undefined).then(run);
+  sfQueue[key] = next;
+  return next;
+}
+
+let loadTurn = 0;
+
+/** Nạp tiếng gõ nhịp, phòng vang và mẫu đàn cho các nốt sắp chơi; lỗi hoặc mất mạng thì dùng tiếng tổng hợp. */
+export function preloadSamples(needs: SampleNeeds = {}): Promise<void> {
   if (typeof window === "undefined") return Promise.resolve();
   const c = audio();
-  if (!sampler) sampler = new Sampler(c);
-  if (sampleState === "ready") return Promise.resolve();
-  if (samplePromise) return samplePromise;
+  const bank = (sampler ??= new Sampler(c));
+  const base = Promise.all([bank.loadInstrument("woodblock"), roomReady ? null : setReverbRoom(currentRoom)]).then(() => undefined);
+  const keys = Object.keys(needs) as SfKey[];
+  if (!keys.length) return base;
+  if (keys.every((k) => covers(sfBank[k], needs[k]))) {
+    loadTurn++;
+    setSampleProgress(100);
+    setSampleState("ready");
+    return base;
+  }
 
+  const turn = ++loadTurn;
   setSampleState("loading");
   setSampleProgress(0);
-
-  const specs: { key: SfKey; pan: number; gain: number; reverb: number }[] = [
-    { key: "violin", pan: -0.25, gain: 0.85, reverb: 1.0 },
-    { key: "acoustic_grand_piano", pan: 0, gain: 0.72, reverb: 0.75 },
-    { key: "viola", pan: 0.12, gain: 0.55, reverb: 0.9 },
-    { key: "cello", pan: 0.3, gain: 0.78, reverb: 0.85 },
-    { key: "harpsichord", pan: 0, gain: 0.65, reverb: 0.7 },
-  ];
-
-  const total = specs.length + 1; // +1 cho woodblock & IR
   let done = 0;
-  const bump = () => {
-    done++;
-    setSampleProgress(Math.min(100, Math.round((done / total) * 100)));
-  };
-
-  samplePromise = (async () => {
-    const loadSf = async ({ key, pan, gain, reverb }: { key: SfKey; pan: number; gain: number; reverb: number }) => {
-      try {
-        const buffers = await loadNotes(c, `/samples/fluidr3/${key}-mp3.js.gz`);
-        const bus = makeBus(gain, pan, undefined, reverb);
-        const sf = new SampleBank(c, { buffers, destination: bus });
-        const boost = c.createGain();
-        boost.gain.value = SF_GAIN;
-        sf.output.addInsert(boost);
-        const entry: SfEntry = { sf, bus, ready: false };
-        sfBank[key] = entry;
-        await sf.load;
-        entry.ready = true;
-        bump();
-        return true;
-      } catch {
-        bump();
-        return false;
-      }
-    };
-
-    const [, ...sfResults] = await Promise.all([
-      Promise.all([sampler!.loadInstrument("woodblock"), setReverbRoom(currentRoom)]).then(() => bump()),
-      ...specs.map(loadSf),
-    ]);
-
-    const ok = sfResults.some(Boolean);
-    setSampleState(ok ? "ready" : "fallback");
-    if (!ok) samplePromise = null;
-  })();
-  return samplePromise;
+  return Promise.all(
+    keys.map((k) =>
+      ensureNotes(c, k, needs[k] ?? []).then(
+        () => true,
+        () => false,
+      ).then((ok) => {
+        done++;
+        // Người dùng đã chuyển bài thì tiến độ thuộc về lượt mới
+        if (turn === loadTurn) setSampleProgress(Math.round((done / keys.length) * 100));
+        return ok;
+      }),
+    ),
+  ).then((ok) => {
+    if (turn === loadTurn) setSampleState(ok.some(Boolean) ? "ready" : "fallback");
+  });
 }
 
 /** Tạo Impulse Response phòng hòa nhạc stereo mượt, không có gai xung gây rè. */
@@ -261,22 +348,36 @@ export function audio(): AudioContext {
 
     if (!sampler) sampler = new Sampler(ctx);
 
-    // Khôi phục AudioContext trên iOS/Safari khi tab bị gián đoạn (interrupted / suspended)
-    const resumeIfNeeded = () => {
-      if (ctx && (ctx.state === "suspended" || (ctx.state as string) === "interrupted")) {
-        void ctx.resume().catch(() => undefined);
-      }
-    };
-    ctx.addEventListener("statechange", resumeIfNeeded);
-    if (typeof document !== "undefined") {
-      document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") resumeIfNeeded();
-      });
-      window.addEventListener("touchstart", resumeIfNeeded, { passive: true });
-    }
+    // Có cuộc gọi, khóa màn hình hay chuyển app thì iOS ngắt âm thanh; quay lại phải tự nối lại.
+    // iOS chỉ cho mở tiếng khi nhấc tay (touchend/click), không phải lúc vừa chạm (touchstart).
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") wakeAudio();
+    });
+    ctx.addEventListener("statechange", () => {
+      if (document.visibilityState === "visible") resumeIfNeeded();
+    });
+    window.addEventListener("pageshow", wakeAudio);
+    for (const ev of ["touchend", "click", "keydown"]) window.addEventListener(ev, resumeIfNeeded, { passive: true, capture: true });
   }
-  if (ctx.state === "suspended" || (ctx.state as string) === "interrupted") void ctx.resume().catch(() => undefined);
+  playbackSession();
+  resumeIfNeeded();
   return ctx;
+}
+
+function resumeIfNeeded() {
+  if (ctx && ctx.state !== "running" && ctx.state !== "closed") void ctx.resume().catch(() => undefined);
+}
+
+/** Safari có lúc báo "running" nhưng đồng hồ âm thanh đứng im sau khi bị ngắt: tắt rồi bật lại mới chạy tiếp. */
+function wakeAudio() {
+  resumeIfNeeded();
+  const c = ctx;
+  if (!c) return;
+  const at = c.currentTime;
+  setTimeout(() => {
+    if (document.visibilityState !== "visible" || c.state !== "running" || c.currentTime !== at) return;
+    void c.suspend().then(() => c.resume()).catch(() => undefined);
+  }, 400);
 }
 
 function peak(c: AudioContext, f: number, gain: number, q = 1.3) {
@@ -673,6 +774,9 @@ export function buildTimeline(song: Song, bpm: number, countInBars = 1): Timelin
 
 export type Mix = { violin: boolean; viola: boolean; piano: boolean; cello: boolean; click: boolean };
 
+/** Trễ quá ngần này (giây) thì coi như lỡ nhịp. */
+const LATE = 0.12;
+
 /** Phát hòa tấu 4 bè + metronome bằng Lookahead Scheduler (chỉ lập lịch trước ~0.35s) và SoundFont cục bộ tự host (fallback về synth). */
 export class Ensemble {
   private nodes: { end: number; stop: (t?: number) => void }[] = [];
@@ -738,7 +842,6 @@ export class Ensemble {
   play(song: Song, bpm: number, mix: Mix, countInBars = 1, useSamples = true, startAtSec = 0) {
     this.stopActive(0.03);
     const c = audio();
-    if (useSamples) void preloadEnsembleSamples();
 
     this.currentSong = song;
     this.currentBpm = bpm;
@@ -749,6 +852,8 @@ export class Ensemble {
     // Dựng dòng thời gian thuần âm nhạc (không cộng countIn vào vị trí nốt) để seek/duration/barAt nhất quán tuyệt đối
     const tl = buildTimeline(song, bpm, 0);
     this.timeline = tl;
+    const needs = songNeeds(song, tl);
+    void preloadSamples(useSamples ? needs : {}).catch(() => undefined);
 
     const clampedStart = Math.max(0, Math.min(tl.total, startAtSec));
     const effectiveCountIn = clampedStart === 0 ? Math.max(0, countInBars) : 0;
@@ -803,14 +908,14 @@ export class Ensemble {
     const pickSf = (mixKey: keyof Mix, sfKey: SfKey, defaultGain: number): SfEntry | null => {
       if (!useSamples) return null;
       const e = sfBank[sfKey];
-      if (!e?.ready) return null;
+      if (!e || !covers(e, needs[sfKey])) return null;
       e.bus.gain.cancelScheduledValues(c.currentTime);
       e.bus.gain.setValueAtTime(this.currentMix[mixKey] ? defaultGain : 0, c.currentTime);
       this.sfActive[mixKey] = e;
       return e;
     };
 
-    const keySfName: SfKey = song.piano === "harpsichord" ? "harpsichord" : "acoustic_grand_piano";
+    const keySfName = pianoKey(song);
     const keySynth = song.piano === "harpsichord" ? harpsichord : piano;
 
     // Bỏ qua các sự kiện đã qua trước clampedStart
@@ -831,7 +936,8 @@ export class Ensemble {
     const scheduleAhead = () => {
       if (!this.running || this.paused) return;
       const now = c.currentTime;
-      const horizon = now + 0.35;
+      // Trang bị che thì hẹn giờ chỉ chạy mỗi giây một lần, phải xếp trước nhiều hơn cho nhạc khỏi đứt
+      const horizon = now + (document.hidden ? 1.6 : 0.35);
 
       if (this.nodes.length > 64) {
         this.nodes = this.nodes.filter((n) => n.end > now - 0.1);
@@ -840,7 +946,7 @@ export class Ensemble {
       while (iBeat < tl.beats.length && t0 + tl.beats[iBeat].t <= horizon) {
         const b = tl.beats[iBeat];
         const bt = Math.max(now + 0.01, t0 + b.t);
-        if (b.t >= clampedStart - 0.01) {
+        if (b.t >= clampedStart - 0.01 && t0 + b.t > now - LATE) {
           const tracked: Tracked[] = [];
           click(buses.click, bt, b.accent, tracked);
           for (const tr of tracked) this.nodes.push({ end: bt + 0.35, stop: (t) => tr.stop(t) });
@@ -854,6 +960,11 @@ export class Ensemble {
           const rem = rawEnd - clampedStart;
           if (rem < 0.08) return null;
           return { nt: Math.max(now + 0.01, countInOrigin), dur: rem };
+        }
+        // Máy vừa khựng: nốt đã qua thì bỏ, nốt còn ngân thì vào giữa chừng, không dồn cả loạt ra loa một lúc
+        if (t0 + t < now - LATE) {
+          const rem = t0 + rawEnd - now;
+          return rem < 0.15 ? null : { nt: now + 0.01, dur: rem };
         }
         return { nt: Math.max(now + 0.01, t0 + t), dur: Math.max(0.05, dur * ratio) };
       };
@@ -1068,7 +1179,6 @@ export function playSpec(
   opts: { vibrato?: boolean; staccato?: boolean; pizzicato?: boolean; tremolo?: boolean; trill?: boolean; harmonic?: boolean; /** giây chờ trước nốt đầu */ delay?: number } = {},
 ) {
   const c = audio();
-  void preloadEnsembleSamples(["violin", "woodblock"]);
   const bus = makeBus(1, 0, "violin");
   const track: Tracked[] = [];
   const t0 = c.currentTime + 0.08 + (opts.delay ?? 0);
@@ -1111,13 +1221,18 @@ export function playSpec(
     spec = spec.slice(9);
   }
   let t = 0;
-  const sfV = sfBank.violin?.ready ? sfBank.violin.sf : null;
+  // Đã có mẫu thì phát mẫu; chưa có thì lần này dùng tiếng tổng hợp và nạp sẵn cho lần sau
+  const plain = !tremolo && !trill && !harmonic && !staccato && !pizzicato;
+  const midis = plain ? parseSeq(spec).flatMap((e) => (e.note ? [noteToMidi(e.note)] : [])) : [];
+  const bank = sfBank.violin;
+  const sfV = plain && bank && covers(bank, midis) ? bank.sf : null;
+  if (plain && !sfV) void ensureNotes(c, "violin", midis).catch(() => undefined);
   parseSeq(spec).forEach((ev, i) => {
     const dur = ev.beats * spb;
     if (ev.note) {
       const vib = opts.vibrato || i === vibIdx ? 0.009 : vibIdx >= 0 ? 0 : undefined;
       const midi = noteToMidi(ev.note);
-      if (sfV && !tremolo && !trill && !harmonic && !staccato && !pizzicato) {
+      if (sfV) {
         const stop = sfV.start({ note: midi, time: t0 + t, duration: dur * 0.96, velocity: 88 });
         track.push({ stop: () => stop() });
       } else {
@@ -1132,14 +1247,15 @@ export function playSpec(
 /** Phát nốt chuẩn kéo dài (cho tuner). */
 export function referenceTone(note: string, seconds = 2.5) {
   const c = audio();
-  void preloadEnsembleSamples(["woodblock"]);
   const bus = makeBus(1, 0, "violin");
   const track: Tracked[] = [];
   const midi = noteToMidi(note);
-  if (sfBank.violin?.ready) {
-    const stop = sfBank.violin.sf.start({ note: midi, detune: detune(), time: c.currentTime + 0.03, duration: seconds, velocity: 84 });
+  const bank = sfBank.violin;
+  if (bank && covers(bank, [midi])) {
+    const stop = bank.sf.start({ note: midi, detune: detune(), time: c.currentTime + 0.03, duration: seconds, velocity: 84 });
     track.push({ stop: () => stop() });
   } else {
+    void ensureNotes(c, "violin", [midi]).catch(() => undefined);
     violin(bus, pitchOf(midi), c.currentTime + 0.03, seconds, { vibrato: 0, track });
   }
   return () => track.forEach((n) => n.stop());

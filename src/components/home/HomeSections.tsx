@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/art/Icons";
 import type { Level } from "@/content/curriculum";
-import { HomePwaBtn } from "./HomePwaBtn";
+import { InstallButton } from "../InstallButton";
 
 /** Lợi ích chính, viết theo điều người học nhận được. Dùng chung cho cả hai giao diện trang chủ. */
 export function Benefits({ en, lessons }: { en: boolean; lessons: number }) {
@@ -158,7 +158,7 @@ export function FinalCta({ en }: { en: boolean }) {
           <Link href="/hoc-thu" className="btn btn-gold">
             {en ? "Play your A string" : "Kéo thử dây La"}
           </Link>
-          <HomePwaBtn label={en ? "Install Violit app" : "Cài ứng dụng Violit"} />
+          <InstallButton className="btn btn-ghost">{en ? "Install Violit app" : "Cài ứng dụng Violit"}</InstallButton>
         </div>
       </div>
     </section>

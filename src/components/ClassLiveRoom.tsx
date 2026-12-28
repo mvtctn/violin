@@ -1,5 +1,6 @@
 "use client";
 import { audio } from "@/lib/audio/engine";
+import { openMedia } from "@/lib/audio/session";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang } from "@/lib/i18n-client";
@@ -163,7 +164,7 @@ export function ClassLiveRoom({ classId, currentUserId }: { classId: string; cur
   const ensureLocalMic = useCallback(async (enabled: boolean) => {
     if (!localStreamRef.current && enabled) {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
+        const stream = await openMedia({
           audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false },
         });
         localStreamRef.current = stream;

@@ -2,6 +2,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { audio, Ensemble } from "@/lib/audio/engine";
 import { songById } from "@/content/songs";
+import { openMedia, pickRecordMime } from "@/lib/audio/session";
+import { useWakeLock } from "@/lib/use-wake-lock";
+import { NumberField } from "@/components/NumberField";
 import { computePeaks } from "@/lib/ensemble-dsp";
 import { uploadTakeChunked, type PendingTake, savedLatencyMs, saveLatencyMs } from "@/lib/audio/upload-queue";
 import { TakeQueuePanel, takeErrorText, useTakeQueue } from "./TakeQueue";
@@ -10,15 +13,6 @@ import { Fingerboard, Staff } from "@/components/MusicArt";
 import { parseSeq } from "@/lib/music";
 import { Icon } from "@/components/art/Icons";
 import type { PartItem, TakeItem } from "./types";
-
-
-function pickMime(): string {
-  if (typeof MediaRecorder === "undefined") return "";
-  for (const m of ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"]) {
-    if (MediaRecorder.isTypeSupported(m)) return m;
-  }
-  return "";
-}
 
 export function RecordPartTab({
   projectId,
@@ -86,6 +80,7 @@ export function RecordPartTab({
   }, []);
 
   useEffect(() => () => stopAll(), [stopAll]);
+  useWakeLock(state === "rec");
 
   const startRec = async () => {
     if (!partId || !canRecord) return;
@@ -93,7 +88,7 @@ export function RecordPartTab({
     setMsg(null);
     setClipped(false);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
+      const stream = await openMedia({
         audio: {
           echoCancellation: filtersOn,
           noiseSuppression: filtersOn,
@@ -109,17 +104,20 @@ export function RecordPartTab({
       src.connect(an);
       srcRef.current = src;
       const buf = new Float32Array(an.fftSize);
-      const drawVu = () => {
+      let drawn = 0;
+      const drawVu = (now = 0) => {
+        rafRef.current = requestAnimationFrame(drawVu);
+        if (now - drawn < 50) return;
+        drawn = now;
         an.getFloatTimeDomainData(buf);
         let peak = 0;
         for (const v of buf) peak = Math.max(peak, Math.abs(v));
         setVu(Math.min(1, peak * 1.4));
         if (peak >= 0.96) setClipped(true);
-        rafRef.current = requestAnimationFrame(drawVu);
       };
       drawVu();
 
-      const mime = pickMime();
+      const mime = pickRecordMime();
       const mr = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 128000 } : undefined);
       const chunks: Blob[] = [];
       mr.ondataavailable = (e) => {
@@ -306,8 +304,15 @@ export function RecordPartTab({
         <label className="space-y-1 text-xs text-muted">
           <span>{en ? `Latency compensation (${latencyMs} ms)` : `Bù độ trễ (${latencyMs} ms)`}</span>
           <div className="flex gap-2">
-            <input type="number" min={0} max={500} value={latencyMs} onChange={(e) => setLatencyMs(Number(e.target.value) || 0)} className="input bg-[#171020] text-xs" />
-            <button type="button" onClick={handleCalTap} className="shrink-0 rounded-xl bg-[#171020] px-2.5 text-[11px] font-bold text-[#CFA55B]">
+            <NumberField min={0} max={500} value={latencyMs} onChange={setLatencyMs} className="input bg-[#171020] text-xs" />
+            <button
+              type="button"
+              // Đo theo lúc ngón tay chạm xuống; chờ nhấc tay thì độ trễ bị cộng thêm. Lần bấm đầu dùng click để iOS cho mở tiếng.
+              onPointerDown={() => calActive && void handleCalTap()}
+              onClick={(e) => {
+                if (!calActive || e.detail === 0) void handleCalTap();
+              }}
+              className="touch-none shrink-0 rounded-xl bg-[#171020] px-2.5 text-[11px] font-bold text-[#CFA55B]">
               {calActive ? `${tapTimes.current.length}/4` : en ? "Tap" : "Đo"}
             </button>
           </div>

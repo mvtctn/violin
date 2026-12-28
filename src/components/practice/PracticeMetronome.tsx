@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { audio, click, makeBus } from "@/lib/audio/engine";
 import { useLang, useT } from "@/lib/i18n-client";
+import { useWakeLock } from "@/lib/use-wake-lock";
+import { NumberField } from "@/components/NumberField";
 import { Icon } from "@/components/art/Icons";
 
 const STORE_KEY = "violit_metronome_v2";
@@ -62,6 +64,8 @@ export function PracticeMetronome({
   const [rampStep, setRampStep] = useState(4);
   const [rampBars, setRampBars] = useState(4);
   const [rampMax, setRampMax] = useState(140);
+
+  useWakeLock(on);
 
   const timerRef = useRef<number>(0);
   const nextRef = useRef(0);
@@ -133,7 +137,15 @@ export function PracticeMetronome({
 
     timerRef.current = window.setInterval(() => {
       const ctx = audio();
-      const lookahead = 0.14;
+      // Trang bị che thì hẹn giờ chỉ chạy mỗi giây một lần, phải xếp trước nhiều hơn cho nhịp khỏi đứt
+      const lookahead = document.hidden ? 1.6 : 0.14;
+      // Máy vừa khựng: bỏ các phách đã qua (vẫn đếm đúng ô nhịp), không gõ dồn một tràng
+      const step = 60 / cfgRef.current.bpm / cfgRef.current.subdiv;
+      const missed = Math.floor((ctx.currentTime - nextRef.current) / step);
+      if (missed > 0) {
+        nextRef.current += missed * step;
+        tickCountRef.current += missed;
+      }
       while (nextRef.current < ctx.currentTime + lookahead) {
         const cfg = cfgRef.current;
         const subTotal = cfg.subdiv;
@@ -298,8 +310,9 @@ export function PracticeMetronome({
         </button>
         <button
           type="button"
-          onClick={handleTap}
-          className="min-h-12 rounded-full border border-[#CFA55B]/45 bg-[#171020] px-5 text-xs font-bold text-[#EED9A4]"
+          onPointerDown={handleTap}
+          onClick={(e) => e.detail === 0 && handleTap()}
+          className="min-h-12 touch-none rounded-full border border-[#CFA55B]/45 bg-[#171020] px-5 text-xs font-bold text-[#EED9A4]"
         >
           Tap (T)
         </button>
@@ -328,13 +341,12 @@ export function PracticeMetronome({
                 {b}/{u}
               </button>
             ))}
-            <input
-              type="number"
+            <NumberField
               min={1}
               max={12}
               value={beats}
               aria-label="Custom beats"
-              onChange={(e) => setBeats(Math.max(1, Math.min(12, Number(e.target.value) || 4)))}
+              onChange={setBeats}
               className="min-h-10 w-16 rounded-full border border-white/15 bg-[#171020] px-2 py-1 text-center md:min-h-0 text-xs text-[#F6EDDF]"
             />
           </div>
@@ -391,15 +403,15 @@ export function PracticeMetronome({
           <div className="mt-2 grid grid-cols-3 gap-2">
             <label className="space-y-0.5 text-muted">
               <span>+{en ? "BPM" : "BPM"}</span>
-              <input type="number" min={1} max={20} value={rampStep} onChange={(e) => setRampStep(Number(e.target.value) || 4)} className="w-full rounded-lg bg-[#2A1B37] px-2 py-1 text-[#F6EDDF]" />
+              <NumberField min={1} max={20} value={rampStep} onChange={setRampStep} className="w-full rounded-lg bg-[#2A1B37] px-2 py-1 text-[#F6EDDF]" />
             </label>
             <label className="space-y-0.5 text-muted">
               <span>{en ? "Every bars" : "Mỗi ô nhịp"}</span>
-              <input type="number" min={1} max={32} value={rampBars} onChange={(e) => setRampBars(Number(e.target.value) || 4)} className="w-full rounded-lg bg-[#2A1B37] px-2 py-1 text-[#F6EDDF]" />
+              <NumberField min={1} max={32} value={rampBars} onChange={setRampBars} className="w-full rounded-lg bg-[#2A1B37] px-2 py-1 text-[#F6EDDF]" />
             </label>
             <label className="space-y-0.5 text-muted">
               <span>{en ? "Max BPM" : "Dừng ở BPM"}</span>
-              <input type="number" min={40} max={240} value={rampMax} onChange={(e) => setRampMax(Number(e.target.value) || 140)} className="w-full rounded-lg bg-[#2A1B37] px-2 py-1 text-[#F6EDDF]" />
+              <NumberField min={40} max={240} value={rampMax} onChange={setRampMax} className="w-full rounded-lg bg-[#2A1B37] px-2 py-1 text-[#F6EDDF]" />
             </label>
           </div>
         )}

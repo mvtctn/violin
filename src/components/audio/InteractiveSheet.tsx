@@ -1,8 +1,10 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Ensemble, getAudioLatency } from "@/lib/audio/engine";
 import { gradeNote, type PitchSample } from "@/lib/audio/grade";
 import { Mic } from "@/lib/audio/pitch";
+import { useWakeLock } from "@/lib/use-wake-lock";
+import { saveFile } from "@/lib/save-file";
 import { getLevel, getMicDelay, toConcert } from "@/lib/audio/tuning";
 import { songToMusicXML } from "@/lib/musicxml";
 import { barsLabel } from "@/lib/song-length";
@@ -13,12 +15,37 @@ import { fingeringFor, midiToNote, noteName, noteToMidi, parseSeq } from "@/lib/
 import type { Song, SongInfo } from "@/content/songs";
 import { useLang, useT } from "@/lib/i18n-client";
 import { Icon } from "@/components/art/Icons";
-import { computeStaffLayout, Fingerboard, NoteBadge, Staff } from "@/components/MusicArt";
+import { NumberField } from "@/components/NumberField";
+import { computeStaffLayout, Fingerboard, NoteBadge, Staff, staffScale } from "@/components/MusicArt";
 import { SignInDialog, type LockedFeature } from "@/components/SignInDialog";
 
 const noSubscribe = () => () => undefined;
 /** Số ô nốt server vẽ sẵn: vẽ đủ cả bài dài thì HTML nặng tới 1 MB. Phần còn lại vẽ ngay khi trang chạy. */
 const useDrawLimit = () => useSyncExternalStore(noSubscribe, () => Infinity, () => 120);
+
+type StripNote = { note: string; mi: number; finger: number; bow: string };
+
+/** Một ô trong dải nốt; bài dài có cả nghìn ô nên chỉ ô nào đổi mới được vẽ lại. */
+const NoteCell = memo(function NoteCell({ n, bar, name, st, isCur, showFingers }: { n: StripNote; bar: number; name: string; st?: "ok" | "bad"; isCur: boolean; showFingers: boolean }) {
+  return (
+    <div
+      className={`flex w-14 shrink-0 flex-col [contain-intrinsic-size:56px_92px] [content-visibility:auto] items-center rounded-xl border px-2 py-2.5 text-center ${
+        isCur
+          ? "scale-105 border-gold bg-gold/25 text-cream shadow-[0_0_16px_rgba(207,165,91,0.35)]"
+          : st === "ok"
+            ? "border-teal/50 bg-teal/15 text-teal"
+            : st === "bad"
+              ? "border-red-500/50 bg-red-500/15 text-red-300"
+              : "border-white/10 bg-white/[0.04] text-[#F6EDDF]"
+      }`}
+    >
+      {showFingers && <span className="text-[10px] text-gold">{n.bow}</span>}
+      <span className="font-display text-lg font-bold">{name}</span>
+      {showFingers && <span className="text-[10px] text-muted">f{n.finger}</span>}
+      <span className="mt-0.5 text-[10px] text-muted">#{bar}</span>
+    </div>
+  );
+});
 
 type SavedScore = { id: string; title: string; size_bytes: number; created_at: string };
 
@@ -52,7 +79,9 @@ export function InteractiveSheet({ initial, songs, publicMode = false, guest = f
   const rafRef = useRef(0);
   const loopRepeatRef = useRef(loopRepeat);
   loopRepeatRef.current = loopRepeat;
-  const noteRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const runRef = useRef(0);
+  useWakeLock(playing);
 
   const transposedSong: Song = useMemo(() => {
     const start = Math.max(0, Math.min(loopA, baseSong.measures.length - 1));
@@ -103,8 +132,9 @@ export function InteractiveSheet({ initial, songs, publicMode = false, guest = f
     const el = staffWrapRef.current;
     if (!el || activeIdx < 0) return;
     const at = staffLayout.positions.find((p) => p.noteIdx === activeIdx);
-    if (!at) return;
-    const x = (at.cx / staffLayout.width) * (el.querySelector("svg")?.getBoundingClientRect().width ?? el.scrollWidth);
+    const svg = el.querySelector("svg");
+    if (!at || !svg) return;
+    const x = at.cx * staffScale(svg, staffLayout.width);
     el.scrollTo({ left: Math.max(0, x - el.clientWidth / 3), behavior: "smooth" });
   }, [activeIdx, staffLayout]);
 
@@ -120,12 +150,17 @@ export function InteractiveSheet({ initial, songs, publicMode = false, guest = f
   }, [publicMode]);
 
   useEffect(() => {
-    if (activeIdx >= 0 && noteRefs.current[activeIdx]) {
-      noteRefs.current[activeIdx]?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-    }
+    // Chỉ cuộn ngang trong dải nốt. scrollIntoView kéo cả trang theo ở từng nốt, đang xem chỗ khác cũng bị giật về
+    const box = stripRef.current;
+    const cell = activeIdx >= 0 ? box?.firstElementChild?.children[activeIdx] : null;
+    if (!box || !cell) return;
+    const b = box.getBoundingClientRect();
+    const c = cell.getBoundingClientRect();
+    box.scrollTo({ left: box.scrollLeft + c.left - b.left - (b.width - c.width) / 2, behavior: "smooth" });
   }, [activeIdx]);
 
   function stopAll() {
+    runRef.current++;
     cancelAnimationFrame(rafRef.current);
     ensRef.current?.stop();
     micRef.current?.stop();
@@ -136,12 +171,26 @@ export function InteractiveSheet({ initial, songs, publicMode = false, guest = f
   }
 
   async function startPlay(keepMic = false) {
+    const mine = ++runRef.current;
     cancelAnimationFrame(rafRef.current);
     ensRef.current?.stop();
     if (!keepMic) {
       micRef.current?.stop();
       micRef.current = null;
       setNoteStatus({});
+    }
+    // Mở micro trước rồi mới phát: hộp hỏi quyền hiện giữa chừng thì nhạc đã chạy mất đoạn đầu
+    let m: Mic | null = micRef.current;
+    if (followMic && !m) {
+      try {
+        m = new Mic();
+        await m.start();
+        if (mine !== runRef.current) return m.stop();
+        micRef.current = m;
+      } catch {
+        if (mine !== runRef.current) return;
+        m = null;
+      }
     }
     const bpm = Math.round((transposedSong.bpm * tempoPct) / 100);
     const e = (ensRef.current ??= new Ensemble());
@@ -151,16 +200,6 @@ export function InteractiveSheet({ initial, songs, publicMode = false, guest = f
     const lag = getAudioLatency() + micLag;
     const samples: PitchSample[] = [];
     let graded = 0;
-    let m: Mic | null = micRef.current;
-    if (followMic && !m) {
-      try {
-        m = new Mic();
-        await m.start();
-        micRef.current = m;
-      } catch {
-        m = null;
-      }
-    }
     if (m) m.onReading = (at, p) => samples.push({ t: at - e.startAt - lag, midi: p ? 69 + 12 * Math.log2(toConcert(p.freq) / 440) : null });
     setPlaying(true);
     const tick = () => {
@@ -193,10 +232,7 @@ export function InteractiveSheet({ initial, songs, publicMode = false, guest = f
   function downloadXml() {
     const xml = songToMusicXML(transposedSong);
     const blob = new Blob([xml], { type: "application/vnd.recordare.musicxml+xml" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `${baseSong.id}.musicxml`;
-    a.click();
+    void saveFile(blob, `${baseSong.id}.musicxml`);
   }
 
   async function handleUpload(file: File) {
@@ -229,6 +265,15 @@ export function InteractiveSheet({ initial, songs, publicMode = false, guest = f
     }
   }
 
+  const options = useMemo(
+    () =>
+      (songs ?? [initial]).map((s) => (
+        <option key={s.id} value={s.id}>
+          {s.title} ({barsLabel(s, en)})
+        </option>
+      )),
+    [songs, initial, en],
+  );
   const okCount = Object.values(noteStatus).filter((v) => v === "ok").length;
   const badCount = Object.values(noteStatus).filter((v) => v === "bad").length;
 
@@ -250,11 +295,7 @@ export function InteractiveSheet({ initial, songs, publicMode = false, guest = f
             }}
             className="input max-w-xs"
           >
-            {(songs ?? [initial]).map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.title} ({barsLabel(s, en)})
-              </option>
-            ))}
+            {options}
           </select>
           <button type="button" onClick={() => {
               if (playing) return stopAll();
@@ -295,31 +336,24 @@ export function InteractiveSheet({ initial, songs, publicMode = false, guest = f
         <div className="flex flex-wrap items-center gap-4 text-sm">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-muted">{t("sh.bars")}:</span>
-            <input
-              type="number"
+            <NumberField
               min={1}
               max={baseSong.measures.length}
               value={loopA + 1}
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                if (!Number.isFinite(v) || v < 1) return;
-                const nextA = Math.max(0, Math.min(baseSong.measures.length - 1, v - 1));
-                setLoopA(nextA);
-                if (loopB < nextA) setLoopB(nextA);
+              aria-label={en ? "First bar" : "Từ ô"}
+              onChange={(v) => {
+                setLoopA(v - 1);
+                if (loopB < v - 1) setLoopB(v - 1);
               }}
               className="input !w-20 !py-1"
             />
             <span>–</span>
-            <input
-              type="number"
+            <NumberField
               min={loopA + 1}
               max={baseSong.measures.length}
               value={loopB + 1}
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                if (!Number.isFinite(v) || v < 1) return;
-                setLoopB(Math.max(loopA, Math.min(baseSong.measures.length - 1, v - 1)));
-              }}
+              aria-label={en ? "Last bar" : "Đến ô"}
+              onChange={(v) => setLoopB(v - 1)}
               className="input !w-20 !py-1"
             />
             <button
@@ -348,7 +382,7 @@ export function InteractiveSheet({ initial, songs, publicMode = false, guest = f
           </label>
           {!guest && <label className="flex items-center gap-2">
             <span className="text-muted">{t("sh.transpose")}:</span>
-            <input type="number" min={-12} max={12} value={transpose} onChange={(e) => setTranspose(Math.max(-12, Math.min(12, Number(e.target.value) || 0)))} className="input !w-16 !py-1" />
+            <NumberField min={-12} max={12} value={transpose} onChange={setTranspose} className="input !w-16 !py-1" />
           </label>}
           <label className="flex cursor-pointer items-center gap-1.5">
             <input type="checkbox" checked={showFingers} onChange={(e) => setShowFingers(e.target.checked)} className="accent-[#e2b45b]" />
@@ -420,34 +454,11 @@ export function InteractiveSheet({ initial, songs, publicMode = false, guest = f
         </div>
 
         {/* Interactive Note Strip with Score Following */}
-        <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0d0a12] p-4">
+        <div ref={stripRef} className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0d0a12] p-4">
           <div className="flex min-w-max gap-2">
-            {flatNotes.slice(0, drawLimit).map((n, i) => {
-              const st = noteStatus[i];
-              const isCur = i === activeIdx;
-              return (
-                <div
-                  key={n.idx}
-                  ref={(el) => {
-                    noteRefs.current[i] = el;
-                  }}
-                  className={`flex w-14 shrink-0 flex-col [contain-intrinsic-size:56px_92px] [content-visibility:auto] items-center rounded-xl border px-2 py-2.5 text-center transition ${
-                    isCur
-                      ? "scale-105 border-gold bg-gold/25 text-cream shadow-[0_0_16px_rgba(207,165,91,0.35)]"
-                      : st === "ok"
-                        ? "border-teal/50 bg-teal/15 text-teal"
-                        : st === "bad"
-                          ? "border-red-500/50 bg-red-500/15 text-red-300"
-                          : "border-white/10 bg-white/[0.04] text-[#F6EDDF]"
-                  }`}
-                >
-                  {showFingers && <span className="text-[10px] text-gold">{n.bow}</span>}
-                  <span className="font-display text-lg font-bold">{noteName(n.note, lang)}</span>
-                  {showFingers && <span className="text-[10px] text-muted">f{n.finger}</span>}
-                  <span className="mt-0.5 text-[10px] text-muted">#{n.mi + loopA + 1}</span>
-                </div>
-              );
-            })}
+            {flatNotes.slice(0, drawLimit).map((n, i) => (
+              <NoteCell key={n.idx} n={n} bar={n.mi + loopA + 1} name={noteName(n.note, lang)} st={noteStatus[i]} isCur={i === activeIdx} showFingers={showFingers} />
+            ))}
           </div>
         </div>
       </div>

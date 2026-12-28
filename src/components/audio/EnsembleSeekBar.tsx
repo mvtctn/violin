@@ -1,10 +1,12 @@
 "use client";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { Playhead } from "@/lib/audio/playhead";
 import { useT } from "@/lib/i18n-client";
 import { formatTime } from "./usePlayAlong";
 
 export function EnsembleSeekBar({
-  elapsed,
+  playhead,
+  totalBeats,
   duration,
   totalBars,
   firstBar = 1,
@@ -12,7 +14,8 @@ export function EnsembleSeekBar({
   loading,
   onSeek,
 }: {
-  elapsed: number;
+  playhead: Playhead;
+  totalBeats: number;
   duration: number;
   totalBars: number;
   /** Số của ô đầu, khi chỉ chơi một đoạn. */
@@ -27,9 +30,28 @@ export function EnsembleSeekBar({
   const [dragFrac, setDragFrac] = useState(0);
   const [hoverFrac, setHoverFrac] = useState<number | null>(null);
 
-  const safeDur = Math.max(0.01, duration);
-  const activeFrac = dragging ? dragFrac : Math.max(0, Math.min(1, elapsed / safeDur));
-  const displaySec = activeFrac * safeDur;
+  const timeRef = useRef<HTMLSpanElement>(null);
+  const fillRef = useRef<HTMLDivElement>(null);
+  const knobRef = useRef<HTMLSpanElement>(null);
+  const playedFrac = () => Math.max(0, Math.min(1, playhead.get() / Math.max(1, totalBeats)));
+
+  // Vị trí đổi ở mỗi khung hình: sửa thẳng phần tử, không vẽ lại cả thanh
+  useLayoutEffect(() => {
+    let shown = "";
+    const draw = () => {
+      const frac = dragging ? dragFrac : Math.max(0, Math.min(1, playhead.get() / Math.max(1, totalBeats)));
+      if (fillRef.current) fillRef.current.style.transform = `scaleX(${frac})`;
+      if (knobRef.current) knobRef.current.style.left = `${frac * 100}%`;
+      const time = formatTime(frac * duration);
+      if (time === shown) return;
+      shown = time;
+      if (timeRef.current) timeRef.current.textContent = time;
+      trackRef.current?.setAttribute("aria-valuenow", String(Math.round(frac * duration)));
+      trackRef.current?.setAttribute("aria-valuetext", `${time} / ${formatTime(duration)}`);
+    };
+    draw();
+    return playhead.subscribe(draw);
+  }, [playhead, totalBeats, duration, dragging, dragFrac]);
 
   const fracFromEvent = (clientX: number) => {
     const rect = trackRef.current?.getBoundingClientRect();
@@ -55,6 +77,7 @@ export function EnsembleSeekBar({
     if (!dragging) return;
     const f = fracFromEvent(e.clientX);
     setDragging(false);
+    if (e.pointerType !== "mouse") setHoverFrac(null); // ngón tay nhấc lên thì không còn gì để chỉ
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {
@@ -67,10 +90,10 @@ export function EnsembleSeekBar({
     const barDur = duration / Math.max(1, totalBars);
     if (e.key === "ArrowLeft") {
       e.preventDefault();
-      onSeek(Math.max(0, elapsed - barDur));
+      onSeek(Math.max(0, playedFrac() * duration - barDur));
     } else if (e.key === "ArrowRight") {
       e.preventDefault();
-      onSeek(Math.min(duration, elapsed + barDur));
+      onSeek(Math.min(duration, playedFrac() * duration + barDur));
     } else if (e.key === "Home") {
       e.preventDefault();
       onSeek(0);
@@ -89,17 +112,15 @@ export function EnsembleSeekBar({
 
   // Vẽ vạch ô nhịp gọn (giảm mật độ nếu bài rất dài để không rối mắt)
   const step = totalBars > 64 ? 4 : totalBars > 32 ? 2 : 1;
-  const ticks: { frac: number; strong: boolean }[] = [];
-  for (let b = step; b < totalBars; b += step) {
-    ticks.push({ frac: b / totalBars, strong: b % 4 === 0 });
-  }
+  const ticks = useMemo(
+    () => Array.from({ length: Math.max(0, Math.ceil(totalBars / step) - 1) }, (_, i) => ({ frac: ((i + 1) * step) / totalBars, strong: ((i + 1) * step) % 4 === 0 })),
+    [totalBars, step],
+  );
   void beatsPerBar;
 
   return (
     <div className="flex items-center gap-2.5 select-none">
-      <span className="hidden w-10 text-right text-[11px] font-medium text-muted tabular-nums sm:inline">
-        {formatTime(displaySec)}
-      </span>
+      <span ref={timeRef} className="w-8 text-right text-[11px] font-medium text-muted tabular-nums sm:w-10" />
 
       <div
         ref={trackRef}
@@ -108,17 +129,19 @@ export function EnsembleSeekBar({
         aria-label={t("pa.seekLabel")}
         aria-valuemin={0}
         aria-valuemax={Math.round(duration)}
-        aria-valuenow={Math.round(displaySec)}
-        aria-valuetext={`${formatTime(displaySec)} / ${formatTime(duration)}`}
+        aria-valuenow={0}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        onPointerCancel={() => setDragging(false)}
+        onPointerCancel={() => {
+          setDragging(false);
+          setHoverFrac(null);
+        }}
         onPointerLeave={() => {
           if (!dragging) setHoverFrac(null);
         }}
         onKeyDown={handleKeyDown}
-        className="group relative flex h-6 flex-1 cursor-pointer touch-none items-center outline-none focus-visible:ring-2 focus-visible:ring-gold/60 rounded-full"
+        className="group relative flex h-6 pointer-coarse:h-10 flex-1 cursor-pointer touch-none items-center outline-none focus-visible:ring-2 focus-visible:ring-gold/60 rounded-full"
       >
         {/* Tooltip ô nhịp & thời gian */}
         {tooltipFrac !== null && (
@@ -152,21 +175,21 @@ export function EnsembleSeekBar({
           ))}
           {/* Phần đã phát */}
           <div
-            className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-gold to-rose"
-            style={{ width: `${activeFrac * 100}%` }}
+            ref={fillRef}
+            className="absolute inset-0 origin-left bg-gradient-to-r from-gold to-rose"
           />
         </div>
 
         {/* Nút kéo tròn */}
         <span
-          className={`pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink bg-gold shadow-md transition-opacity duration-150 ${
+          ref={knobRef}
+          className={`pointer-events-none absolute top-1/2 h-3.5 w-3.5 pointer-coarse:h-5 pointer-coarse:w-5 pointer-coarse:opacity-100 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink bg-gold shadow-md transition-opacity duration-150 ${
             dragging ? "scale-110 opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
           }`}
-          style={{ left: `${activeFrac * 100}%` }}
         />
       </div>
 
-      <span className="hidden w-10 text-[11px] font-medium text-muted tabular-nums sm:inline">
+      <span className="w-8 text-[11px] font-medium text-muted tabular-nums sm:w-10">
         {formatTime(duration)}
       </span>
     </div>

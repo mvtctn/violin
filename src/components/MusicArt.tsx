@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { Playhead } from "@/lib/audio/playhead";
 import { fingeringFor, noteName, STRINGS, stringLabel, type Ev } from "@/lib/music";
 import { useLang, useT } from "@/lib/i18n-client";
 import { useTheme } from "@/lib/theme-client";
@@ -84,6 +85,12 @@ export function computeStaffLayout(events: Ev[], beatsPerBar?: number): StaffLay
   return { width: x + 20, bars, positions, totalBeats: beatAcc };
 }
 
+/** Số điểm ảnh ứng với một đơn vị viewBox. Khuông ngắn nằm trong khung rộng hơn nó nên không thể lấy bề rộng khung mà chia. */
+export function staffScale(svg: Element, width: number): number {
+  const r = svg.getBoundingClientRect();
+  return Math.min(r.width / Math.max(1, width), r.height / 160);
+}
+
 export function beatToStaffX(layout: StaffLayout, beat: number): number {
   const { positions, width } = layout;
   if (positions.length === 0) return 70;
@@ -121,9 +128,9 @@ export function Staff({
   active = -1,
   beatsPerBar,
   className,
-  playheadBeat,
+  playhead,
   onSeekBeat,
-  preserveAspectRatio,
+  preserveAspectRatio = "xMinYMid meet",
   marks,
   firstBar = 1,
 }: {
@@ -135,7 +142,8 @@ export function Staff({
   active?: number;
   beatsPerBar?: number;
   className?: string;
-  playheadBeat?: number | null;
+  /** Con trỏ chạy theo nhạc; tự vẽ ở mỗi khung hình, không vẽ lại khuông. */
+  playhead?: Playhead | null;
   onSeekBeat?: (beat: number) => void;
   preserveAspectRatio?: string;
 }) {
@@ -171,7 +179,6 @@ export function Staff({
       return (
         <g
           key={i}
-          style={{ transition: "all .18s" }}
           className={onSeekBeat ? "cursor-pointer" : undefined}
           onClick={
             onSeekBeat
@@ -252,7 +259,13 @@ export function Staff({
       )),
     [bars, staffColor, barNumColor, isLight, firstBar, from, to],
   );
-  const playX = playheadBeat != null ? beatToStaffX(layout, playheadBeat) : null;
+  const headRef = useRef<SVGGElement>(null);
+  useLayoutEffect(() => {
+    if (!playhead) return;
+    const draw = () => headRef.current?.setAttribute("transform", `translate(${beatToStaffX(layout, playhead.get()).toFixed(1)} 0)`);
+    draw();
+    return playhead.subscribe(draw);
+  }, [playhead, layout]);
   return (
     <svg
       ref={svgRef}
@@ -265,8 +278,7 @@ export function Staff({
           ? (e) => {
               const rect = e.currentTarget.getBoundingClientRect();
               if (rect.width <= 0) return;
-              const svgX = ((e.clientX - rect.left) / rect.width) * width;
-              onSeekBeat(staffXToBeat(layout, svgX));
+              onSeekBeat(staffXToBeat(layout, (e.clientX - rect.left) / staffScale(e.currentTarget, width)));
             }
           : undefined
       }
@@ -280,10 +292,10 @@ export function Staff({
       {barLines}
       <line x1={width - 10} x2={width - 10} y1={BOTTOM} y2={BOTTOM - 4 * GAP} stroke={staffColor} strokeWidth="1" />
       <line x1={width - 6} x2={width - 6} y1={BOTTOM} y2={BOTTOM - 4 * GAP} stroke={staffColor} strokeWidth="3" />
-      {playX !== null && (
-        <g pointerEvents="none">
-          <line x1={playX} x2={playX} y1={24} y2={138} stroke={goldColor} strokeWidth="2" strokeOpacity="0.9" />
-          <polygon points={`${playX - 4},22 ${playX + 4},22 ${playX},29`} fill={goldColor} />
+      {playhead && (
+        <g ref={headRef} pointerEvents="none">
+          <line x1={0} x2={0} y1={24} y2={138} stroke={goldColor} strokeWidth="2" strokeOpacity="0.9" />
+          <polygon points="-4,22 4,22 0,29" fill={goldColor} />
         </g>
       )}
       {items}

@@ -6,6 +6,7 @@ import { useLang, useT } from "@/lib/i18n-client";
 import { ALL_LESSONS } from "@/content/curriculum";
 import { SONGS } from "@/content/songs";
 import { Icon } from "@/components/art/Icons";
+import { SaveLink } from "@/components/SaveLink";
 
 export type RecItem = {
   id: string;
@@ -408,14 +409,14 @@ export function PracticeRecordingsPanel({
                     <Link href="/classes" onClick={() => setMenuId(null)} className="block w-full rounded-xl px-3 py-1.5 text-left hover:bg-white/5">
                       {en ? "Submit to class" : "Nộp cho lớp"}
                     </Link>
-                    <a
+                    <SaveLink
                       href={`/api/recordings/${r.id}`}
-                      download={`${r.title.replace(/[^a-zA-Z0-9_-]+/g, "_")}.webm`}
+                      name={r.title}
                       onClick={() => setMenuId(null)}
                       className="block w-full rounded-xl px-3 py-1.5 text-left hover:bg-white/5"
                     >
                       {en ? "Download" : "Tải về"}
-                    </a>
+                    </SaveLink>
                     <button
                       type="button"
                       onClick={() => {
