@@ -6,7 +6,7 @@
  * - Piano & Harpsichord sạch tiếng, không vỡ/rè khi đánh hợp âm dày
  * - Phòng hòa nhạc stereo mượt + bộ giới hạn đỉnh (brickwall limiter) chống méo tiếng tuyệt đối
  */
-import { Sampler as SampleBank } from "smplr";
+import { Scheduler, Sampler as SampleBank } from "smplr";
 import { chordMidis, midiToFreq, noteToMidi, parseSeq } from "@/lib/music";
 import { attackCut, trimmed } from "./attack";
 import { getA4 } from "./tuning";
@@ -195,6 +195,10 @@ function covers(e: SfEntry | undefined, midis: number[] = []): boolean {
   return !!e && samplesFor(e.available, midis).every((n) => e.notes.has(n));
 }
 
+let scheduler: ReturnType<typeof Scheduler> | null = null;
+/** smplr mặc định giữ nốt lại tới 200 ms trước giờ phát, máy bận hơn thế là hụt nốt: giao thẳng cho Web Audio. */
+const directScheduler = (c: AudioContext) => (scheduler ??= Scheduler(c, { lookaheadMs: 5000 }));
+
 const sfQueue: Partial<Record<SfKey, Promise<unknown>>> = {};
 
 /** Giải mã thêm các nốt còn thiếu của một nhạc cụ. Các lượt nạp cùng nhạc cụ chạy lần lượt. */
@@ -226,7 +230,7 @@ function ensureNotes(c: AudioContext, key: SfKey, midis: number[]): Promise<void
     if (!notes.size) throw new Error(`Không giải mã được ${key}`);
     const spec = SF_SPECS[key];
     const bus = old?.bus ?? makeBus(spec.gain, spec.pan, undefined, spec.reverb);
-    const sf = new SampleBank(c, { buffers: Object.fromEntries([...notes].map(([n, b]) => [pack.get(n)!.name, b])), destination: bus });
+    const sf = new SampleBank(c, { buffers: Object.fromEntries([...notes].map(([n, b]) => [pack.get(n)!.name, b])), destination: bus, scheduler: directScheduler(c) });
     const boost = c.createGain();
     boost.gain.value = SF_GAIN;
     sf.output.addInsert(boost);
@@ -797,6 +801,8 @@ export class Ensemble {
   private from = -Infinity;
   /** Độ trễ loa đã làm mượt: trình duyệt báo số nhảy vài ms mỗi lần hỏi, dùng thẳng thì con trỏ rung. */
   private lag = 0;
+  /** Số giây lập lịch trước. Khi ghi âm cần dài hơn để máy bận hoặc tab bị che không làm nhạc ngắt quãng. */
+  lookahead = 0.35;
 
   private stopActive(fadeSec = 0.03) {
     if (this.timer !== null) {
@@ -937,7 +943,7 @@ export class Ensemble {
       if (!this.running || this.paused) return;
       const now = c.currentTime;
       // Trang bị che thì hẹn giờ chỉ chạy mỗi giây một lần, phải xếp trước nhiều hơn cho nhạc khỏi đứt
-      const horizon = now + (document.hidden ? 1.6 : 0.35);
+      const horizon = now + Math.max(this.lookahead, document.hidden ? 1.6 : 0);
 
       if (this.nodes.length > 64) {
         this.nodes = this.nodes.filter((n) => n.end > now - 0.1);
