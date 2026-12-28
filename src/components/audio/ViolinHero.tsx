@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Ensemble } from "@/lib/audio/engine";
 import { Mic } from "@/lib/audio/pitch";
@@ -8,6 +8,7 @@ import { fingeringFor, freqToNote, noteName, STRINGS, stringLabel } from "@/lib/
 import { api } from "@/lib/client";
 import { useOpenSong } from "@/lib/song-client";
 import type { Song, SongInfo } from "@/content/songs";
+import { useWakeLock } from "@/lib/use-wake-lock";
 import { useLang, useT } from "@/lib/i18n-client";
 import { Icon } from "@/components/art/Icons";
 
@@ -58,7 +59,14 @@ export function ViolinHero({ songs, initial }: { songs: SongInfo[]; initial: Son
   const notesRef = useRef<NoteState[]>([]);
   const particlesRef = useRef<Particle[]>([]);
   const statsRef = useRef({ score: 0, combo: 0, maxCombo: 0, perfect: 0, good: 0, miss: 0 });
-  const tapLaneRef = useRef<number | null>(null);
+  /** Các cú chạm chờ chấm, kèm đúng thời điểm chạm (không phải lúc vẽ khung hình kế tiếp). */
+  const tapsRef = useRef<{ lane: number; at: number }[]>([]);
+  const runRef = useRef(0);
+  useWakeLock(playing);
+
+  const tap = (lane: number) => {
+    if (ensRef.current) tapsRef.current.push({ lane, at: ensRef.current.elapsed() });
+  };
 
   useEffect(() => {
     setTempo(song.bpm);
@@ -67,6 +75,7 @@ export function ViolinHero({ songs, initial }: { songs: SongInfo[]; initial: Son
   useEffect(() => () => stop(), []);  
 
   function stop() {
+    runRef.current++;
     cancelAnimationFrame(rafRef.current);
     ensRef.current?.stop();
     micRef.current?.stop();
@@ -88,14 +97,17 @@ export function ViolinHero({ songs, initial }: { songs: SongInfo[]; initial: Son
     setErr(null);
     setSummary(null);
     setMicMode(useMic);
+    const mine = runRef.current;
 
     let m: Mic | null = null;
     if (useMic) {
       try {
         m = new Mic();
         await m.start();
+        if (mine !== runRef.current) return m.stop(); // đã bấm lại hoặc rời trang trong lúc chờ quyền micro
         micRef.current = m;
       } catch {
+        if (mine !== runRef.current) return;
         setErr(t("c.errMic"));
         return;
       }
@@ -122,6 +134,7 @@ export function ViolinHero({ songs, initial }: { songs: SongInfo[]; initial: Son
     });
 
     particlesRef.current = [];
+    tapsRef.current = [];
     statsRef.current = { score: 0, combo: 0, maxCombo: 0, perfect: 0, good: 0, miss: 0 };
     setScore(0);
     setCombo(0);
@@ -131,10 +144,11 @@ export function ViolinHero({ songs, initial }: { songs: SongInfo[]; initial: Son
 
     const lookAhead = 2.6; // seconds visible above strike zone
 
+    let heardAt = 0;
     const frame = () => {
       const canvas = canvasRef.current;
       if (!canvas) return;
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = Math.min(2, window.devicePixelRatio || 1); // iPhone gấp 3: tô nhiều hơn gấp đôi mà mắt không thấy khác
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
@@ -154,17 +168,38 @@ export function ViolinHero({ songs, initial }: { songs: SongInfo[]; initial: Son
       let fn: ReturnType<typeof freqToNote> | null = null;
       if (m) {
         const p = m.read();
-        if (p) {
-          fn = freqToNote(toConcert(p.freq));
-          setHeard(`${noteName(fn.note, lang)} (${fn.cents > 0 ? "+" : ""}${fn.cents}c)`);
-        } else {
-          setHeard(null);
+        if (p) fn = freqToNote(toConcert(p.freq));
+        const now = performance.now();
+        if (now - heardAt >= 100) {
+          heardAt = now;
+          setHeard(fn ? `${noteName(fn.note, lang)} (${fn.cents > 0 ? "+" : ""}${fn.cents}c)` : null);
         }
       }
 
       // Evaluate notes
-      const tapL = tapLaneRef.current;
-      tapLaneRef.current = null;
+      const score = (n: NoteState, kind: HitKind) => {
+        n.hit = kind;
+        const st = statsRef.current;
+        st.combo++;
+        st.maxCombo = Math.max(st.maxCombo, st.combo);
+        const mult = st.combo >= 25 ? 4 : st.combo >= 12 ? 3 : st.combo >= 5 ? 2 : 1;
+        st.score += (kind === "perfect" ? 100 : 60) * mult;
+        st[kind]++;
+        setScore(st.score);
+        setCombo(st.combo);
+        setCounts({ perfect: st.perfect, good: st.good, miss: st.miss });
+        setFeedback({ text: kind === "perfect" ? "PERFECT!" : "GOOD!", color: kind === "perfect" ? "#5fb3a1" : "#e2b45b" });
+        spawnParticles(n.lane * laneW + laneW / 2, strikeY, LANE_COLORS[n.lane]);
+      };
+      // Mỗi cú chạm chỉ ăn một nốt: nốt sớm nhất của dây đó còn trong tầm
+      const taps = tapsRef.current;
+      tapsRef.current = [];
+      if (!useMic) {
+        for (const { lane, at } of taps) {
+          const n = notesRef.current.find((x) => !x.hit && x.lane === lane && at >= x.t - 0.14 && at <= x.t + Math.min(x.dur, 0.5) + 0.14);
+          if (n) score(n, Math.abs(at - n.t) <= 0.12 ? "perfect" : "good");
+        }
+      }
 
       for (const n of notesRef.current) {
         if (n.hit) continue;
@@ -174,35 +209,8 @@ export function ViolinHero({ songs, initial }: { songs: SongInfo[]; initial: Son
             n.totalFrames++;
             if (fn.midi === n.midi && Math.abs(fn.cents) <= 50) {
               n.matchFrames++;
-              const kind: HitKind = Math.abs(fn.cents) <= 30 ? "perfect" : "good";
-              n.hit = kind;
-              const st = statsRef.current;
-              st.combo++;
-              st.maxCombo = Math.max(st.maxCombo, st.combo);
-              const mult = st.combo >= 25 ? 4 : st.combo >= 12 ? 3 : st.combo >= 5 ? 2 : 1;
-              st.score += (kind === "perfect" ? 100 : 60) * mult;
-              st[kind]++;
-              setScore(st.score);
-              setCombo(st.combo);
-              setCounts({ perfect: st.perfect, good: st.good, miss: st.miss });
-              setFeedback({ text: kind === "perfect" ? "PERFECT!" : "GOOD!", color: kind === "perfect" ? "#5fb3a1" : "#e2b45b" });
-              spawnParticles(n.lane * laneW + laneW / 2, strikeY, LANE_COLORS[n.lane]);
+              score(n, Math.abs(fn.cents) <= 30 ? "perfect" : "good");
             }
-          } else if (!useMic && tapL === n.lane) {
-            const diff = Math.abs(elapsed - n.t);
-            const kind: HitKind = diff <= 0.12 ? "perfect" : "good";
-            n.hit = kind;
-            const st = statsRef.current;
-            st.combo++;
-            st.maxCombo = Math.max(st.maxCombo, st.combo);
-            const mult = st.combo >= 25 ? 4 : st.combo >= 12 ? 3 : st.combo >= 5 ? 2 : 1;
-            st.score += (kind === "perfect" ? 100 : 60) * mult;
-            st[kind]++;
-            setScore(st.score);
-            setCombo(st.combo);
-            setCounts({ perfect: st.perfect, good: st.good, miss: st.miss });
-            setFeedback({ text: kind === "perfect" ? "PERFECT!" : "GOOD!", color: kind === "perfect" ? "#5fb3a1" : "#e2b45b" });
-            spawnParticles(n.lane * laneW + laneW / 2, strikeY, LANE_COLORS[n.lane]);
           }
         } else if (elapsed > n.t + Math.min(n.dur, 0.5) + 0.16) {
           n.hit = "miss";
@@ -339,13 +347,24 @@ export function ViolinHero({ songs, initial }: { songs: SongInfo[]; initial: Son
     const onKey = (ev: KeyboardEvent) => {
       if (!playing || micMode) return;
       const idx = ["1", "2", "3", "4"].indexOf(ev.key);
-      if (idx >= 0) tapLaneRef.current = idx;
+      if (idx >= 0 && !ev.repeat) tap(idx);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [playing, micMode]);
 
   const mult = combo >= 25 ? 4 : combo >= 12 ? 3 : combo >= 5 ? 2 : 1;
+  const tapping = playing && !micMode;
+  // Điểm đổi liên tục lúc chơi, đừng dựng lại cả trăm dòng chọn bài theo
+  const options = useMemo(
+    () =>
+      songs.map((s) => (
+        <option key={s.id} value={s.id}>
+          {s.title} ({t(`tier.${s.difficulty}`)})
+        </option>
+      )),
+    [songs, t],
+  );
 
   return (
     <div className="space-y-5">
@@ -357,11 +376,7 @@ export function ViolinHero({ songs, initial }: { songs: SongInfo[]; initial: Son
             setSongId(e.target.value);
             void open(e.target.value);
           }} className="input min-w-0 sm:!w-auto sm:max-w-xs">
-            {songs.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.title} ({t(`tier.${s.difficulty}`)})
-              </option>
-            ))}
+            {options}
           </select>
         </div>
         <div className="flex flex-wrap items-center gap-4">
@@ -413,7 +428,15 @@ export function ViolinHero({ songs, initial }: { songs: SongInfo[]; initial: Son
         </div>
 
         <div className="relative" data-dark-stage="true">
-          <canvas ref={canvasRef} className="block h-[320px] w-full bg-[#110c16] sm:h-[400px] lg:h-[440px] xl:h-[480px]" />
+          <canvas
+            ref={canvasRef}
+            onPointerDown={(e) => {
+              if (!tapping) return;
+              const r = e.currentTarget.getBoundingClientRect();
+              tap(Math.max(0, Math.min(3, Math.floor(((e.clientX - r.left) / r.width) * 4))));
+            }}
+            style={{ touchAction: tapping ? "none" : undefined }}
+            className="block h-[320px] w-full bg-[#110c16] sm:h-[400px] lg:h-[440px] xl:h-[480px]" />
           {!playing && !summary && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[#110c16]/80 p-6 text-center text-[#F6EDDF] backdrop-blur-sm">
               <h2 className="font-display text-3xl font-bold">{song.title}</h2>
@@ -429,8 +452,8 @@ export function ViolinHero({ songs, initial }: { songs: SongInfo[]; initial: Son
               </div>
               <p className="text-xs text-[#F6EDDF]/75">
                 {en
-                  ? "Tip: In No-Mic mode, tap the 4 string buttons below or press keys 1–4."
-                  : "Mẹo: Ở chế độ Không micro, bấm 4 nút dây bên dưới hoặc nhấn phím 1–2–3–4."}
+                  ? "Tip: In No-Mic mode, tap the 4 lanes or the string buttons below, or press keys 1–4."
+                  : "Mẹo: Ở chế độ Không micro, chạm vào 4 cột dây hoặc 4 nút bên dưới, hoặc nhấn phím 1–2–3–4."}
               </p>
             </div>
           )}
@@ -463,7 +486,7 @@ export function ViolinHero({ songs, initial }: { songs: SongInfo[]; initial: Son
 
         {/* Bottom Tap Controls (especially useful in No-Mic mode) + Stop button */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-white/[0.02] p-3">
-          <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid min-w-full flex-1 grid-cols-4 gap-2 sm:min-w-0">
             {STRINGS.map((st, i) => {
               const btnColor = i === 3 ? "#A37524" : st.color;
               return (
@@ -471,10 +494,8 @@ export function ViolinHero({ songs, initial }: { songs: SongInfo[]; initial: Son
                   key={st.id}
                   type="button"
                   disabled={!playing || micMode}
-                  onPointerDown={() => {
-                    tapLaneRef.current = i;
-                  }}
-                  className="rounded-xl py-2.5 text-center text-xs font-bold transition active:scale-95 disabled:opacity-65"
+                  onPointerDown={() => tap(i)}
+                  className="touch-none rounded-xl py-2.5 pointer-coarse:py-5 text-center text-xs font-bold transition active:scale-95 disabled:opacity-65"
                   style={{ background: btnColor + "22", border: `1px solid ${btnColor}88`, color: btnColor }}
                 >
                   {i + 1}. {stringLabel(i, lang)}

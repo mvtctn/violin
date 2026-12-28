@@ -6,6 +6,8 @@ import { A4_MAX, A4_MIN, getA4, setA4 as saveA4, toConcert } from "@/lib/audio/t
 import { freqToNote, noteName, noteToMidi, STRINGS, stringLabel } from "@/lib/music";
 import { api } from "@/lib/client";
 import { useLang, useT } from "@/lib/i18n-client";
+import { useWakeLock } from "@/lib/use-wake-lock";
+import { NumberField } from "../NumberField";
 import { ViolinSvg } from "../ViolinArt";
 import { Gauge } from "./Gauge";
 
@@ -22,6 +24,7 @@ export function Tuner() {
   const [history, setHistory] = useState<(number | null)[]>(Array(90).fill(null));
   const [err, setErr] = useState<string | null>(null);
   const [a4, setA4] = useState(440);
+  useWakeLock(on);
   const mic = useRef<Mic | null>(null);
   const raf = useRef(0);
   const holdRef = useRef<{ idx: number; since: number } | null>(null);
@@ -31,18 +34,32 @@ export function Tuner() {
   useEffect(() => setA4(getA4()), []);
   useEffect(() => () => { cancelAnimationFrame(raf.current); mic.current?.stop(); stopRef.current(); }, []);
 
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
   async function start() {
     setErr(null);
     try {
       const m = new Mic();
       await m.start();
+      // Rời trang hoặc bấm hai lần trong lúc chờ quyền micro: đừng để micro mở mãi
+      if (!alive.current || mic.current) return m.stop();
       mic.current = m;
       setOn(true);
     } catch {
       setErr(t("tu.errMic"));
       return;
     }
-    const loop = () => {
+    let drawn = 0;
+    const loop = (now: number) => {
+      raf.current = requestAnimationFrame(loop);
+      if (now - drawn < 30) return; // micro đo khoảng 90 lần/giây; kim vẽ 30 lần/giây đã mượt
+      drawn = now;
       const p = mic.current?.read();
       if (p) {
         const f = toConcert(p.freq);
@@ -81,13 +98,13 @@ export function Tuner() {
         setCents(null);
         holdRef.current = null;
       }
-      raf.current = requestAnimationFrame(loop);
     };
     raf.current = requestAnimationFrame(loop);
   }
   function stop() {
     cancelAnimationFrame(raf.current);
     mic.current?.stop();
+    mic.current = null;
     setOn(false);
     setCents(null);
   }
@@ -146,7 +163,7 @@ export function Tuner() {
           )}
           <label className="flex items-center gap-2 text-sm text-muted">
             {t("tu.a4")}
-            <input type="number" min={A4_MIN} max={A4_MAX} value={a4} onChange={(e) => { saveA4(Number(e.target.value)); setA4(getA4()); }} className="input !w-20 !py-1" />
+            <NumberField min={A4_MIN} max={A4_MAX} value={a4} onChange={(v) => { saveA4(v); setA4(getA4()); }} className="input !w-20 !py-1" />
             Hz
           </label>
         </div>

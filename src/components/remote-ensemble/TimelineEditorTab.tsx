@@ -190,6 +190,8 @@ export function TimelineEditorTab({
     mode: "move" | "trimL" | "trimR" | "fadeIn" | "fadeOut",
   ) => {
     if (!canEdit) return;
+    // Màn hình cảm ứng: vuốt lên đoạn chưa chọn là để cuộn; chạm chọn trước rồi mới kéo được
+    if (e.pointerType === "touch" && selectedClipId !== clip.id) return;
     e.stopPropagation();
     const tk = takeMap.get(clip.take_id);
     const takeMaxMs = Math.max(clip.out_ms, tk?.duration_ms ?? clip.out_ms);
@@ -239,9 +241,11 @@ export function TimelineEditorTab({
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp); // hệ thống giành cử chỉ thì cũng phải thả đoạn ra
     return () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
     };
   }, [pxPerSec, tempoBpm, beatsPerBar, grid, mix, scheduleSave]);
 
@@ -492,7 +496,7 @@ export function TimelineEditorTab({
                           title={en ? "Drag body to move, edges to trim, top corners to fade" : "Kéo thân để dời, kéo mép để cắt, kéo góc trên để fade"}
                           className={`group absolute top-1 bottom-1 select-none overflow-hidden rounded-xl border px-1 text-left ${
                             canEdit ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"
-                          } ${active ? "border-[#CFA55B] bg-[#5FB3A1]/25" : "border-[#5FB3A1]/40 bg-[#2A1B37]"}`}
+                          } ${active ? `border-[#CFA55B] bg-[#5FB3A1]/25 ${canEdit ? "touch-none" : ""}` : "border-[#5FB3A1]/40 bg-[#2A1B37]"}`}
                         >
                           <WaveformCanvas peaks={tk?.peaks ?? [20, 40, 30, 50]} color={active ? "#CFA55B" : "#5FB3A1"} />
                           {fadeInW > 2 && (
@@ -511,22 +515,22 @@ export function TimelineEditorTab({
                             <>
                               <div
                                 onPointerDown={(e) => beginClipDrag(e, c, "trimL")}
-                                className="absolute top-2 bottom-0 left-0 w-2 cursor-ew-resize bg-[#CFA55B]/0 hover:bg-[#CFA55B]/60"
+                                className={`absolute top-2 bottom-0 left-0 w-2 cursor-ew-resize bg-[#CFA55B]/0 hover:bg-[#CFA55B]/60 pointer-coarse:w-5 ${active ? "pointer-coarse:bg-[#CFA55B]/45" : ""}`}
                                 aria-label="Trim start"
                               />
                               <div
                                 onPointerDown={(e) => beginClipDrag(e, c, "trimR")}
-                                className="absolute top-2 right-0 bottom-0 w-2 cursor-ew-resize bg-[#CFA55B]/0 hover:bg-[#CFA55B]/60"
+                                className={`absolute top-2 right-0 bottom-0 w-2 cursor-ew-resize bg-[#CFA55B]/0 hover:bg-[#CFA55B]/60 pointer-coarse:w-5 ${active ? "pointer-coarse:bg-[#CFA55B]/45" : ""}`}
                                 aria-label="Trim end"
                               />
                               <div
                                 onPointerDown={(e) => beginClipDrag(e, c, "fadeIn")}
-                                className="absolute top-0 left-0 h-3 w-3 cursor-ew-resize rounded-br bg-[#EED9A4]/75 opacity-0 group-hover:opacity-100"
+                                className={`absolute top-0 left-0 h-3 w-3 cursor-ew-resize rounded-br bg-[#EED9A4]/75 opacity-0 group-hover:opacity-100 pointer-coarse:h-5 pointer-coarse:w-5 ${active ? "pointer-coarse:opacity-100" : ""}`}
                                 title={en ? "Drag fade in" : "Kéo fade vào"}
                               />
                               <div
                                 onPointerDown={(e) => beginClipDrag(e, c, "fadeOut")}
-                                className="absolute top-0 right-0 h-3 w-3 cursor-ew-resize rounded-bl bg-[#EED9A4]/75 opacity-0 group-hover:opacity-100"
+                                className={`absolute top-0 right-0 h-3 w-3 cursor-ew-resize rounded-bl bg-[#EED9A4]/75 opacity-0 group-hover:opacity-100 pointer-coarse:h-5 pointer-coarse:w-5 ${active ? "pointer-coarse:opacity-100" : ""}`}
                                 title={en ? "Drag fade out" : "Kéo fade ra"}
                               />
                             </>

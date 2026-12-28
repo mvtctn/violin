@@ -5,10 +5,11 @@ import { noteName } from "@/lib/music";
 import type { Song } from "@/content/songs";
 import { barsLabel } from "@/lib/song-length";
 import { useLang, useT } from "@/lib/i18n-client";
-import { Fingerboard, NoteBadge, Staff } from "../MusicArt";
+import { computeStaffLayout, Fingerboard, NoteBadge, Staff } from "../MusicArt";
 import { Icon } from "../art/Icons";
 import { MicSettings } from "./MicSettings";
 import { barsText, noteMark, RunReport } from "./RunReport";
+import { useFollowPlayhead } from "./useFollowPlayhead";
 import { INSTR, usePlayAlong } from "./usePlayAlong";
 
 /** Hòa tấu gọn dùng trong trang bài học (chế độ `compact` hoặc đầy đủ). */
@@ -21,12 +22,18 @@ export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (s
   const pa = usePlayAlong({ song, onScore: (s) => setBest((b) => Math.max(b ?? 0, s)) });
   const marks = useMemo(() => pa.marks.map(noteMark), [pa.marks]);
 
+  const moving = pa.playing || pa.paused;
+  useFollowPlayhead(staffWrap, useMemo(() => computeStaffLayout(pa.events, song.beatsPerBar), [pa.events, song.beatsPerBar]), pa.playhead, moving);
+
+  const barRef = useRef<HTMLDivElement>(null);
+  const { playhead, totalBeats } = pa;
   useEffect(() => {
-    const el = staffWrap.current;
-    if (!el || pa.active < 0) return;
-    const frac = pa.active / Math.max(1, pa.notes.length - 1);
-    el.scrollTo({ left: Math.max(0, frac * el.scrollWidth - el.clientWidth / 3), behavior: "smooth" });
-  }, [pa.active, pa.notes.length]);
+    const draw = () => {
+      if (barRef.current) barRef.current.style.transform = `scaleX(${Math.min(1, playhead.get() / Math.max(1, totalBeats))})`;
+    };
+    draw();
+    return playhead.subscribe(draw);
+  }, [playhead, totalBeats]);
 
   const cur = pa.curNote;
 
@@ -97,10 +104,10 @@ export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (s
           </div>
         </div>
         <div ref={staffWrap} className="thin-scroll overflow-x-auto rounded-xl bg-black/20 px-2">
-          <Staff events={pa.events} marks={marks} firstBar={(pa.practice?.from ?? 0) + 1} active={pa.active} beatsPerBar={song.beatsPerBar} playheadBeat={pa.playing || pa.paused ? pa.currentBeat : null} onSeekBeat={pa.seekToBeat} className="h-36" />
+          <Staff events={pa.events} marks={marks} firstBar={(pa.practice?.from ?? 0) + 1} active={pa.active} beatsPerBar={song.beatsPerBar} playhead={moving ? pa.playhead : null} onSeekBeat={pa.seekToBeat} className="h-36" />
         </div>
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
-          <div className="h-full rounded-full bg-gradient-to-r from-gold to-rose" style={{ width: `${pa.progress * 100}%` }} />
+          <div ref={barRef} className="h-full origin-left bg-gradient-to-r from-gold to-rose" />
         </div>
 
         <div className="mt-4 grid items-center gap-4 md:grid-cols-[1fr_220px]">

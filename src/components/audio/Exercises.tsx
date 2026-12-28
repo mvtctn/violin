@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { audio, click, makeBus, playSpec, referenceTone } from "@/lib/audio/engine";
+import { audio, click, getAudioLatency, makeBus, playSpec, referenceTone } from "@/lib/audio/engine";
 import { Mic } from "@/lib/audio/pitch";
 import { toConcert } from "@/lib/audio/tuning";
 import { freqToNote, noteName, noteToMidi } from "@/lib/music";
@@ -37,6 +37,7 @@ export function PitchExercise({ notes, tolerance, title, onScore }: { notes: str
       if (next.length >= notes.length) {
         cancelAnimationFrame(raf.current);
         mic.current?.stop();
+        mic.current = null;
         setRunning(false);
         onScore(Math.round((next.filter(Boolean).length / notes.length) * 100));
       }
@@ -48,11 +49,21 @@ export function PitchExercise({ notes, tolerance, title, onScore }: { notes: str
     setHold(0);
   }
 
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
   async function start() {
     setErr(null);
     try {
       const m = new Mic();
       await m.start();
+      // Rời trang hoặc bấm hai lần trong lúc chờ quyền micro: đừng để micro mở mãi
+      if (!alive.current || mic.current) return m.stop();
       mic.current = m;
     } catch {
       setErr(t("x.micErrSelf"));
@@ -230,14 +241,18 @@ export function RhythmExercise({ bpm, beats, title, bowing, onScore }: { bpm: nu
   const spb = 60 / bpm;
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  function go() {
+  async function go() {
     const c = audio();
+    setPhase("count");
+    // iPhone mở tiếng mất một lúc: phải chờ đồng hồ âm thanh chạy rồi mới hẹn giờ theo nó
+    await c.resume().catch(() => undefined);
     const bus = makeBus(0.8);
     const t0 = c.currentTime + 0.2;
     start.current = t0 + 4 * spb;
     for (let i = 0; i < 4 + beats; i++) click(bus, t0 + i * spb, i % 4 === 0);
     setTaps([]);
-    setPhase("count");
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
     for (let i = 0; i < 4 + beats; i++) {
       timers.current.push(
         window.setTimeout(() => {
@@ -254,7 +269,8 @@ export function RhythmExercise({ bpm, beats, title, bowing, onScore }: { bpm: nu
   }
   function tap() {
     if (phase !== "play" && phase !== "count") return;
-    const elapsed = audio().currentTime - start.current;
+    // So với lúc tiếng gõ ra tới tai, không phải lúc xếp lịch
+    const elapsed = audio().currentTime - getAudioLatency() - start.current;
     if (elapsed < -spb / 2) return;
     setTaps((x) => [...x, elapsed]);
   }
@@ -297,7 +313,7 @@ export function RhythmExercise({ bpm, beats, title, bowing, onScore }: { bpm: nu
             ▶ {phase === "done" ? t("x.tryAgain") : t("c.start")}
           </button>
         ) : (
-          <button onPointerDown={tap} className="grid h-28 w-28 place-items-center rounded-full bg-gradient-to-br from-gold to-amber text-xl font-bold text-ink shadow-2xl shadow-gold/40 active:scale-95">
+          <button type="button" onPointerDown={tap} className="touch-none grid h-28 w-28 place-items-center rounded-full bg-gradient-to-br from-gold to-amber text-xl font-bold text-ink shadow-2xl shadow-gold/40 active:scale-95">
             {phase === "count" && beat < 0 ? String(-beat) : t("x.tap")}
           </button>
         )}

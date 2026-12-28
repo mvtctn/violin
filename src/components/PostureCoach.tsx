@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useLang, useT } from "@/lib/i18n-client";
+import { useWakeLock } from "@/lib/use-wake-lock";
 import { Icon } from "@/components/art/Icons";
 
 const CHECKS = [
@@ -31,6 +32,8 @@ export function PostureCoach() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef(0);
+  /** Giải phóng mô hình nhận dạng: mỗi lần mở camera nạp vài chục MB vào GPU. */
+  const freeRef = useRef<() => void>(() => {});
   const stringRef = useRef(stringIdx);
   stringRef.current = stringIdx;
 
@@ -42,8 +45,10 @@ export function PostureCoach() {
     return () => {
       cancelAnimationFrame(rafRef.current);
       streamRef.current?.getTracks().forEach((tr) => tr.stop());
+      freeRef.current();
     };
   }, []);
+  useWakeLock(active);
 
   async function startCamera() {
     setErr(null);
@@ -82,29 +87,46 @@ export function PostureCoach() {
           numHands: 2,
         }).catch(() => null);
 
+        freeRef.current = () => {
+          freeRef.current = () => {};
+          pose.close();
+          hand?.close();
+        };
+        if (streamRef.current !== stream) return freeRef.current(); // đã tắt camera trong lúc tải mô hình
+
         setMpStatus("active");
         let lastTime = -1;
+        let nextAt = 0;
+        let turn = 0;
+        let hRes: ReturnType<NonNullable<typeof hand>["detectForVideo"]> | null = null;
         let frameCount = 0;
         let fpsTick = performance.now();
 
         const loop = () => {
           if (!videoRef.current || videoRef.current.paused || videoRef.current.ended) return;
           const now = performance.now();
-          frameCount++;
           if (now - fpsTick >= 1000) {
             setFps(frameCount);
             frameCount = 0;
             fpsTick = now;
           }
 
-          if (videoRef.current.currentTime !== lastTime) {
+          if (now >= nextAt && videoRef.current.currentTime !== lastTime) {
+            frameCount++;
             lastTime = videoRef.current.currentTime;
             const res = pose.detectForVideo(videoRef.current, now);
-            const hRes = hand ? hand.detectForVideo(videoRef.current, now) : null;
+            // Bàn tay chỉ để vẽ thêm nên đo thưa hơn dáng người
+            if (hand && turn++ % 3 === 0) hRes = hand.detectForVideo(videoRef.current, now);
+            // Máy yếu mất lâu cho mỗi lần đo: luôn chừa hơn nửa thời gian cho giao diện
+            nextAt = now + Math.max(50, (performance.now() - now) * 2.2);
             const cvs = canvasRef.current;
             if (cvs) {
-              cvs.width = videoRef.current.videoWidth || 640;
-              cvs.height = videoRef.current.videoHeight || 480;
+              const vw = videoRef.current.videoWidth || 640;
+              const vh = videoRef.current.videoHeight || 480;
+              if (cvs.width !== vw || cvs.height !== vh) {
+                cvs.width = vw;
+                cvs.height = vh;
+              }
               const ctx = cvs.getContext("2d")!;
               ctx.clearRect(0, 0, cvs.width, cvs.height);
 
@@ -184,7 +206,7 @@ export function PostureCoach() {
                     delete warnTimers.current[k];
                   }
                 }
-                setWarnings(shown);
+                setWarnings((old) => (old.join() === shown.join() ? old : shown));
               }
             }
           }
@@ -203,6 +225,7 @@ export function PostureCoach() {
     cancelAnimationFrame(rafRef.current);
     streamRef.current?.getTracks().forEach((tr) => tr.stop());
     streamRef.current = null;
+    freeRef.current();
     setActive(false);
     setMpStatus("idle");
     if (statsRef.current.frames > 10) {

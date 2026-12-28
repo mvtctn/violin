@@ -422,7 +422,7 @@ export function PracticeStudio({
       {/* Mobile Recordings bottom sheet */}
       {sheetOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 md:hidden" onClick={() => setSheetOpen(false)}>
-          <div className="fixed inset-x-0 bottom-0 h-[78vh] rounded-t-3xl bg-[#171020] p-3" onClick={(e) => e.stopPropagation()}>
+          <div className="fixed inset-x-0 bottom-0 h-[78dvh] rounded-t-3xl pb-[calc(0.75rem+env(safe-area-inset-bottom))] bg-[#171020] p-3" onClick={(e) => e.stopPropagation()}>
             <div className="mb-2 flex items-center justify-between px-2">
               <span className="text-xs font-bold text-[#EED9A4]">{en ? "My Recordings" : "Bản ghi của tôi"}</span>
               <button type="button" onClick={() => setSheetOpen(false)} className="rounded-full bg-[#2A1B37] px-3 py-1 text-xs">

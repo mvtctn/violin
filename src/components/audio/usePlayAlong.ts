@@ -8,10 +8,11 @@ import {
   getReverbRoom,
   onSampleProgress,
   onSampleState,
-  preloadEnsembleSamples,
+  preloadSamples,
   setMasterVolume,
   setReverbMix,
   setReverbRoom,
+  songNeeds,
   type Mix,
   type RoomId,
   type SampleState,
@@ -19,12 +20,14 @@ import {
 import { advise, barNotes, skillScores, weakBars, type Advice, type BarNote, type BarRange } from "@/lib/audio/advice";
 import { gradeNote, gradeRun, skippedAfterSeek, type Grade, type GradeLevel, type NoteResult, type PitchSample } from "@/lib/audio/grade";
 import { Mic } from "@/lib/audio/pitch";
+import { createPlayhead } from "@/lib/audio/playhead";
 import { getLevel, getMicDelay, setLevel as saveLevel, toConcert } from "@/lib/audio/tuning";
 import { api } from "@/lib/client";
 import { freqToNote, parseSeq, type Ev } from "@/lib/music";
 import type { Song, SongInfo } from "@/content/songs";
 import { barCount } from "@/lib/song-length";
 import { useT } from "@/lib/i18n-client";
+import { useWakeLock } from "@/lib/use-wake-lock";
 
 export const INSTR: { key: keyof Mix; tKey: string; short: string; icon: string; color: string }[] = [
   { key: "violin", tKey: "pa.violin", short: "Vn", icon: "violin", color: "#e2b45b" },
@@ -109,9 +112,7 @@ export function usePlayAlong({
   const [paused, setPaused] = useState(false);
   const [countingIn, setCountingIn] = useState(false);
   const [active, setActive] = useState(-1);
-  const [elapsed, setElapsed] = useState(0);
-  const [currentBeat, setCurrentBeat] = useState(0);
-  const [currentBar, setCurrentBar] = useState(1);
+  const [playhead] = useState(createPlayhead);
   const [beatPulse, setBeatPulse] = useState(0);
   const [useMic, setUseMicState] = useState(false);
   const [micErr, setMicErr] = useState<string | null>(null);
@@ -133,6 +134,7 @@ export function usePlayAlong({
   const ens = useRef<Ensemble | null>(null);
   const mic = useRef<Mic | null>(null);
   const raf = useRef(0);
+  const hiddenTimer = useRef(0);
   const samples = useRef<PitchSample[]>([]);
   const skipped = useRef<boolean[]>([]);
   const graded = useRef(0);
@@ -144,6 +146,13 @@ export function usePlayAlong({
   const songRef = useRef(song);
   const tempoRef = useRef(tempo);
   const mixRef = useRef(mix);
+  /** Tốc độ của lượt đang phát; khác `tempoRef` trong lúc còn kéo thanh tốc độ. */
+  const liveTempo = useRef(tempo);
+  const tempoTimer = useRef(0);
+  const flushTempo = useRef<() => void>(() => {});
+  /** Tăng mỗi lần chơi/dừng, để lượt đang chờ mở micro biết mình đã bị thay. */
+  const run = useRef(0);
+  const onTempoChangeRef = useRef(onTempoChange);
   const onEndedRef = useRef(onEnded);
   const onScoreRef = useRef(onScore);
 
@@ -152,6 +161,7 @@ export function usePlayAlong({
   levelRef.current = level;
   tempoRef.current = tempo;
   mixRef.current = mix;
+  onTempoChangeRef.current = onTempoChange;
   onEndedRef.current = onEnded;
   onScoreRef.current = onScore;
 
@@ -159,7 +169,8 @@ export function usePlayAlong({
   const notes = useMemo(() => events.filter((e) => e.note), [events]);
   const totalBeats = song.measures.length * song.beatsPerBar;
   const duration = songDurationAt(song, tempo);
-  const progress = duration > 0 ? Math.max(0, Math.min(1, elapsed / duration)) : 0;
+
+  useWakeLock(playing);
 
   useEffect(() => onSampleState(setSampleState), []);
   useEffect(() => onSampleProgress(setSamplePct), []);
@@ -195,10 +206,13 @@ export function usePlayAlong({
 
   const stopLoop = useCallback(() => {
     cancelAnimationFrame(raf.current);
+    window.clearTimeout(hiddenTimer.current);
     raf.current = 0;
   }, []);
 
   const stop = useCallback(() => {
+    run.current++;
+    flushTempo.current();
     stopLoop();
     ens.current?.stop();
     mic.current?.stop();
@@ -207,17 +221,16 @@ export function usePlayAlong({
     setPaused(false);
     setCountingIn(false);
     setActive(-1);
-    setElapsed(0);
-    setCurrentBeat(0);
-    setCurrentBar(1);
+    playhead.set(0);
     setHeard(null);
     setHeardCents(0);
-  }, [stopLoop]);
+  }, [playhead, stopLoop]);
 
   useEffect(() => () => stop(), [stop]);
 
   const finish = useCallback(
     (scored: boolean) => {
+      flushTempo.current();
       stopLoop();
       ens.current?.stop();
       mic.current?.stop();
@@ -228,10 +241,7 @@ export function usePlayAlong({
       setActive(-1);
       setHeard(null);
       setFinished(true);
-      const dur = songDurationAt(songRef.current, tempoRef.current);
-      setElapsed(dur);
-      setCurrentBeat(songRef.current.measures.length * songRef.current.beatsPerBar);
-      setCurrentBar(songRef.current.measures.length);
+      playhead.set(songRef.current.measures.length * songRef.current.beatsPerBar);
       let score: number | null = null;
       const mark = practiceRef.current;
       if (scored) {
@@ -250,11 +260,18 @@ export function usePlayAlong({
       }
       onEndedRef.current?.({ scored, score, practice: !!mark });
     },
-    [stopLoop],
+    [playhead, stopLoop],
   );
 
   const startTickLoop = useCallback(() => {
     stopLoop();
+    let at = 0;
+    let heardAt = 0;
+    // Trang bị che thì trình duyệt ngừng khung hình: vẫn phải biết hết bài để chuyển bài
+    const next = () => {
+      if (document.hidden) hiddenTimer.current = window.setTimeout(tick, 500);
+      else raf.current = requestAnimationFrame(tick);
+    };
     const tick = () => {
       const e = ens.current;
       const tl = e?.timeline;
@@ -263,22 +280,11 @@ export function usePlayAlong({
       const isCounting = el < 0;
       setCountingIn(isCounting);
       const clampedEl = Math.max(0, Math.min(tl.total, el));
-      setElapsed(clampedEl);
-      const beatVal = Math.max(0, clampedEl / tl.spb);
-      setCurrentBeat(beatVal);
+      playhead.set(clampedEl / tl.spb);
       setBeatPulse(Math.floor(el / tl.spb));
-      setCurrentBar(e.barAt(clampedEl));
 
-      let idx = -1;
-      if (!isCounting) {
-        for (let i = 0; i < tl.violin.length; i++) {
-          if (el >= tl.violin[i].t && el < tl.violin[i].t + tl.violin[i].dur) {
-            idx = i;
-            break;
-          }
-        }
-      }
-      setActive(idx);
+      while (at < tl.violin.length && el >= tl.violin[at].t + tl.violin[at].dur) at++;
+      setActive(!isCounting && at < tl.violin.length && el >= tl.violin[at].t ? at : -1);
 
       const m = mic.current;
       // `el` đã trừ độ trễ loa, chỉ còn phần của micro
@@ -286,8 +292,12 @@ export function usePlayAlong({
       if (m && !isCounting) {
         const p = m.read();
         const fn = p ? freqToNote(toConcert(p.freq)) : null;
-        setHeard(fn ? fn.note : null);
-        setHeardCents(fn ? fn.cents : 0);
+        const now = performance.now();
+        if (now - heardAt >= 100) {
+          heardAt = now;
+          setHeard(fn ? fn.note : null);
+          setHeardCents(fn ? fn.cents : 0);
+        }
         // Chấm ngay các nốt vừa qua để tô màu trên khuông nhạc; cuối bài chấm lại toàn bộ
         const first = graded.current;
         while (graded.current < tl.violin.length && tl.violin[graded.current].t + tl.violin[graded.current].dur + lag + 0.12 < el) graded.current++;
@@ -307,13 +317,42 @@ export function usePlayAlong({
         finish(!!m);
         return;
       }
-      raf.current = requestAnimationFrame(tick);
+      next();
     };
-    raf.current = requestAnimationFrame(tick);
-  }, [finish, stopLoop]);
+    next();
+  }, [finish, playhead, stopLoop]);
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (ens.current?.isPlaying()) startTickLoop();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [startTickLoop]);
+
+  /** Áp tốc độ vừa chọn vào lượt đang phát, giữ nguyên chỗ đang nghe. */
+  const applyTempo = useCallback(() => {
+    if (!tempoTimer.current) return;
+    window.clearTimeout(tempoTimer.current);
+    tempoTimer.current = 0;
+    const bpm = tempoRef.current;
+    if (!practiceRef.current) onTempoChangeRef.current?.(bpm);
+    const e = ens.current;
+    if (!e || (!e.isPlaying() && !e.isPaused())) return;
+    const scale = liveTempo.current / bpm;
+    liveTempo.current = bpm;
+    samples.current = samples.current.map((s) => ({ ...s, t: s.t * scale }));
+    floor.current *= scale;
+    const tl = e.setTempo(bpm);
+    if (tl) playhead.set(Math.max(0, Math.min(tl.total, e.elapsed())) / tl.spb);
+    if (e.isPlaying()) startTickLoop();
+  }, [playhead, startTickLoop]);
+  flushTempo.current = applyTempo;
 
   const start = useCallback(
     async (startAtSec = 0) => {
+      const mine = ++run.current;
+      flushTempo.current();
       stopLoop();
       ens.current?.stop();
       mic.current?.stop();
@@ -336,29 +375,31 @@ export function usePlayAlong({
             samples.current.push({ t: sec, midi: p ? 69 + 12 * Math.log2(toConcert(p.freq) / 440) : null });
           };
           await m.start();
+          // Trong lúc chờ cấp quyền micro, người dùng đã bấm lại hoặc rời bài
+          if (mine !== run.current) return m.stop();
           mic.current = m;
         } catch {
+          if (mine !== run.current) return;
           setMicErr(t("pa.micErr"));
           return;
         }
       }
 
       const e = (ens.current ??= new Ensemble());
+      liveTempo.current = tempoRef.current;
       const tl = e.play(songRef.current, tempoRef.current, mixRef.current, startAtSec > 0 ? 0 : 1, useSamples, startAtSec);
       samples.current = [];
       floor.current = startAtSec > 0 ? startAtSec : -Infinity;
       graded.current = 0;
       skipped.current = tl.violin.map((n) => startAtSec > 0 && n.t < startAtSec);
       setMarks([]);
-      setElapsed(Math.max(0, startAtSec));
-      setCurrentBeat(startAtSec > 0 ? startAtSec / tl.spb : 0);
-      setCurrentBar(e.barAt(startAtSec));
+      playhead.set(Math.max(0, startAtSec) / tl.spb);
       setCountingIn(startAtSec === 0);
       setPlaying(true);
       setPaused(false);
       startTickLoop();
     },
-    [startTickLoop, stopLoop, t, useMic, useSamples],
+    [playhead, startTickLoop, stopLoop, t, useMic, useSamples],
   );
 
   const pause = useCallback(() => {
@@ -366,17 +407,12 @@ export function usePlayAlong({
     if (!e || !e.isPlaying()) return;
     stopLoop();
     e.pause();
-    const el = Math.max(0, e.elapsed());
-    setElapsed(el);
-    if (e.timeline) {
-      setCurrentBeat(el / e.timeline.spb);
-      setCurrentBar(e.barAt(el));
-    }
+    if (e.timeline) playhead.set(Math.max(0, e.elapsed()) / e.timeline.spb);
     setPlaying(false);
     setPaused(true);
     setCountingIn(false);
     setHeard(null);
-  }, [stopLoop]);
+  }, [playhead, stopLoop]);
 
   const resume = useCallback(() => {
     const e = ens.current;
@@ -394,11 +430,16 @@ export function usePlayAlong({
   const togglePlay = useCallback(() => {
     if (playing) pause();
     else if (paused) resume();
-    else void start(0);
-  }, [pause, paused, playing, resume, start]);
+    else {
+      // Đã tua trước khi bấm phát thì phát từ chỗ đó; hết bài thì phát lại từ đầu
+      const sec = (playhead.get() * 60) / Math.max(1, tempoRef.current);
+      void start(sec < songDurationAt(songRef.current, tempoRef.current) - 0.1 ? sec : 0);
+    }
+  }, [pause, paused, playhead, playing, resume, start]);
 
   const seek = useCallback(
     (targetSec: number) => {
+      flushTempo.current();
       const dur = songDurationAt(songRef.current, tempoRef.current);
       const clamped = Math.max(0, Math.min(dur, targetSec));
       const spb = 60 / Math.max(1, tempoRef.current);
@@ -417,9 +458,7 @@ export function usePlayAlong({
       setFinished(false);
       setResult(null);
       setReport(null);
-      setElapsed(clamped);
-      setCurrentBeat(clamped / spb);
-      setCurrentBar(Math.min(songRef.current.measures.length, Math.max(1, Math.floor(clamped / (songRef.current.beatsPerBar * spb)) + 1)));
+      playhead.set(clamped / spb);
       setCountingIn(false);
 
       if (tl) {
@@ -438,7 +477,7 @@ export function usePlayAlong({
         if (e.isPlaying()) startTickLoop();
       }
     },
-    [startTickLoop],
+    [playhead, startTickLoop],
   );
 
   const seekToBeat = useCallback(
@@ -452,30 +491,13 @@ export function usePlayAlong({
   const changeTempo = useCallback(
     (bpm: number) => {
       const clamped = Math.max(Math.round(songRef.current.bpm * 0.5), Math.min(Math.round(songRef.current.bpm * 1.25), Math.round(bpm)));
-      const oldSpb = 60 / Math.max(1, tempoRef.current);
-      const beatPos = elapsed / oldSpb;
       setTempoState(clamped);
-      const scale = tempoRef.current / clamped;
-      samples.current = samples.current.map((s) => ({ ...s, t: s.t * scale }));
-      floor.current *= scale;
       tempoRef.current = clamped;
-      if (!practiceRef.current) onTempoChange?.(clamped);
-      const e = ens.current;
-      if (e && (e.isPlaying() || e.isPaused())) {
-        const tl = e.setTempo(clamped);
-        if (tl) {
-          const newEl = Math.max(0, Math.min(tl.total, e.elapsed()));
-          setElapsed(newEl);
-          setCurrentBeat(newEl / tl.spb);
-          setCurrentBar(e.barAt(newEl));
-        }
-        if (e.isPlaying()) startTickLoop();
-      } else {
-        const newSpb = 60 / clamped;
-        setElapsed(beatPos * newSpb);
-      }
+      // Mỗi lần đổi là phát lại cả dàn nhạc: đợi ngón tay kéo chậm lại rồi mới đổi, không thì tiếng vỡ và máy khựng
+      window.clearTimeout(tempoTimer.current);
+      tempoTimer.current = window.setTimeout(applyTempo, 140);
     },
-    [elapsed, onTempoChange, startTickLoop],
+    [applyTempo],
   );
 
   /** Chỉ chơi các ô đã chọn, chậm lại; gọi với null để về cả bài và tốc độ cũ. */
@@ -608,10 +630,7 @@ export function usePlayAlong({
     countingIn,
     active,
     nextIndex,
-    elapsed,
-    progress,
-    currentBeat,
-    currentBar,
+    playhead,
     beatPulse,
     curNote,
     nextNote,
@@ -633,7 +652,7 @@ export function usePlayAlong({
     samplePct,
     useSamples,
     setUseSamples,
-    preloadSamples: preloadEnsembleSamples,
+    preloadSamples: () => preloadSamples(songNeeds(songRef.current)),
     room,
     changeRoom,
     revMix,

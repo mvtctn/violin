@@ -1,6 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { audio, click, getAudioLatency, makeBus } from "@/lib/audio/engine";
+import { openMic, pickRecordMime } from "@/lib/audio/session";
+import { useWakeLock } from "@/lib/use-wake-lock";
 import { computePeaks } from "@/lib/ensemble-dsp";
 import { uploadTakeChunked, type PendingTake, savedLatencyMs } from "@/lib/audio/upload-queue";
 import { TakeQueuePanel, takeErrorText, useTakeQueue } from "./TakeQueue";
@@ -26,14 +28,6 @@ type LiveParticipant = {
 
 type PeerState = "new" | "connecting" | "connected" | "disconnected" | "failed" | "closed";
 
-function pickMime(): string {
-  if (typeof MediaRecorder === "undefined") return "";
-  for (const m of ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"]) {
-    if (MediaRecorder.isTypeSupported(m)) return m;
-  }
-  return "";
-}
-
 export function LiveRoomTab({
   projectId,
   defaultTempo,
@@ -58,6 +52,7 @@ export function LiveRoomTab({
   const [mode, setMode] = useState<"jam" | "recital">("jam");
   const [micMuted, setMicMuted] = useState(false);
   const [joined, setJoined] = useState(false);
+  useWakeLock(joined);
   const [myRole, setMyRole] = useState<"performer" | "listener">("listener");
   const [localRecOn, setLocalRecOn] = useState(true);
   const [localRecPartId, setLocalRecPartId] = useState(parts[0]?.id ?? "");
@@ -155,7 +150,7 @@ export function LiveRoomTab({
   const startLocalRecording = useCallback(
     (stream: MediaStream) => {
       if (!localRecOn || !localRecPartId) return;
-      const mime = pickMime();
+      const mime = pickRecordMime();
       try {
         const mr = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 128000 } : undefined);
         recChunksRef.current = [];
@@ -235,11 +230,15 @@ export function LiveRoomTab({
         src.connect(an);
         const buf = new Float32Array(an.fftSize);
         let raf = 0;
-        const tick = () => {
-          an.getFloatTimeDomainData(buf);
-          let peak = 0;
-          for (const v of buf) peak = Math.max(peak, Math.abs(v));
-          setPeerLevels((prev) => ({ ...prev, [peerId]: Math.min(1, peak * 2) }));
+        let drawn = 0;
+        const tick = (now: number) => {
+          if (now - drawn >= 100) {
+            drawn = now;
+            an.getFloatTimeDomainData(buf);
+            let peak = 0;
+            for (const v of buf) peak = Math.max(peak, Math.abs(v));
+            setPeerLevels((prev) => ({ ...prev, [peerId]: Math.min(1, peak * 2) }));
+          }
           raf = requestAnimationFrame(tick);
           const m = metersRef.current.get(peerId);
           if (m) m.raf = raf;
@@ -471,9 +470,7 @@ export function LiveRoomTab({
 
   const startRoom = async () => {
     try {
-      streamRef.current = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-      });
+      streamRef.current = await openMic();
     } catch {
       setMsg(en ? "Microphone denied — opening room without mic." : "Không mở được micro — mở phòng ở chế độ điều phối.");
     }
@@ -491,9 +488,7 @@ export function LiveRoomTab({
     if (!session) return;
     if (role === "performer") {
       try {
-        streamRef.current = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-        });
+        streamRef.current = await openMic();
       } catch {
         setMsg(en ? "Microphone denied." : "Không mở được micro.");
         return;

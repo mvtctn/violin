@@ -17,7 +17,11 @@ const CSP_REPORT_ONLY = [
   "form-action 'self'",
 ].join("; ");
 
+// Mã của lần build này, để ứng dụng đã cài nhận ra khi có bản mới. Đặt vào môi trường để mọi tiến trình build dùng chung một mã.
+process.env.NEXT_PUBLIC_BUILD_ID ??= Date.now().toString(36);
+
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_BUILD_ID: process.env.NEXT_PUBLIC_BUILD_ID },
   // Vigebit chạy app Next.js dạng node-standalone.
   output: "standalone",
   poweredByHeader: false,

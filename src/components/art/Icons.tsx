@@ -303,6 +303,9 @@ const P: Record<string, React.ReactNode> = {
     </>
   ),
   x: <path d="M18 6L6 18M6 6l12 12" />,
+  minus: <path d="M5 12h14" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  expand: <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" />,
   chevronDown: <path d="M6 9l6 6 6-6" />,
   keyboard: (
     <>

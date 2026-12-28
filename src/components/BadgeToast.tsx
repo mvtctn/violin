@@ -21,7 +21,7 @@ export function BadgeToast() {
   const b = badgesFor(lang).find((x) => x.id === queue[0]);
   if (!b) return null;
   return (
-    <div className="fixed inset-x-0 top-6 z-50 flex justify-center px-4" key={b.id}>
+    <div className="fixed inset-x-0 top-[calc(1.5rem+var(--sat))] z-50 flex justify-center px-4" key={b.id}>
       <div className="card animate-pop flex items-center gap-4 border-gold/40 bg-night/90 px-6 py-4 shadow-2xl">
         <div className="grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-gold to-amber text-ink shadow-lg shadow-gold/40">
           <Icon name="trophy" className="h-7 w-7" />

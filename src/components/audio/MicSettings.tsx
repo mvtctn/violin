@@ -4,6 +4,7 @@ import { getAudioLatency } from "@/lib/audio/engine";
 import type { GradeLevel } from "@/lib/audio/grade";
 import { measureRoundTrip } from "@/lib/audio/mic-delay";
 import { A4_MAX, A4_MIN, getA4, getMicDelay, setA4, setMicDelay } from "@/lib/audio/tuning";
+import { NumberField } from "@/components/NumberField";
 import { useT } from "@/lib/i18n-client";
 
 /** Mức chấm, đo độ trễ micro và chuẩn La. Độ trễ và chuẩn La dùng chung cho mọi màn hình trên máy này. */
@@ -72,14 +73,13 @@ export function MicSettings({ level, onLevel, busy }: { level: GradeLevel; onLev
       <label className="flex items-center justify-between gap-2">
         <span className="text-muted">{t("tu.a4")}</span>
         <span className="flex items-center gap-1.5">
-          <input
-            type="number"
+          <NumberField
             min={A4_MIN}
             max={A4_MAX}
             value={a4}
             disabled={busy}
-            onChange={(e) => {
-              setA4(Number(e.target.value));
+            onChange={(v) => {
+              setA4(v);
               setA4State(getA4());
             }}
             className="input !w-20 !py-1"

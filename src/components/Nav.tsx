@@ -6,6 +6,7 @@ import { signOutEverywhere } from "@/lib/vibeauth-client";
 import { LangToggle, useLang, useT } from "@/lib/i18n-client";
 import { ThemeToggle } from "@/lib/theme-client";
 import { Icon } from "@/components/art/Icons";
+import { InstallButton } from "@/components/InstallButton";
 import { ThemedViolitLockup, ThemedViolitMark } from "@/components/art/ThemedLogo";
 import { HeaderTimerPill } from "@/components/practice/HeaderTimerPill";
 
@@ -93,10 +94,11 @@ export function Nav({
     const onEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") setUserMenuOpen(false);
     };
-    document.addEventListener("mousedown", onDocClick);
+    // iOS không phát mousedown khi chạm vào chỗ trống
+    document.addEventListener("pointerdown", onDocClick);
     document.addEventListener("keydown", onEsc);
     return () => {
-      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("pointerdown", onDocClick);
       document.removeEventListener("keydown", onEsc);
     };
   }, []);
@@ -130,7 +132,7 @@ export function Nav({
     </Link>
   );
 
-  const UserDropdown = () => (
+  const userDropdown = () => (
     <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-2xl border border-white/15 bg-[#171020] p-2 shadow-2xl backdrop-blur-xl">
       <div className="flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2.5">
         <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border border-[#CFA55B]/50 bg-[#2A1B37]">
@@ -200,6 +202,9 @@ export function Nav({
       </div>
 
       <div className="mt-1.5 border-t border-white/10 pt-1.5">
+        <InstallButton onDone={() => setUserMenuOpen(false)} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-cream/85 transition hover:bg-white/5 hover:text-gold">
+          {en ? "Install app" : "Cài ứng dụng"}
+        </InstallButton>
         <button
           type="button"
           onClick={handleSignOut}
@@ -214,7 +219,7 @@ export function Nav({
   return (
     <>
       {/* Desktop Compact Sidebar (no vertical scrollbar on standard screens) */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/10 bg-ink/80 px-3.5 py-4 backdrop-blur-xl xl:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/10 bg-ink/80 px-3.5 pt-[calc(1rem+var(--sat))] pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur-xl xl:flex">
         <Link href="/dashboard" className="mb-4 flex items-center px-1.5">
           <ThemedViolitLockup variant="header" className="h-9 w-auto" />
         </Link>
@@ -279,7 +284,7 @@ export function Nav({
       </aside>
 
       {/* Desktop Top Header (User menu + stats + theme/lang controls) */}
-      <header className="sticky top-0 z-30 hidden h-14 items-center justify-between border-b border-white/10 bg-ink/85 px-6 backdrop-blur-xl xl:flex">
+      <header className="sticky top-(--sat) z-30 hidden h-14 items-center justify-between border-b border-white/10 bg-ink/85 px-6 backdrop-blur-xl xl:flex">
         <div className="flex items-center gap-3">
           <HeaderTimerPill />
           <Link href="/schedule" className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-cream/80 transition hover:border-gold/40 hover:text-gold">
@@ -322,13 +327,13 @@ export function Nav({
               <span className="max-w-[140px] truncate">{name}</span>
               <span className="text-[10px] text-muted">▾</span>
             </button>
-            {userMenuOpen && <UserDropdown />}
+            {userMenuOpen && userDropdown()}
           </div>
         </div>
       </header>
 
       {/* Mobile & Tablet Top Header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-white/10 bg-ink/85 px-2.5 py-2.5 backdrop-blur-xl sm:px-3.5 xl:hidden">
+      <header className="sticky top-(--sat) z-30 flex items-center justify-between gap-2 border-b border-white/10 bg-ink/85 px-2.5 py-2.5 backdrop-blur-xl sm:px-3.5 xl:hidden">
         <Link href="/dashboard" aria-label="Violit" className="flex min-h-10 min-w-10 shrink-0 items-center">
           <ThemedViolitMark className="h-7 w-7 sm:h-8 sm:w-8" />
         </Link>
@@ -354,7 +359,7 @@ export function Nav({
               </span>
               <span className="max-w-[78px] truncate">{name}</span>
             </button>
-            {userMenuOpen && <UserDropdown />}
+            {userMenuOpen && userDropdown()}
           </div>
         </div>
       </header>
@@ -362,7 +367,7 @@ export function Nav({
       {/* Mobile & Tablet "More" Sheet */}
       {moreOpen && (
         <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs xl:hidden" onClick={() => setMoreOpen(false)}>
-          <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] mx-auto max-h-[70vh] max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border border-white/10 bg-[#17111d] p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] mx-auto max-h-[70dvh] max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border border-white/10 bg-[#17111d] p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             {MORE_GROUPS.map((g) => (
               <div key={g.labelKey} className="mb-4 last:mb-0">
                 <div className="mb-2 px-1 text-sm font-semibold text-muted">{t(g.labelKey)}</div>
@@ -389,7 +394,7 @@ export function Nav({
 
       {/* Mobile Bottom Nav */}
       <nav
-        className="pb-safe fixed inset-x-0 bottom-0 z-40 grid border-t border-white/10 bg-ink/90 backdrop-blur-xl xl:hidden"
+        className="pb-safe px-safe fixed inset-x-0 bottom-0 z-40 grid border-t border-white/10 bg-ink/90 backdrop-blur-xl xl:hidden"
         style={{ gridTemplateColumns: `repeat(${primary.length + 1}, minmax(0, 1fr))` }}
       >
         {primary.map((it) => (

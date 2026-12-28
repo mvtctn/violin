@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { referenceTone } from "@/lib/audio/engine";
 import { Mic } from "@/lib/audio/pitch";
 import { noteToMidi, STRINGS } from "@/lib/music";
+import { useWakeLock } from "@/lib/use-wake-lock";
 import { useLang } from "@/lib/i18n-client";
 import { Gauge } from "@/components/audio/Gauge";
 
@@ -17,8 +18,11 @@ export function PracticeMiniTuner({ onActiveChange }: { onActiveChange?: (on: bo
   const [err, setErr] = useState<string | null>(null);
   const micRef = useRef<Mic | null>(null);
   const rafRef = useRef(0);
+  const wantRef = useRef(false);
+  useWakeLock(on);
 
   const stop = () => {
+    wantRef.current = false;
     cancelAnimationFrame(rafRef.current);
     micRef.current?.stop();
     micRef.current = null;
@@ -29,15 +33,21 @@ export function PracticeMiniTuner({ onActiveChange }: { onActiveChange?: (on: bo
   };
 
   const toggle = async () => {
-    if (on) return stop();
+    if (on || wantRef.current) return stop();
+    wantRef.current = true;
     setErr(null);
     try {
       const m = new Mic();
       await m.start();
+      if (!wantRef.current) return m.stop(); // đã rời trang trong lúc chờ quyền micro
       micRef.current = m;
       setOn(true);
       onActiveChange?.(true);
-      const tick = () => {
+      let drawn = 0;
+      const tick = (now: number) => {
+        rafRef.current = requestAnimationFrame(tick);
+        if (now - drawn < 30) return;
+        drawn = now;
         const p = micRef.current?.read();
         if (p) {
           let bestIdx = 0;
@@ -56,10 +66,10 @@ export function PracticeMiniTuner({ onActiveChange }: { onActiveChange?: (on: bo
         } else {
           setCents(null);
         }
-        rafRef.current = requestAnimationFrame(tick);
       };
       rafRef.current = requestAnimationFrame(tick);
     } catch {
+      wantRef.current = false;
       setErr(en ? "Microphone access denied." : "Không mở được micro. Hãy cấp quyền micro.");
     }
   };
