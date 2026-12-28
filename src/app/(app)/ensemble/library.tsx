@@ -39,6 +39,7 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
   const t = useT();
   const lang = useLang();
   const searchParams = useSearchParams();
+  const [scoreOpen, setScoreOpen] = useState(false);
   const base = guest ? "/nghe-nhac" : "/ensemble";
   // Đọc từ địa chỉ chứ không từ props: chuyển bài chỉ đổi địa chỉ, nên props còn giữ bài cũ khi bấm Quay lại
   const pathname = usePathname();
@@ -368,6 +369,8 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
           onFocusSearch={focusSearch}
           isLastInList={activeIdx < 0 || activeIdx >= list.length - 1}
           onLocked={guest ? setLocked : undefined}
+          sheetOpen={scoreOpen}
+          onSheetOpen={setScoreOpen}
         />
         {locked && <SignInDialog feature={locked} next={`/nghe-nhac/${song.id}`} onClose={closeLocked} />}
       </div>

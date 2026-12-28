@@ -4,6 +4,7 @@ import type { Playhead } from "@/lib/audio/playhead";
 import { fingeringFor, noteName, STRINGS, stringLabel, type Ev } from "@/lib/music";
 import { useLang, useT } from "@/lib/i18n-client";
 import { useTheme } from "@/lib/theme-client";
+import { evWidth, STAFF_PAD } from "@/lib/sheet-lines";
 import { BowShape } from "./art/Bow";
 import { Violinist } from "./art/Violinist";
 import { BowHand, BOW_FINGERS } from "./art/BowHand";
@@ -17,6 +18,19 @@ function step(note: string) {
 const BOTTOM = 110;
 const GAP = 10;
 const E4 = 30;
+/** Mép dưới của khuông trong khung lớn, chừa chỗ cho nốt thấp và ký hiệu chấm. */
+export const STAFF_FOOT = 156;
+
+/** Mép trên cần chừa cho nốt cao nhất của bài: bài toàn nốt thấp thì các dòng xếp sát nhau hơn. */
+export function staffTop(events: Ev[]): number {
+  let top = 28; // đỉnh khóa Sol
+  for (const ev of events) {
+    if (!ev.note) continue;
+    const s = step(ev.note);
+    top = Math.min(top, BOTTOM - (s - E4) * (GAP / 2) - (s < 34 ? 38 : 12));
+  }
+  return top;
+}
 
 /** Khuông nhạc dài được vẽ theo từng khúc rộng ngần này (đơn vị viewBox). */
 const STAFF_CHUNK = 2000;
@@ -59,14 +73,16 @@ function useStaffWindow(width: number) {
 export type StaffNotePos = { cx: number; beat: number; beats: number; noteIdx: number | null };
 export type StaffLayout = { width: number; bars: number[]; positions: StaffNotePos[]; totalBeats: number };
 
-export function computeStaffLayout(events: Ev[], beatsPerBar?: number): StaffLayout {
-  let x = 70;
+/** `fit`: giãn hoặc ép khoảng cách nốt cho khuông rộng đúng ngần này. */
+export function computeStaffLayout(events: Ev[], beatsPerBar?: number, fit?: number): StaffLayout {
+  const room = fit ? (fit - STAFF_PAD.left - STAFF_PAD.right) / events.reduce((sum, ev) => sum + evWidth(ev), 0) : 1;
+  let x = STAFF_PAD.left;
   let beatAcc = 0;
   let noteIdx = 0;
   const bars: number[] = [];
   const positions: StaffNotePos[] = [];
   events.forEach((ev, i) => {
-    const w = 26 + Math.min(ev.beats, 4) * 16;
+    const w = evWidth(ev) * room;
     const cx = x + 12;
     positions.push({
       cx,
@@ -82,7 +98,7 @@ export function computeStaffLayout(events: Ev[], beatsPerBar?: number): StaffLay
       bars.push(x - 4);
     }
   });
-  return { width: x + 20, bars, positions, totalBeats: beatAcc };
+  return { width: x + STAFF_PAD.right, bars, positions, totalBeats: beatAcc };
 }
 
 /** Số điểm ảnh ứng với một đơn vị viewBox. Khuông ngắn nằm trong khung rộng hơn nó nên không thể lấy bề rộng khung mà chia. */
@@ -133,7 +149,10 @@ export function Staff({
   preserveAspectRatio = "xMinYMid meet",
   marks,
   firstBar = 1,
+  frame,
 }: {
+  /** Một dòng trong khung lớn: bề rộng khung, mép trên, và có phải dòng cuối bài không. */
+  frame?: { width: number; top: number; last: boolean };
   /** Màu và ký hiệu chấm của từng nốt (theo thứ tự nốt, không tính dấu lặng). */
   marks?: ({ color: string; sign: string } | null)[];
   /** Số của ô nhịp đầu tiên, khi chỉ hiện một đoạn. */
@@ -154,7 +173,11 @@ export function Staff({
   const barNumColor = isLight ? "#5F5347" : "#b8ab9b";
   const goldColor = isLight ? "#A37524" : "#e2b45b";
 
-  const layout = useMemo(() => computeStaffLayout(events, beatsPerBar), [events, beatsPerBar]);
+  // Dòng cuối bài thường ngắn: để tự nhiên, trừ khi một ô quá dài phải ép lại cho vừa
+  const layout = useMemo(() => {
+    const natural = computeStaffLayout(events, beatsPerBar);
+    return frame && (!frame.last || natural.width > frame.width) ? computeStaffLayout(events, beatsPerBar, frame.width) : natural;
+  }, [events, beatsPerBar, frame]);
   const { width, bars, positions } = layout;
   const drawEvent = (ev: Ev, i: number, on: boolean): React.ReactNode => {
     const pos = positions[i];
@@ -228,6 +251,9 @@ export function Staff({
               <path d={`M${cx - 6},${y + 26} q 10,-8 8,-20`} fill="none" stroke={color} strokeWidth="2" />
             ))}
           {(ev.beats === 0.75 || ev.beats === 1.5 || ev.beats === 3) && <circle cx={cx + 11} cy={y - 2} r="1.8" fill={color} />}
+          {ev.tie && !positions[i + 1] && (
+            <path d={`M${cx + 4},${up ? y + 9 : y - 9} Q${(cx + width) / 2},${up ? y + 18 : y - 18} ${width - 8},${up ? y + 14 : y - 14}`} fill="none" stroke={color} strokeWidth="1.6" />
+          )}
           {ev.tie && positions[i + 1] && (
             <path
               d={up ? `M${cx + 4},${y + 9} Q${(cx + positions[i + 1].cx) / 2},${y + 20} ${positions[i + 1].cx - 4},${y + 9}` : `M${cx + 4},${y - 9} Q${(cx + positions[i + 1].cx) / 2},${y - 20} ${positions[i + 1].cx - 4},${y - 9}`}
@@ -252,14 +278,17 @@ export function Staff({
       bars.map((bx, bi) => bx < from || bx > to ? null : (
         <g key={bx}>
           <line x1={bx} x2={bx} y1={BOTTOM} y2={BOTTOM - 4 * GAP} stroke={staffColor} strokeOpacity={bi % 4 === 3 ? ".95" : isLight ? ".7" : ".55"} strokeWidth={bi % 4 === 3 ? 1.5 : 1} />
-          <text x={bx + 4} y={BOTTOM - 4 * GAP - 8} fontSize="9" fill={barNumColor} fillOpacity={isLight ? ".9" : ".7"}>
-            {bi + 1 + firstBar}
-          </text>
+          {!frame && (
+            <text x={bx + 4} y={BOTTOM - 4 * GAP - 8} fontSize="9" fill={barNumColor} fillOpacity={isLight ? ".9" : ".7"}>
+              {bi + 1 + firstBar}
+            </text>
+          )}
         </g>
       )),
-    [bars, staffColor, barNumColor, isLight, firstBar, from, to],
+    [bars, staffColor, barNumColor, isLight, firstBar, frame, from, to],
   );
   const headRef = useRef<SVGGElement>(null);
+  const top = frame?.top ?? 0;
   useLayoutEffect(() => {
     if (!playhead) return;
     const draw = () => headRef.current?.setAttribute("transform", `translate(${beatToStaffX(layout, playhead.get()).toFixed(1)} 0)`);
@@ -269,16 +298,16 @@ export function Staff({
   return (
     <svg
       ref={svgRef}
-      viewBox={`0 0 ${width} 160`}
+      viewBox={frame ? `0 ${top} ${frame.width} ${STAFF_FOOT - top}` : `0 0 ${width} 160`}
       preserveAspectRatio={preserveAspectRatio}
       className={`${className ?? ""} ${onSeekBeat ? "cursor-pointer select-none" : ""}`}
-      style={{ minWidth: Math.min(width, 900) }}
+      style={frame ? undefined : { minWidth: Math.min(width, 900) }}
       onClick={
         onSeekBeat
           ? (e) => {
               const rect = e.currentTarget.getBoundingClientRect();
               if (rect.width <= 0) return;
-              onSeekBeat(staffXToBeat(layout, (e.clientX - rect.left) / staffScale(e.currentTarget, width)));
+              onSeekBeat(staffXToBeat(layout, (e.clientX - rect.left) / (frame ? rect.width / frame.width : staffScale(e.currentTarget, width))));
             }
           : undefined
       }
@@ -290,12 +319,17 @@ export function Staff({
         𝄞
       </text>
       {barLines}
-      <line x1={width - 10} x2={width - 10} y1={BOTTOM} y2={BOTTOM - 4 * GAP} stroke={staffColor} strokeWidth="1" />
-      <line x1={width - 6} x2={width - 6} y1={BOTTOM} y2={BOTTOM - 4 * GAP} stroke={staffColor} strokeWidth="3" />
+      {frame && (
+        <text x="58" y={BOTTOM - 4 * GAP - 8} fontSize="9" fill={barNumColor} fillOpacity={isLight ? ".9" : ".7"}>
+          {firstBar}
+        </text>
+      )}
+      {(!frame || frame.last) && <line x1={width - 10} x2={width - 10} y1={BOTTOM} y2={BOTTOM - 4 * GAP} stroke={staffColor} strokeWidth="1" />}
+      <line x1={width - 6} x2={width - 6} y1={BOTTOM} y2={BOTTOM - 4 * GAP} stroke={staffColor} strokeWidth={!frame || frame.last ? 3 : 1} />
       {playhead && (
         <g ref={headRef} pointerEvents="none">
-          <line x1={0} x2={0} y1={24} y2={138} stroke={goldColor} strokeWidth="2" strokeOpacity="0.9" />
-          <polygon points="-4,22 4,22 0,29" fill={goldColor} />
+          <line x1={0} x2={0} y1={Math.max(24, top + 3)} y2={138} stroke={goldColor} strokeWidth="2" strokeOpacity="0.9" />
+          <polygon points="-4,0 4,0 0,7" transform={`translate(0 ${Math.max(22, top + 1)})`} fill={goldColor} />
         </g>
       )}
       {items}

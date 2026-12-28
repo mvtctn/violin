@@ -11,6 +11,7 @@ import { EnsembleSeekBar } from "./EnsembleSeekBar";
 import type { LockedFeature } from "../SignInDialog";
 import { MicSettings } from "./MicSettings";
 import { barsText, noteMark, RunReport } from "./RunReport";
+import { ScoreSheet } from "./ScoreSheet";
 import { useFollowPlayhead } from "./useFollowPlayhead";
 import { INSTR, usePlayAlong, type Practice } from "./usePlayAlong";
 
@@ -34,6 +35,8 @@ export function EnsemblePlayer({
   isLastInList,
   onLocked,
   initialPractice,
+  sheetOpen,
+  onSheetOpen: setSheetOpen,
 }: {
   song: Song;
   loopMode: LoopMode;
@@ -54,6 +57,9 @@ export function EnsemblePlayer({
   onLocked?: (feature: LockedFeature) => void;
   /** Mở sẵn đoạn cần ôn (từ trang chính). */
   initialPractice?: Practice | null;
+  /** Khung nhạc lớn; trang giữ trạng thái này để sang bài mới khung vẫn mở. */
+  sheetOpen: boolean;
+  onSheetOpen: (open: boolean) => void;
 }) {
   const t = useT();
   const lang = useLang();
@@ -248,6 +254,11 @@ export function EnsemblePlayer({
       } else if (e.key.toLowerCase() === "m") {
         e.preventDefault();
         toggleMic();
+      } else if (e.key.toLowerCase() === "f" && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        setSheetOpen(!sheetOpen);
+      } else if (sheetOpen && (e.key === "/" || e.key === "?")) {
+        return; // các phần này nằm dưới khung lớn
       } else if (e.key === "/") {
         e.preventDefault();
         onFocusSearch();
@@ -255,6 +266,7 @@ export function EnsemblePlayer({
         e.preventDefault();
         setShortcutsOpen((v) => !v);
       } else if (e.key === "Escape") {
+        setSheetOpen(false);
         setSettingsOpen(false);
         setTipsOpen(false);
         setVolOpen(false);
@@ -312,6 +324,86 @@ export function EnsemblePlayer({
   const loopLabel = loopMode === "one" ? t("pa.loopOne") : loopMode === "all" ? t("pa.loopAll") : t("pa.loopOff");
   const centsClamped = Math.max(-50, Math.min(50, pa.heardCents));
 
+  // Dùng chung cho trình phát và khung nhạc lớn
+  const seekBar = (
+    <EnsembleSeekBar
+      playhead={pa.playhead}
+      totalBeats={pa.totalBeats}
+      duration={pa.duration}
+      totalBars={pa.song.measures.length}
+      firstBar={(pa.practice?.from ?? 0) + 1}
+      beatsPerBar={song.beatsPerBar}
+      loading={pa.sampleState === "loading"}
+      onSeek={pa.seek}
+    />
+  );
+  const loopBtn = (
+    <button
+      type="button"
+      onClick={onCycleLoop}
+      title={loopLabel}
+      aria-label={loopLabel}
+      className={`hidden h-9 w-9 place-items-center rounded-full transition sm:grid ${
+        loopMode !== "off" ? "bg-gold/15 text-gold" : "text-muted hover:bg-white/5 hover:text-cream"
+      }`}
+    >
+      <Icon name={loopMode === "one" ? "repeatOne" : "repeat"} className="h-4 w-4" />
+    </button>
+  );
+  const prevBtn = (
+    <button
+      type="button"
+      onClick={handlePrevBtn}
+      title={t("pa.prev")}
+      aria-label={t("pa.prev")}
+      className="grid h-11 w-11 place-items-center rounded-full text-cream/90 transition hover:bg-white/10 sm:h-10 sm:w-10"
+    >
+      <Icon name="prev" className="h-5 w-5" />
+    </button>
+  );
+  const playBtn = (
+    <button
+      type="button"
+      onClick={() => {
+        clearNextTimer();
+        pa.togglePlay();
+      }}
+      aria-label={pa.playing ? t("pa.pause") : pa.paused ? t("pa.resume") : t("pa.play")}
+      title={pa.playing ? t("pa.pause") : pa.paused ? t("pa.resume") : t("pa.play")}
+      className="grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-[#f5d48a] to-[#c98a2e] text-[#1b1206] shadow-lg shadow-gold/30 transition active:scale-95 xl:h-14 xl:w-14"
+    >
+      <Icon name={pa.playing ? "pause" : "play"} className="h-6 w-6" />
+    </button>
+  );
+  const nextBtn = (
+    <button
+      type="button"
+      onClick={handleNextBtn}
+      title={t("pa.next")}
+      aria-label={t("pa.next")}
+      className="grid h-11 w-11 place-items-center rounded-full text-cream/90 transition hover:bg-white/10 sm:h-10 sm:w-10"
+    >
+      <Icon name="next" className="h-5 w-5" />
+    </button>
+  );
+  const micBtn = (
+    <button
+      type="button"
+      onClick={toggleMic}
+      title={onLocked ? `${t("pa.micShort")}${lockNote}` : `${t("pa.micShort")} (${t("pa.micPauseHint")})`}
+      aria-label={`${t("pa.micShort")}${lockNote}`}
+      aria-pressed={pa.useMic}
+      className={`relative grid h-11 w-11 place-items-center rounded-full border transition sm:h-9 sm:w-9 ${
+        pa.useMic
+          ? "border-rose/60 bg-rose/20 text-rose"
+          : "border-white/10 bg-white/[0.03] text-muted hover:text-cream"
+      }`}
+    >
+      <Icon name="mic" className="h-4 w-4" />
+      {onLocked && <Icon name="lock" className="absolute -top-0.5 -right-0.5 h-3 w-3 text-gold" />}
+    </button>
+  );
+
   return (
     <div className="card relative flex h-auto max-h-[700px] min-h-0 flex-col overflow-hidden xl:h-full xl:max-h-none">
       {/* Row 1: Tiêu đề bản nhạc rõ ràng; nút điều khiển nằm hàng dưới trên mobile/tablet/Surface */}
@@ -363,6 +455,21 @@ export function EnsemblePlayer({
           })}
 
           <div className="mx-0.5 hidden h-5 w-px bg-white/10 sm:block" />
+
+          <button
+            type="button"
+            onClick={() => {
+              setSettingsOpen(false);
+              setTipsOpen(false);
+              setSheetOpen(true);
+            }}
+            title={`${t("pa.sheet")} (F)`}
+            aria-label={t("pa.sheet")}
+            className="inline-flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-lg border border-gold/40 bg-gold/10 px-2 text-[11px] font-semibold text-gold transition hover:bg-gold/20 pointer-coarse:h-10 pointer-coarse:min-w-10"
+          >
+            <Icon name="expand" className="h-4 w-4" />
+            <span className="hidden md:inline">{t("pa.sheet")}</span>
+          </button>
 
           <button
             type="button"
@@ -776,16 +883,7 @@ export function EnsemblePlayer({
 
       {/* Row 4: Thanh điều khiển (Transport Bar dính đáy) */}
       <div className="shrink-0 border-t border-white/10 bg-[#140e19]/90 px-3 pt-2 pb-3 backdrop-blur-xl sm:px-4">
-        <EnsembleSeekBar
-          playhead={pa.playhead}
-          totalBeats={pa.totalBeats}
-          duration={pa.duration}
-          totalBars={pa.song.measures.length}
-          firstBar={(pa.practice?.from ?? 0) + 1}
-          beatsPerBar={song.beatsPerBar}
-          loading={pa.sampleState === "loading"}
-          onSeek={pa.seek}
-        />
+        {seekBar}
 
         <div className="mt-1.5 flex items-center justify-between gap-2">
           {/* Trái (Mobile: Nút danh sách; Desktop: Tempo) */}
@@ -827,50 +925,13 @@ export function EnsemblePlayer({
 
           {/* Giữa: ⏮ ⏯ ⏭ 🔁 ■ */}
           <div className="flex items-center gap-1.5 sm:gap-2.5">
-            <button
-              type="button"
-              onClick={onCycleLoop}
-              title={loopLabel}
-              aria-label={loopLabel}
-              className={`hidden h-9 w-9 place-items-center rounded-full transition sm:grid ${
-                loopMode !== "off" ? "bg-gold/15 text-gold" : "text-muted hover:bg-white/5 hover:text-cream"
-              }`}
-            >
-              <Icon name={loopMode === "one" ? "repeatOne" : "repeat"} className="h-4 w-4" />
-            </button>
+            {loopBtn}
 
-            <button
-              type="button"
-              onClick={handlePrevBtn}
-              title={t("pa.prev")}
-              aria-label={t("pa.prev")}
-              className="grid h-11 w-11 place-items-center rounded-full text-cream/90 transition hover:bg-white/10 sm:h-10 sm:w-10"
-            >
-              <Icon name="prev" className="h-5 w-5" />
-            </button>
+            {prevBtn}
 
-            <button
-              type="button"
-              onClick={() => {
-                clearNextTimer();
-                pa.togglePlay();
-              }}
-              aria-label={pa.playing ? t("pa.pause") : pa.paused ? t("pa.resume") : t("pa.play")}
-              title={pa.playing ? t("pa.pause") : pa.paused ? t("pa.resume") : t("pa.play")}
-              className="grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-[#f5d48a] to-[#c98a2e] text-[#1b1206] shadow-lg shadow-gold/30 transition active:scale-95 xl:h-14 xl:w-14"
-            >
-              <Icon name={pa.playing ? "pause" : "play"} className="h-6 w-6" />
-            </button>
+            {playBtn}
 
-            <button
-              type="button"
-              onClick={handleNextBtn}
-              title={t("pa.next")}
-              aria-label={t("pa.next")}
-              className="grid h-11 w-11 place-items-center rounded-full text-cream/90 transition hover:bg-white/10 sm:h-10 sm:w-10"
-            >
-              <Icon name="next" className="h-5 w-5" />
-            </button>
+            {nextBtn}
 
             <button
               type="button"
@@ -889,21 +950,7 @@ export function EnsemblePlayer({
 
           {/* Phải: Micro & Âm lượng tổng */}
           <div className="relative flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={toggleMic}
-              title={onLocked ? `${t("pa.micShort")}${lockNote}` : `${t("pa.micShort")} (${t("pa.micPauseHint")})`}
-              aria-label={`${t("pa.micShort")}${lockNote}`}
-              aria-pressed={pa.useMic}
-              className={`relative grid h-11 w-11 place-items-center rounded-full border transition sm:h-9 sm:w-9 ${
-                pa.useMic
-                  ? "border-rose/60 bg-rose/20 text-rose"
-                  : "border-white/10 bg-white/[0.03] text-muted hover:text-cream"
-              }`}
-            >
-              <Icon name="mic" className="h-4 w-4" />
-              {onLocked && <Icon name="lock" className="absolute -top-0.5 -right-0.5 h-3 w-3 text-gold" />}
-            </button>
+            {micBtn}
 
             <button
               type="button"
@@ -948,6 +995,45 @@ export function EnsemblePlayer({
           </div>
         </div>
       </div>
+
+      {sheetOpen && createPortal(
+        <ScoreSheet
+          title={song.title}
+          subtitle={`${song.composer} · ${song.beatsPerBar}/4 · ${pa.tempo} BPM`}
+          badge={
+            pa.micErr ? (
+              <span className="max-w-[40%] text-[11px] text-red-200">{pa.micErr}</span>
+            ) : pa.countingIn ? (
+              <span className="shrink-0 rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-semibold text-gold">{t("pa.countIn")}</span>
+            ) : null
+          }
+          events={pa.events}
+          marks={marks}
+          active={pa.active}
+          beatsPerBar={song.beatsPerBar}
+          firstBar={(pa.practice?.from ?? 0) + 1}
+          playhead={pa.playhead}
+          onSeekBeat={pa.seekToBeat}
+          onClose={() => setSheetOpen(false)}
+        >
+          <div className="min-w-0 short:flex-1">{seekBar}</div>
+          <div className="flex items-center justify-between gap-2">
+            <label className="flex w-28 items-center gap-2 sm:w-44">
+              <span className="hidden text-[11px] text-muted sm:inline">{t("pa.tempo")}</span>
+              <input type="range" min={minTempo} max={maxTempo} value={pa.tempo} onChange={(e) => pa.setTempo(Number(e.target.value))} aria-label={t("pa.tempo")} className="min-w-0 flex-1 accent-[#e2b45b]" />
+              <span className="w-7 text-xs font-semibold tabular-nums">{pa.tempo}</span>
+            </label>
+            <div className="flex items-center gap-1.5 sm:gap-2.5">
+              {loopBtn}
+              {prevBtn}
+              {playBtn}
+              {nextBtn}
+            </div>
+            <div className="flex w-28 justify-end sm:w-44 short:w-auto">{micBtn}</div>
+          </div>
+        </ScoreSheet>,
+        document.body,
+      )}
 
       {/* Thẻ .card có backdrop-filter nên sẽ cắt mất hộp thoại fixed; đưa ra ngoài body */}
       {reportOpen && pa.report && createPortal(
@@ -1016,6 +1102,7 @@ export function EnsemblePlayer({
                 ["Shift+← / →", t("pa.scShiftArrows")],
                 ["L", t("pa.scLoop")],
                 ["M", t("pa.scMic")],
+                ["F", t("pa.scSheet")],
                 ["/", t("pa.scSearch")],
                 ["?", t("pa.scHelp")],
               ].map(([k, d]) => (
