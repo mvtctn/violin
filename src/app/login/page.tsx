@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { getAppleConfig } from "@/lib/apple-auth";
 import { getCurrentUser } from "@/lib/auth";
 import { safeNext } from "@/lib/safe-next";
 import { alternates } from "@/lib/seo";
@@ -16,10 +17,11 @@ export async function generateMetadata() {
 }
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ logged_out?: string; next?: string | string[] }> }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ logged_out?: string; next?: string | string[]; apple?: string | string[] }> }) {
   const [sp, { t }] = await Promise.all([searchParams, getT()]);
   const next = safeNext(sp.next);
   if (!sp.logged_out && (await getCurrentUser().catch(() => null))) redirect(next ?? "/dashboard");
+  const apple = !!(await getAppleConfig().catch(() => null));
   return (
     <main className="grid min-h-screen lg:grid-cols-2">
       <section className="relative hidden overflow-hidden lg:block">
@@ -45,7 +47,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </div>
           <h1 className="sr-only">{t("lg.welcome")} Violit</h1>
           <p className="mb-6 text-sm text-muted">{t("lg.desc")}</p>
-          <LoginForm next={next} />
+          <LoginForm next={next} apple={apple} problem={sp.apple === "failed" ? "lg.appleErr" : sp.apple === "closed" ? "lg.signupsClosed" : null} />
         </div>
       </section>
     </main>

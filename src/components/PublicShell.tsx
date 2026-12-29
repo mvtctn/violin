@@ -22,6 +22,7 @@ const TXT = {
     metronome: "Máy đếm nhịp online",
     scales: "Âm giai & thế tay violin",
     app: "Tải ứng dụng Android, iPhone",
+    privacy: "Quyền riêng tư",
     login: "Đăng ký / Đăng nhập",
     legal: "Nhạc phẩm sử dụng đều là giai điệu dân gian và cổ điển thuộc phạm vi công cộng. Nguồn âm thanh: VSCO-2-CE (CC0), Salamander Grand Piano – Alexander Holm (CC-BY 3.0), FluidR3_GM (MIT), OpenAIR IRs (CC-BY). Font chữ: Be Vietnam Pro & Playfair Display (SIL OFL).",
   },
@@ -35,6 +36,7 @@ const TXT = {
     metronome: "Online violin metronome",
     scales: "Scales & fingerboard chart",
     app: "Get the Android or iPhone app",
+    privacy: "Privacy policy",
     login: "Sign up / Sign in",
     legal: "All pieces used are public-domain folk and classical melodies. Audio credits: VSCO-2-CE (CC0), Salamander Grand Piano – Alexander Holm (CC-BY 3.0), FluidR3_GM (MIT), OpenAIR IRs (CC-BY). Fonts: Be Vietnam Pro & Playfair Display (SIL OFL).",
   },
@@ -118,6 +120,9 @@ export async function PublicFooter() {
         <div className="text-xs leading-relaxed text-muted">
           {x.legal}
           <div className="mt-3 text-sm text-cream/70">© {new Date().getFullYear()} Violit</div>
+          <Link href="/quyen-rieng-tu" className="mr-4 inline-flex min-h-10 items-center text-sm underline hover:text-gold">
+            {x.privacy}
+          </Link>
           {gaId() && <AnalyticsSettingsButton className="mt-2 text-sm underline hover:text-gold" />}
         </div>
       </div>

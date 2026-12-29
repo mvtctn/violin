@@ -1,4 +1,5 @@
 import "server-only";
+import { revokeApple } from "@/lib/apple-auth";
 import { sql } from "@/lib/db";
 import { invalidateProfileCache } from "@/lib/progress";
 import { markDeleted, userHash } from "@/lib/revoked";
@@ -13,6 +14,7 @@ export class LastOwnerError extends Error {
 /** Xoá hoặc ẩn danh toàn bộ dữ liệu của 1 user_id trong 1 transaction. */
 export async function deleteUserAccountTx(userId: string) {
   const db = sql();
+  let appleTokens: string[] = [];
   await db.begin(async (tx) => {
     // Khóa các dòng chủ hệ thống để hai người không cùng lúc tự xóa
     const owners = await tx<{ user_id: string; suspended: boolean }[]>`
@@ -42,6 +44,10 @@ export async function deleteUserAccountTx(userId: string) {
     await tx`DELETE FROM submissions WHERE user_id = ${userId}`;
 
     await tx`DELETE FROM class_attendance WHERE user_id = ${userId}`;
+    // Phòng học trực tiếp: còn dòng nào trỏ tới hồ sơ thì lệnh xóa hồ sơ ở cuối bị chặn
+    await tx`DELETE FROM class_live_signals WHERE from_user_id = ${userId} OR to_user_id = ${userId}`;
+    await tx`DELETE FROM class_live_participants WHERE user_id = ${userId}`;
+    await tx`UPDATE class_live_sessions SET host_id = '__deleted_user__', status = 'ended', ended_at = COALESCE(ended_at, now()) WHERE host_id = ${userId}`;
     await tx`DELETE FROM class_members WHERE user_id = ${userId}`;
     await tx`UPDATE class_announcements SET author_id = '__deleted_user__' WHERE author_id = ${userId}`;
     await tx`UPDATE class_audit SET actor_id = '__deleted_user__' WHERE actor_id = ${userId}`;
@@ -145,8 +151,15 @@ export async function deleteUserAccountTx(userId: string) {
       }
     }
 
+    const apple = await tx<{ refresh_token: string | null }[]>`DELETE FROM apple_accounts WHERE user_id = ${userId} RETURNING refresh_token`;
+    appleTokens = apple.flatMap((a) => a.refresh_token ?? []);
+
     await tx`DELETE FROM profiles WHERE user_id = ${userId}`;
   });
   markDeleted(userId);
   invalidateProfileCache(userId);
+  // Dữ liệu ở Violit đã xóa xong: Apple không trả lời thì cũng không báo lỗi cho người dùng
+  for (const t of appleTokens) {
+    if (!(await revokeApple(t).catch(() => false))) console.error("[apple] chưa hủy được quyền đăng nhập khi xóa tài khoản");
+  }
 }
