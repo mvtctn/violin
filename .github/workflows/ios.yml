@@ -39,6 +39,33 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: xcodebuild-log, path: mobile/xcodebuild.log, retention-days: 7, if-no-files-found: ignore }
+  # Tệp cài lên iPhone, iPad thật, nối với trang web thật. Chưa ký: Sideloadly hoặc AltStore ký bằng Apple ID của người cài
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 75
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install --clean
+      - run: pod install
+        working-directory: mobile/ios
+      - name: Build for device
+        env: { NODE_ENV: production }
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/Violit.xcworkspace -scheme Violit -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= COMPILER_INDEX_STORE_ENABLE=NO > xcodebuild.log 2>&1 || { grep -E "error:|fatal" xcodebuild.log | head -40; tail -60 xcodebuild.log; exit 1; }
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Violit.app Payload/
+          test -f Payload/Violit.app/main.jsbundle
+          zip -qry Violit-unsigned.ipa Payload
+          ls -lh Violit-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with: { name: violit-iphone-ipa, path: mobile/Violit-unsigned.ipa, retention-days: 14 }
   run:
     needs: build
     runs-on: macos-latest
