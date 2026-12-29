@@ -1,6 +1,6 @@
 import "server-only";
-import { createHash } from "node:crypto";
-import { createRemoteJWKSet, EncryptJWT, importPKCS8, jwtDecrypt, jwtVerify, SignJWT, type JWTPayload } from "jose";
+import { createHash, createPrivateKey } from "node:crypto";
+import { createRemoteJWKSet, EncryptJWT, jwtDecrypt, jwtVerify, SignJWT, type JWTPayload } from "jose";
 import { getAppSecret } from "./app-secrets";
 
 /** Đăng nhập bằng Apple qua web. Ứng dụng điện thoại cũng đi đường này vì nó mở trang đăng nhập trong trình duyệt. */
@@ -12,16 +12,16 @@ export type AppleConfig = { clientId: string; teamId: string; keyId: string; pri
 export type AppleUser = { sub: string; email: string | null; /** Email thật đã được Apple xác minh, không phải địa chỉ ẩn. */ realEmail: boolean };
 export type AppleFlow = { state: string; nonce: string; next: string | null };
 
-/** Khóa .p8 dán vào ô một dòng thì mất xuống dòng: dựng lại đúng khuôn. */
-export function normalizeP8(raw: string): string {
-  const body = raw.replace(/-----[A-Z ]+-----/g, "").replace(/\\n|\s+/g, "");
-  return `-----BEGIN PRIVATE KEY-----\n${body.match(/.{1,64}/g)?.join("\n") ?? ""}\n-----END PRIVATE KEY-----`;
+/** Đọc khóa .p8 dán từ trang quản trị, kể cả khi ô nhập một dòng làm mất xuống dòng. */
+export function readP8(raw: string) {
+  const der = Buffer.from(raw.replace(/-----[A-Z ]+-----/g, "").replace(/\\n|\s+/g, ""), "base64");
+  return createPrivateKey({ key: der, format: "der", type: "pkcs8" });
 }
 
 /** Thiếu một trong bốn giá trị thì coi như chưa bật, nút Apple không hiện. */
 export async function getAppleConfig(): Promise<AppleConfig | null> {
   const [clientId, teamId, keyId, p8] = await Promise.all([getAppSecret("APPLE_CLIENT_ID"), getAppSecret("APPLE_TEAM_ID"), getAppSecret("APPLE_KEY_ID"), getAppSecret("APPLE_PRIVATE_KEY")]);
-  return clientId && teamId && keyId && p8 ? { clientId, teamId, keyId, privateKey: normalizeP8(p8) } : null;
+  return clientId && teamId && keyId && p8 ? { clientId, teamId, keyId, privateKey: p8 } : null;
 }
 
 export function authorizeUrl(cfg: AppleConfig, redirectUri: string, flow: AppleFlow): string {
@@ -38,7 +38,7 @@ async function clientSecret(cfg: AppleConfig): Promise<string> {
     .setAudience(APPLE)
     .setIssuedAt()
     .setExpirationTime("5m")
-    .sign(await importPKCS8(cfg.privateKey, "ES256"));
+    .sign(readP8(cfg.privateKey));
 }
 
 const g = globalThis as unknown as { __violinAppleKeys?: ReturnType<typeof createRemoteJWKSet> };

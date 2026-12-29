@@ -7,7 +7,7 @@ const a = await import("../src/lib/apple-auth.ts");
 const mine = await generateKeyPair("ES256", { extractable: true });
 const apple = await generateKeyPair("RS256", { extractable: true });
 const p8 = await exportPKCS8(mine.privateKey);
-const cfg = { clientId: "app.test.web", teamId: "TEAM", keyId: "KEY", privateKey: a.normalizeP8(p8.replace(/\n/g, " ")) };
+const cfg = { clientId: "app.test.web", teamId: "TEAM", keyId: "KEY", privateKey: p8.replace(/\n/g, " ") };
 const NONCE = "n".repeat(32);
 
 /** Máy chủ Apple giả: ký id_token theo ý từng bài thử. */
@@ -53,6 +53,14 @@ test("apple: cookie đăng nhập dở chỉ mở được với đúng state", 
   assert.equal(await a.openFlow(undefined, undefined), null);
   assert.equal(await a.openFlow(`${c}x`, "s1"), null);
   assert.equal(await a.openFlow(await a.sealRefresh("r"), undefined), null);
+});
+
+test("apple: đọc được khóa .p8 dù dán nhiều dòng, một dòng hay có \\n", () => {
+  const der = (k) => k.export({ format: "der", type: "pkcs8" }).toString("base64");
+  const want = der(a.readP8(p8));
+  assert.equal(der(a.readP8(p8.replace(/\n/g, ""))), want);
+  assert.equal(der(a.readP8(p8.replace(/\n/g, "\\n"))), want);
+  assert.throws(() => a.readP8("không phải khóa"));
 });
 
 test("apple: tên trong biểu mẫu", () => {
