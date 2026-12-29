@@ -23,7 +23,7 @@ const midiOf = (n) => {
 };
 /** VSCO ghi tên nốt viola và cello thấp hơn thật một quãng tám. */
 const SETS = [
-  { inst: "violin", repo: "sgossner/VSCO-2-CE", dir: "Strings/Solo Violin/Arco Vib/", re: /_([A-G]#?\d)_([pf])\.wav$/, up: 0, soft: "p" },
+  { inst: "violin", repo: "sgossner/VSCO-2-CE", dir: "Strings/Solo Violin/Arco Vib/", re: /_([A-G]#?\d)_([pf])\.wav$/, up: 0, soft: "p", clean: true },
   { inst: "viola", repo: "sgossner/VSCO-2-CE", dir: "Strings/Viola Section/susvib/", re: /_([A-G]#?\d)_v([12])_1\.wav$/, up: 12, soft: "1" },
   { inst: "cello", repo: "sgossner/VSCO-2-CE", dir: "Strings/Cello Section/susvib/", re: /_([A-G]#?\d)_v([13])_1\.wav$/, up: 12, soft: "1" },
   { inst: "piano", repo: "sfzinstruments/SalamanderGrandPiano", dir: "Samples/", re: /\/((?:A|C|D#|F#)[1-7])v(5|10)\.flac$/, up: 0, soft: "5" },
@@ -42,7 +42,7 @@ async function sources() {
     trees[s.repo] ??= (await (await fetch(`https://api.github.com/repos/${s.repo}/git/trees/HEAD?recursive=1`)).json()).tree;
     for (const f of trees[s.repo]) {
       const m = f.path.startsWith(s.dir) && s.re.exec(f.path);
-      if (m) jobs.push({ inst: s.inst, midi: midiOf(m[1]) + s.up, layer: m[2] === s.soft ? "p" : "f", file: join(RAW, s.inst, basename(f.path)), url: `https://raw.githubusercontent.com/${s.repo}/HEAD/${f.path.split("/").map(encodeURIComponent).join("/")}`, size: f.size });
+      if (m) jobs.push({ inst: s.inst, midi: midiOf(m[1]) + s.up, layer: m[2] === s.soft ? "p" : "f", clean: s.clean, file: join(RAW, s.inst, basename(f.path)), url: `https://raw.githubusercontent.com/${s.repo}/HEAD/${f.path.split("/").map(encodeURIComponent).join("/")}`, size: f.size });
     }
   }
   await pool(jobs, 8, async (j) => {
@@ -123,6 +123,7 @@ function colour([l, r], midi) {
  * Kéo từng dải tần của mọi bản thu cùng nhạc cụ về một đường thẳng thoai thoải theo cao độ.
  */
 function matchColour(group) {
+  for (const j of group) j.lift = BANDS.map(() => 0);
   for (let pass = 0; pass < 3; pass++) {
     const seen = group.map((j) => colour(j.ch, j.midi));
     BANDS.forEach((f, b) => {
@@ -136,14 +137,42 @@ function matchColour(group) {
       if (pass === 0) group.line = { ...group.line, [b]: [mx, my, slope * 0.4] };
       const [x0, y0, k] = group.line[b];
       for (const [m, v, i] of pts) {
-        const want = y0 + k * (m - x0) + (group[i].layer === "f" ? (b > 2 ? 2 : 0) : 0);
-        const fix = Math.max(-9, Math.min(9, (want - v) * 0.7));
+        const j = group[i];
+        // Nốt thấp nhiều họa âm sát nhau, vùng cao mạnh thì nghe rè: càng thấp càng cho tối hơn
+        const dark = j.clean && f > 2000 ? 1.5 + (f > 4000 ? 0.4 : 0.25) * Math.max(0, 72 - m) : 0;
+        const want = y0 + k * (m - x0) + (j.layer === "f" ? (b > 2 ? 2 : 0) : 0) - dark;
+        let fix = Math.max(-9, Math.min(9, (want - v) * 0.7));
+        // Nâng vùng cao của bản thu là nâng cả tiếng vĩ cọ dây, nên chỉ được nâng rất ít
+        if (j.clean && f > 1000) fix = Math.min(fix, (m > 69 ? 5 : f > 2000 ? 1 : 3) - j.lift[b]);
+        j.lift[b] += fix;
         group[i].ch = group[i].ch.map((x) => filter(x, "peak", f, fix));
       }
     });
   }
   const left = group.map((j) => colour(j.ch, j.midi));
   return BANDS.map((f, b) => `${f}Hz ${Math.max(...left.map((c, i) => (c[b] === null ? 0 : Math.abs(c[b] - group.line[b][1] - group.line[b][2] * (group[i].midi - group.line[b][0]))))).toFixed(1)}`).join(", ");
+}
+
+/** Tạp âm nằm giữa các họa âm ở 1-4 kHz so với chính các họa âm (dB): càng cao thì tiếng càng rè. */
+function rasp([l, r], midi) {
+  const x = l.map((v, i) => (v + r[i]) / 2);
+  const y = filter(filter(x, "high", 1000), "low", 4000);
+  const P = SR / (440 * 2 ** ((midi - 69) / 12));
+  // Trừ chính nó lùi một chu kỳ: họa âm mất đi, tạp âm còn lại
+  let left = 0, all = 0;
+  for (let o = SR * 0.6; o < SR * 3.4; o += 2400) {
+    let best = Infinity, e = 0;
+    for (let i = 0; i < 2400; i++) e += y[o + i] ** 2;
+    for (let L = P * 0.97; L <= P * 1.03; L += 0.25) {
+      const a = Math.floor(L), k = L - a;
+      let d = 0;
+      for (let i = 0; i < 2400; i++) d += (y[o + i] - y[o + i + a] * (1 - k) - y[o + i + a + 1] * k) ** 2;
+      best = Math.min(best, d);
+    }
+    left += best / 2;
+    all += e;
+  }
+  return 10 * Math.log10(left / all);
 }
 
 /** Chỗ nối cho nốt ngân dài: hai thời điểm mà sóng âm giống nhau nhất, tính cả nhịp rung. */
@@ -295,6 +324,13 @@ async function finish(j) {
 const jobs = await sources();
 for (const s of SETS) mkdirSync(join(OUT, s.inst), { recursive: true });
 await pool(jobs, 6, prepare);
+// Bản kéo nhẹ rè hơn hẳn bản kéo mạnh của cùng nốt thì lấy bản kéo mạnh cho cả hai
+for (const p of jobs.filter((j) => j.clean && j.layer === "p" && j.midi < 72)) {
+  const f = jobs.find((j) => j.inst === p.inst && j.midi === p.midi && j.layer === "f");
+  const [a, b] = [rasp(p.ch, p.midi), rasp(f.ch, f.midi)];
+  if (a > b + 4) p.ch = f.ch.map((x) => x.slice());
+  console.log(p.inst, p.midi, `tạp âm nhẹ ${a.toFixed(1)} dB, mạnh ${b.toFixed(1)} dB`, a > b + 4 ? "-> dùng bản mạnh" : "");
+}
 for (const s of SETS) if (s.inst !== "piano") console.log(s.inst, "màu tiếng còn lệch nhiều nhất (dB):", matchColour(jobs.filter((j) => j.inst === s.inst)));
 await pool(jobs, 6, finish);
 jobs.sort((a, b) => a.midi - b.midi || a.layer.localeCompare(b.layer));
