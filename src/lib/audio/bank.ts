@@ -69,8 +69,6 @@ const SWELL = 1.4;
 
 /** Vĩ vào dây êm trong khoảng này (giây). */
 const BOW_IN = 0.045;
-/** Bỏ đoạn vĩ bắt dây ở đầu bản thu: tiếng cọ ở đó nghe như dính vào cuối nốt trước. */
-const BOW_SKIP = 0.32;
 /** Nốt liền hơi: tiếng mới lẫn dần vào tiếng cũ. */
 const SLUR_IN = 0.045;
 /** Lúc vào nốt thì vùng cao chỉ mở ngần này so với giữa nốt. */
@@ -81,7 +79,7 @@ export type NoteEnd = "slur" | "gap" | "breath";
 /** [phần độ dài giữ lại, giây lấn sang nốt sau (âm là nhả sớm), độ nhanh khi tắt] */
 const ENDS: Record<NoteEnd | "bow", readonly [number, number, number]> = {
   // Tiếng cũ nhường đúng lúc tiếng mới dâng lên: hai nốt kề nhau chồng lên nhau thì họa âm cọ vào nhau, nghe rè
-  bow: [1, -0.02, 0.035],
+  bow: [1, -0.02, 0.018],
   slur: [1, 0.01, 0.025],
   gap: [0.97, 0, 0.09],
   breath: [0.96, 0, 0.14],
@@ -146,7 +144,8 @@ export class Bank {
     chain.push(g);
     chain.reduce((a, b) => (a.connect(b), b));
     g.connect(this.dest);
-    if (this.bowed && take.loop) src.start(t, BOW_SKIP);
+    // Phát từ đoạn tiếng đã ổn định: đầu bản thu có tiếng vĩ bắt dây và quãng chói vọt lên, nghe như bị vặn
+    if (this.bowed && take.loop) src.start(t, take.loop[0]);
     else src.start(t);
     let ended = false;
     src.onended = () => {
