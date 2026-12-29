@@ -1,6 +1,6 @@
 import "server-only";
 import { NextResponse } from "next/server";
-import { getCurrentUser, isSameOrigin, type SessionUser } from "./auth";
+import { bearerToken, getCurrentUser, isSameOrigin, type SessionUser } from "./auth";
 import { apiFeature, featureOnFor, isStaffAdmin } from "./access";
 import { isMaintenanceMode } from "./flags";
 import { ensureProfile, SignupsClosedError, type Profile } from "./progress";
@@ -10,7 +10,7 @@ export const json = (data: unknown, status = 200) =>
 
 /** Guard cho mọi API học viên: đăng nhập, khóa tài khoản, bảo trì, công tắc tính năng; route ghi thêm kiểm cùng origin. */
 export async function guard(req: Request, opts: { write?: boolean } = { write: true }): Promise<SessionUser | Response> {
-  if (opts.write !== false && !isSameOrigin(req.headers)) return json({ error: "forbidden" }, 403);
+  if (opts.write !== false && !bearerToken(req.headers) && !isSameOrigin(req.headers)) return json({ error: "forbidden" }, 403);
   const user = await getCurrentUser();
   if (!user) return json({ error: "unauthorized" }, 401);
   let profile: Profile;

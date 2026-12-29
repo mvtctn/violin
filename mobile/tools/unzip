@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Git Bash trên Windows không có unzip, mà bước tải thư viện âm thanh cần: unzip -o <tệp> -d <thư mục>
+exec "$(cygpath "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -w "$2")" -C "$(cygpath -w "$4")"

@@ -66,8 +66,21 @@ export function TechniqueAnim({ tech }: { tech: DemoId }) {
   useEffect(() => {
     let gone = false;
     let tidy = () => {};
-    import("./technique/stage")
-      .then(({ TechniqueStage }) => {
+    // Dựng cảnh 3D tốn vài trăm mili giây: chờ người học cuộn tới rồi mới làm
+    const near = new Promise<void>((seen) => {
+      const io = new IntersectionObserver((es) => {
+        if (!es.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        seen();
+      }, { rootMargin: "160px" });
+      if (box.current) io.observe(box.current);
+      tidy = () => io.disconnect();
+    });
+    near
+      .then(() => import("./technique/stage"))
+      .then(async ({ TechniqueStage }) => {
+        // Ứng dụng di động mở ngữ cảnh 3D không đồng bộ; trình duyệt thì có ngay
+        await (canvas.current as { ready?: Promise<void> } | null)?.ready;
         if (gone || !canvas.current || !box.current) return;
         const s = new TechniqueStage(canvas.current);
         stage.current = s;
@@ -231,6 +244,7 @@ export function TechniqueAnim({ tech }: { tech: DemoId }) {
       >
         <canvas
           ref={canvas}
+          data-gl
           role="img"
           aria-label={`${l.stage}: ${text.views[view]}. ${note}`}
           title={l.drag}

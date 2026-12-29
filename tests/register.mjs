@@ -8,6 +8,7 @@ const src = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src")
 registerHooks({
   resolve(spec, ctx, next) {
     // Gói next không khai báo "exports", nên Node cần đuôi .js
+    if (spec === "server-only") return { url: "data:text/javascript,", shortCircuit: true };
     if (spec === "next/server") return next("next/server.js", ctx);
     let base = null;
     if (spec.startsWith("@/")) base = path.join(src, spec.slice(2));

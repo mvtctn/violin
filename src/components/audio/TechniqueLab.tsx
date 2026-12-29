@@ -220,7 +220,7 @@ export function TechniqueLab() {
         <div>
           <h2 className="flex items-center gap-2 font-display text-2xl">
             <Icon name="sparkle" className="h-5 w-5 text-gold" />
-            {en ? "Advanced Technique Lab" : "Phòng tập kỹ thuật nâng cao"}
+            {en ? "Advanced techniques" : "Kỹ thuật nâng cao"}
           </h2>
           <p className="mt-1 text-sm text-muted">
             {en

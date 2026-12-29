@@ -1,0 +1,30 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "types": ["node"],
+    "allowJs": false,
+    "paths": {
+      "@/lib/i18n-client": ["./src/shims/i18n-client.tsx"],
+      "@/lib/theme-client": ["./src/shims/theme-client.tsx"],
+      "@/lib/use-wake-lock": ["./src/shims/use-wake-lock.ts"],
+      "@/lib/save-file": ["./src/shims/save-file.ts"],
+      "@/lib/vibeauth-client": ["./src/shims/vibeauth-client.ts"],
+      "@/lib/analytics-client": ["./src/shims/analytics-client.ts"],
+      "@/lib/pwa": ["./src/shims/pwa.ts"],
+      "next/link": ["./src/shims/next/link.tsx"],
+      "next/navigation": ["./src/shims/next/navigation.ts"],
+      "next/dynamic": ["./src/shims/next/dynamic.tsx"],
+      "react-dom": ["./src/shims/react-dom.ts"],
+      "@/lib/audio/session": ["./src/shims/session.ts"],
+      "@/lib/audio/pitch": ["./src/shims/pitch.ts"],
+      "@/*": ["../src/*"],
+      "~/*": ["./src/*"],
+      "smplr": ["./src/shims/smplr.ts"],
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"],
+      "three/examples/jsm/libs/fflate.module.js": ["./node_modules/fflate"]
+    }
+  },
+  "include": ["app", "src", "expo-env.d.ts"]
+}

@@ -1,10 +1,9 @@
-import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { ensureProfile, vnToday } from "@/lib/progress";
 import { featureOnFor } from "@/lib/access";
 import { getT } from "@/i18n/server";
-import { Icon } from "@/components/art/Icons";
+import { ChallengesView } from "@/components/pages/ChallengesView";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -28,48 +27,5 @@ export default async function ChallengesPage() {
     ORDER BY p.xp DESC
     LIMIT 25`;
 
-  const challenges = [
-    { title: t("ch.c1"), progress: Math.min(5, week_days), target: 5, href: "/practice" },
-    { title: t("ch.c2"), progress: 0, target: 1, href: "/ensemble" },
-    { title: t("ch.c3"), progress: 0, target: 1, href: "/intonation" },
-  ];
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-4xl font-bold">
-          {t("ch.page1")} <span className="text-gradient">{t("ch.page2")}</span>
-        </h1>
-        <p className="mt-2 max-w-2xl text-muted">{t("ch.intro")}</p>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-3">
-        {challenges.map((c) => (
-          <Link key={c.title} href={c.href} className="card space-y-3 p-5 transition hover:border-gold/40">
-            <Icon name="trophy" className="h-6 w-6 text-gold" />
-            <div className="font-semibold">{c.title}</div>
-            <div className="h-2 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full bg-gradient-to-r from-gold to-teal" style={{ width: `${(c.progress / c.target) * 100}%` }} />
-            </div>
-            <div className="text-xs text-muted">{c.progress} / {c.target}</div>
-          </Link>
-        ))}
-      </div>
-
-      {boardOn && <div className="card space-y-3 p-5">
-        <h2 className="font-display text-xl text-gold">{t("ch.leagueTitle")}</h2>
-        <ul className="divide-y divide-white/5 text-sm">
-          {league.map((r, i) => (
-            <li key={i} className="flex items-center justify-between py-2">
-              <span>
-                <b className="mr-3 inline-block w-6 text-muted">#{i + 1}</b>
-                {r.name}
-              </span>
-              <span className="font-semibold text-gold">{r.xp} XP</span>
-            </li>
-          ))}
-        </ul>
-      </div>}
-    </div>
-  );
+  return <ChallengesView weekDays={week_days} league={boardOn ? league : null} t={t} />;
 }

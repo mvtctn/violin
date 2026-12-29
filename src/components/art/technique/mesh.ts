@@ -16,16 +16,22 @@ export function cone(a: Vec, b: Vec, ra: number, rb: number): Sdf {
   return (x, y, z) => {
     const px = x - a[0], py = y - a[1], pz = z - a[2];
     const h = Math.min(1, Math.max(0, (px * bx + py * by + pz * bz) / l2));
-    return Math.hypot(px - bx * h, py - by * h, pz - bz * h) - (ra + (rb - ra) * h);
+    const dx = px - bx * h, dy = py - by * h, dz = pz - bz * h;
+    return Math.sqrt(dx * dx + dy * dy + dz * dz) - (ra + (rb - ra) * h);
   };
 }
 
 export function ellipsoid(c: Vec, r: Vec): Sdf {
+  const [cx, cy, cz] = c;
+  const ix = 1 / r[0], iy = 1 / r[1], iz = 1 / r[2];
+  const deep = -Math.min(...r);
+  // Math.hypot chậm hơn căn bậc hai nhiều lần, mà hàm này chạy hàng triệu lượt
   return (x, y, z) => {
-    const px = x - c[0], py = y - c[1], pz = z - c[2];
-    const k0 = Math.hypot(px / r[0], py / r[1], pz / r[2]);
-    const k1 = Math.hypot(px / (r[0] * r[0]), py / (r[1] * r[1]), pz / (r[2] * r[2]));
-    return k1 < 1e-9 ? -Math.min(...r) : (k0 * (k0 - 1)) / k1;
+    const ux = (x - cx) * ix, uy = (y - cy) * iy, uz = (z - cz) * iz;
+    const wx = ux * ix, wy = uy * iy, wz = uz * iz;
+    const k0 = Math.sqrt(ux * ux + uy * uy + uz * uz);
+    const k1 = Math.sqrt(wx * wx + wy * wy + wz * wz);
+    return k1 < 1e-9 ? deep : (k0 * (k0 - 1)) / k1;
   };
 }
 
@@ -35,8 +41,19 @@ export function meshSdf(sdf: Sdf, min: Vec, max: Vec, cell: number): THREE.Buffe
   const [nx, ny, nz] = n;
   const val = new Float32Array(nx * ny * nz);
   const at = (i: number, j: number, k: number) => i + nx * (j + ny * k);
-  for (let k = 0; k < nz; k++)
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) val[at(i, j, k)] = sdf(min[0] + i * cell, min[1] + j * cell, min[2] + k * cell);
+  // Chia thành các khối 4 ô: khối nào ở xa bề mặt thì chỉ cần dấu trong/ngoài, khỏi tính từng điểm.
+  // Hàm khoảng cách chỉ gần đúng nên chừa biên rộng hơn nửa đường chéo khối.
+  const B = 4;
+  const far = B * cell * 0.5 * Math.sqrt(3) * 1.4;
+  for (let k0 = 0; k0 < nz; k0 += B)
+    for (let j0 = 0; j0 < ny; j0 += B)
+      for (let i0 = 0; i0 < nx; i0 += B) {
+        const mid = sdf(min[0] + (i0 + B / 2) * cell, min[1] + (j0 + B / 2) * cell, min[2] + (k0 + B / 2) * cell);
+        const skip = Math.abs(mid) > far;
+        for (let k = k0; k < Math.min(nz, k0 + B); k++)
+          for (let j = j0; j < Math.min(ny, j0 + B); j++)
+            for (let i = i0; i < Math.min(nx, i0 + B); i++) val[at(i, j, k)] = skip ? mid : sdf(min[0] + i * cell, min[1] + j * cell, min[2] + k * cell);
+      }
 
   const pos: number[] = [];
   const idx: number[] = [];
@@ -44,6 +61,9 @@ export function meshSdf(sdf: Sdf, min: Vec, max: Vec, cell: number): THREE.Buffe
   for (let k = 0; k < nz - 1; k++)
     for (let j = 0; j < ny - 1; j++)
       for (let i = 0; i < nx - 1; i++) {
+        const o = at(i, j, k), up = nx * ny;
+        const inside = val[o] < 0;
+        if (inside === val[o + 1] < 0 && inside === val[o + nx] < 0 && inside === val[o + nx + 1] < 0 && inside === val[o + up] < 0 && inside === val[o + up + 1] < 0 && inside === val[o + up + nx] < 0 && inside === val[o + up + nx + 1] < 0) continue;
         let sx = 0, sy = 0, sz = 0, c = 0;
         const edge = (i0: number, j0: number, k0: number, i1: number, j1: number, k1: number) => {
           const a = val[at(i + i0, j + j0, k + k0)], b = val[at(i + i1, j + j1, k + k1)];

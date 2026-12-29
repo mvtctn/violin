@@ -810,7 +810,7 @@ export function EnsemblePlayer({
               {/* Ô nốt hiện tại: dải ngang gọn trên mobile/tablet/iPad, cột phải trên desktop xl */}
               <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#2A1B37] px-3.5 py-2 tablet-fit:max-w-[230px] tablet-fit:flex-col tablet-fit:items-start tablet-fit:gap-1 xl:h-full xl:max-h-[260px] xl:flex-col xl:justify-center xl:py-4 xl:text-center">
                 <div className="flex items-center gap-3 xl:flex-col xl:gap-1.5">
-                  <span className="font-display text-xl leading-tight font-bold text-[#CFA55B] tabular-nums xl:text-2xl">
+                  <span className="font-display text-xl leading-tight font-bold whitespace-nowrap text-[#CFA55B] tabular-nums xl:text-2xl">
                     {displayNote ? noteName(displayNote, lang) : "–"}
                   </span>
                   {dispStr && dispFing && (
@@ -831,7 +831,7 @@ export function EnsemblePlayer({
 
                 <div className="flex flex-col items-end gap-1 tablet-fit:items-start xl:items-center">
                   {nextNoteStr && (
-                    <span className="text-[11px] text-muted">
+                    <span className="text-[11px] whitespace-nowrap text-muted">
                       {lang === "en" ? "Next:" : "Tiếp:"} <b className="text-[#F6EDDF]">{nextNoteStr}</b>
                     </span>
                   )}

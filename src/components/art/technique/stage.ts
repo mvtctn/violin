@@ -253,13 +253,16 @@ export class TechniqueStage {
     cancelAnimationFrame(this.raf);
     const loop = (now: number) => {
       this.raf = requestAnimationFrame(loop);
-      const dt = Math.min(0.05, (now - this.prev) / 1000);
+      // Ứng dụng điện thoại: khung vẽ có cỡ cố định nên máy yếu thì vẽ thưa đi (frameGap) thay vì hạ độ nét
+      const gap = (this.canvas as { frameGap?: number }).frameGap;
+      if (gap && now - this.prev < gap) return;
+      const dt = Math.min(gap ? 0.25 : 0.05, (now - this.prev) / 1000);
       this.prev = now;
       if (!this.visible || !this.size.w) return;
       this.tick(dt);
       // Máy yếu: hạ độ nét thay vì giật hình
       this.slow = lerp(this.slow, dt, 0.04);
-      if (this.slow > 0.042 && this.size.dpr > 1) {
+      if (gap === undefined && this.slow > 0.042 && this.size.dpr > 1) {
         this.size.dpr = Math.max(1, this.size.dpr - 0.5);
         this.renderer.setPixelRatio(this.size.dpr);
         this.slow = 0.016;
@@ -623,7 +626,8 @@ export class TechniqueStage {
     r.shadowMap.needsUpdate = true;
 
     // Ba ô nhỏ: mỗi khung hình quay một góc rồi chép ra canvas nhỏ
-    const usable = this.thumbs.filter((t) => t.canvas.width > 0);
+    const rest = dt > 0 && (this.canvas as { resting?: () => boolean }).resting?.();
+    const usable = rest ? [] : this.thumbs.filter((t) => t.canvas.width > 0);
     if (usable.length) {
       const list = dt === 0 ? usable : [usable[this.thumbTurn++ % usable.length]];
       for (const t of list) {

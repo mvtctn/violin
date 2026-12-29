@@ -13,11 +13,15 @@ function loadBank(inst: string): Promise<string> {
   if (hit) return hit;
   const p = (async () => {
     const res = await fetch(`/samples/fluidr3/${inst}-mp3.js.gz`);
-    if (!res.ok || !res.body) throw new Error("samples_unavailable");
+    if (!res.ok) throw new Error("samples_unavailable");
     const buf = await res.arrayBuffer();
     const head = new Uint8Array(buf, 0, 2);
     // Máy chủ có thể đã tự giải nén (Content-Encoding: gzip)
     if (head[0] !== 0x1f || head[1] !== 0x8b) return new TextDecoder().decode(buf);
+    if (typeof DecompressionStream === "undefined") {
+      const { gunzipSync } = await import("three/examples/jsm/libs/fflate.module.js");
+      return new TextDecoder().decode(gunzipSync(new Uint8Array(buf)));
+    }
     return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
   })();
   banks.set(inst, p);

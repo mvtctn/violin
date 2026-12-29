@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { audio, Ensemble } from "@/lib/audio/engine";
 import { songById } from "@/content/songs";
-import { openMedia, pickRecordMime } from "@/lib/audio/session";
+import { openMedia, pickRecordMime, recordLag } from "@/lib/audio/session";
 import { useWakeLock } from "@/lib/use-wake-lock";
 import { NumberField } from "@/components/NumberField";
 import { computePeaks } from "@/lib/ensemble-dsp";
@@ -139,7 +139,7 @@ export function RecordPartTab({
         }
 
         const beatsPerBar = song?.beatsPerBar ?? 4;
-        const countInMs = Math.round(countInBars * beatsPerBar * (60_000 / Math.max(40, recTempo)));
+        const countInMs = Math.max(0, Math.round(countInBars * beatsPerBar * (60_000 / Math.max(40, recTempo)) - recordLag(mr) * 1000));
 
         const item: Omit<PendingTake, "id" | "createdAt"> = {
           projectId,

@@ -297,7 +297,8 @@ export function PracticeStudio({
               onClick={() => setSheetOpen(true)}
               className="shrink-0 rounded-full border border-[#CFA55B]/45 bg-[#171020] px-3 py-2 text-xs font-bold text-[#EED9A4] md:hidden"
             >
-              {en ? `Recordings (${recCount})` : `Bản ghi (${recCount})`}
+              {en ? "Recordings" : "Bản ghi"}
+              {recCount > 0 && ` (${recCount})`}
             </button>
           </div>
 
@@ -390,7 +391,7 @@ export function PracticeStudio({
       </div>
 
       {/* Mobile bottom sticky session bar (sits above mobile bottom nav) */}
-      <div className="fixed inset-x-0 bottom-[56px] z-30 flex items-center justify-between gap-2 border-t border-white/10 bg-[#2A1B37] px-3 py-2 md:hidden" style={{ paddingBottom: "calc(0.5rem + env(safe-area-inset-bottom))" }}>
+      <div className="fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-2 border-t border-white/10 bg-[#2A1B37] px-3 py-2 md:hidden">
         <div className="flex items-center gap-2 font-mono text-lg font-bold text-[#CFA55B] tabular-nums">
           <Icon name="clock" className="h-4 w-4" />
           <span>{formatMmSs(timer.secs)}</span>

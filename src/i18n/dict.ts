@@ -536,7 +536,7 @@ const vi = {
   "ai.errAnalyze": "Không thể phân tích bản ghi này.",
   "ai.errFeedback": "Không lấy được nhận xét AI lúc này.",
 
-  "dr.title": "Âm nền (Drone) & Luyện cao độ",
+  "dr.title": "Âm nền (Drone)",
   "dr.page1": "Luyện",
   "dr.page2": "cao độ & Drone",
   "dr.intro": "Dùng âm nền cello liên tục để nghe độ cộng hưởng quãng thuần (Just Intonation) và nhận biết hiện tượng phách (beats) khi lệch cao độ.",
@@ -1422,7 +1422,7 @@ const en: Record<Key, string> = {
   "ai.errAnalyze": "Could not analyze this recording.",
   "ai.errFeedback": "Unable to fetch AI feedback right now.",
 
-  "dr.title": "Drone & Intonation Lab",
+  "dr.title": "Drone",
   "dr.page1": "Intonation &",
   "dr.page2": "Drone Lab",
   "dr.intro": "Practice scales and intervals over a continuous cello drone to hear pure Just Intonation resonance and beating.",

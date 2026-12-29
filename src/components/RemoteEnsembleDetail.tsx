@@ -1,6 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { renderStudioMixToWav } from "@/lib/audio/studio-mix";
 import { useLang, useT } from "@/lib/i18n-client";
@@ -22,7 +23,7 @@ export function RemoteEnsembleDetail({ projectId }: { projectId: string }) {
   const t = useT();
   const en = useLang() === "en";
   const [data, setData] = useState<StudioPayload | null>(null);
-  const [tab, setTab] = useState<StudioTab>("studio");
+  const [tab, setTab] = useState<StudioTab>(useSearchParams().get("tab") === "live" ? "live" : "studio");
   const [mixVer, setMixVer] = useState(1);
   const [commentBody, setCommentBody] = useState("");
   const [commentAtSec, setCommentAtSec] = useState(0);
@@ -125,10 +126,11 @@ export function RemoteEnsembleDetail({ projectId }: { projectId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+      {/* data-app-hide: ứng dụng điện thoại đã tự vẽ phần này khi mở tab Live trong khung web */}
+      <div data-app-hide className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
           <Link href="/remote-ensemble" className="text-xs text-muted hover:text-[#CFA55B]">← {t("nav.remote")}</Link>
-          <h1 className="font-display text-3xl font-bold text-[#CFA55B]">{proj.title}</h1>
+          <h1 className="truncate font-display text-2xl font-bold text-[#CFA55B] sm:text-3xl">{proj.title}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted tabular-nums">
             <span>{proj.tempo_bpm} BPM · {proj.time_sig}</span>
             <span>· {proj.myRole}</span>
@@ -145,7 +147,7 @@ export function RemoteEnsembleDetail({ projectId }: { projectId: string }) {
       </div>
 
       {/* Tabs */}
-      <div className="thin-scroll flex gap-1.5 overflow-x-auto pb-1">
+      <div data-app-hide className="thin-scroll flex gap-1.5 overflow-x-auto pb-1">
         {([
           ["studio", en ? "Studio" : "Phòng thu"],
           ["record", en ? "Record Part" : "Thu bè của tôi"],

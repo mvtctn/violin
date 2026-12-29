@@ -1,6 +1,6 @@
 import "server-only";
 import { errors, jwtVerify } from "jose";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { isStaffAdmin } from "./access";
 import { isMaintenanceMode } from "./flags";
@@ -58,9 +58,14 @@ export async function verifyToken(token: string | undefined | null): Promise<Ses
   }
 }
 
+/** Ứng dụng điện thoại gửi phiên trong tiêu đề Authorization thay cho cookie. Trang khác không tự gắn được tiêu đề này. */
+export function bearerToken(h: Pick<Headers, "get">): string | null {
+  return /^Bearer (\S+)$/i.exec(h.get("authorization") ?? "")?.[1] ?? null;
+}
+
 export async function getCurrentUser(): Promise<SessionUser | null> {
-  const jar = await cookies();
-  const user = await verifyToken(jar.get(sessionCookieName())?.value);
+  // Có Authorization thì chỉ tin nó, không lùi về cookie: guard bỏ kiểm cùng origin cho các yêu cầu này
+  const user = await verifyToken(bearerToken(await headers()) ?? (await cookies()).get(sessionCookieName())?.value);
   // Tài khoản đã xóa: phiên cũ coi như chưa đăng nhập, để không tự dựng lại hồ sơ
   if (user && (await isSessionRevoked(user.id, user.issuedAt))) return null;
   return user;
