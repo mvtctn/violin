@@ -36,8 +36,11 @@ android\gradlew.bat -p android assembleRelease bundleRelease
 Mỗi lần phát hành:
 
 1. Tăng `versionCode` và `versionName` trong `android/app/build.gradle.kts`, sửa `ANDROID_VERSION` trong `src/lib/android-app.ts`.
-2. Build, rồi chép APK vào `public/downloads/violit-<phiên bản>.apk` và xóa tệp cũ. Trang `/tai-app` trỏ tới tệp này.
-3. Deploy trang web.
+2. Build, chép APK thành `violit-<phiên bản>.apk`, rồi tạo bản phát hành trên GitHub. Trang `/tai-app` tải từ đây; không đặt APK trong `public/` vì Vigebit không nhận tệp chạy được.
+   ```powershell
+   gh release create android-v<phiên bản> violit-<phiên bản>.apk --title "Violit Android <phiên bản>"
+   ```
+3. Deploy trang web sau khi link tải đã chạy.
 
 ## Bỏ thanh địa chỉ
 
