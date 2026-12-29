@@ -3,6 +3,12 @@ appId: app.vigebit.violin
 - openLink: "violit:///${P}"
 - tapOn: { text: "Open", optional: true }
 - waitForAnimationToEnd: { timeout: 5000 }
+# Liên kết đầu tiên sau hộp hỏi "Open" có khi không tới được ứng dụng: gọi lại một lần
+- runFlow:
+    when: { notVisible: "${T}" }
+    commands:
+      - openLink: "violit:///${P}"
+      - tapOn: { text: "Open", optional: true }
 - extendedWaitUntil: { visible: "${T}", timeout: 20000 }
 - assertNotVisible: "Sign in or create an account"
 - takeScreenshot: "p-${P.replaceAll('/', '-')}"
