@@ -32,7 +32,7 @@ jobs:
           set -o pipefail
           xcodebuild -workspace ios/Violit.xcworkspace -scheme Violit -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
-            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > xcodebuild.log 2>&1 || { grep -E "error:|fatal" xcodebuild.log | head -40; tail -60 xcodebuild.log; exit 1; }
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO COMPILER_INDEX_STORE_ENABLE=NO > xcodebuild.log 2>&1 || { grep -E "error:|fatal" xcodebuild.log | head -40; tail -60 xcodebuild.log; exit 1; }
           tar -C build/Build/Products/Release-iphonesimulator -czf Violit-simulator.tgz Violit.app
       - uses: actions/upload-artifact@v4
         with: { name: violit-simulator, path: mobile/Violit-simulator.tgz, retention-days: 7 }
@@ -105,6 +105,8 @@ jobs:
         run: |
           mkdir -p shots
           xcrun simctl io "$SIM" screenshot shots/last.png || true
+          xcrun simctl spawn "$SIM" log show --last 15m --style compact --predicate 'process == "Violit" AND subsystem == "com.facebook.react.log"' > shots/app.log || true
+          grep -iE "error|exception" shots/app.log | cut -c1-500 | head -30 || true
           cp ~/Library/Logs/DiagnosticReports/Violit*.ips shots/ 2>/dev/null || true
           cp mock.log shots/ || true
       - uses: actions/upload-artifact@v4
