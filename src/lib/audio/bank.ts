@@ -71,15 +71,18 @@ const SWELL = 1.4;
 const BOW_IN = 0.045;
 /** Nốt liền hơi: bỏ qua đoạn vĩ bắt dây ở đầu bản thu và cho tiếng mới lẫn dần vào tiếng cũ. */
 const SLUR_SKIP = 0.12;
-const SLUR_IN = 0.06;
+const SLUR_IN = 0.045;
+/** Lúc vào nốt và lúc nhả nốt thì vùng cao chỉ mở ngần này so với giữa nốt. */
+const DULL_IN = 0.4;
+const DULL_OUT = 0.2;
 
 /** Rời nốt: nối sang nốt sau trên cùng vĩ, ngắt nhẹ trước nốt lặp lại, hoặc thả hơi cuối câu. Không ghi thì đổi vĩ liền tiếng. */
 export type NoteEnd = "slur" | "gap" | "breath";
 /** [phần độ dài giữ lại, giây lấn sang nốt sau, độ nhanh khi tắt] */
 const ENDS: Record<NoteEnd | "bow", readonly [number, number, number]> = {
-  bow: [1, 0.03, 0.07],
-  // Tiếng cũ nhường đúng lúc tiếng mới dâng lên, để hai nốt kề nhau không chồng lên nhau nghe đục
-  slur: [1, 0.03, 0.045],
+  // Tiếng cũ nhường đúng lúc tiếng mới dâng lên: hai nốt kề nhau chồng lên nhau thì họa âm cọ vào nhau, nghe rè
+  bow: [1, 0, 0.03],
+  slur: [1, 0.01, 0.025],
   gap: [0.97, 0, 0.09],
   breath: [0.96, 0, 0.14],
 };
@@ -122,12 +125,18 @@ export class Bank {
       g.gain.linearRampToValueAtTime(amp, t + rise);
     } else g.gain.setValueAtTime(amp, t);
     const chain: AudioNode[] = [src];
+    let tone: AudioParam | null = null;
+    let lpOpen = 0;
     if (this.bowed) {
       // Kéo nhẹ thì tiếng tối hơn, kéo mạnh thì sáng hơn; càng lên cao càng cắt bớt họa âm vì tai nghe rất gắt ở 2-5 kHz
       const lp = c.createBiquadFilter();
       lp.type = "lowpass";
       lp.Q.value = 0.5;
-      lp.frequency.value = Math.max(2400, 2000 * 2 ** (velocity / 48 - (0.35 * Math.max(0, note - 67)) / 12));
+      lpOpen = Math.max(2400, 2000 * 2 ** (velocity / 48 - (0.35 * Math.max(0, note - 67)) / 12));
+      tone = lp.frequency;
+      // Vĩ vừa chạm dây thì nhiều tiếng cọ: vào tiếng tối rồi sáng dần
+      tone.setValueAtTime(lpOpen * DULL_IN, t);
+      tone.setTargetAtTime(lpOpen, t + 0.02, 0.04);
       chain.push(lp);
       if (duration > SWELL) {
         const sw = c.createGain();
@@ -155,6 +164,11 @@ export class Bank {
       const s = Math.max(c.currentTime, at ?? 0, t);
       g.gain.cancelScheduledValues(s);
       g.gain.setTargetAtTime(0, s, tau);
+      // Vùng cao tắt trước, phần ấm tắt sau, nên cuối nốt êm mà không rè
+      if (tone) {
+        tone.cancelScheduledValues(s);
+        tone.setTargetAtTime(lpOpen * DULL_OUT, s, tau * 0.6);
+      }
       src.stop(s + tau * 8);
     };
     stop(t + (this.bowed ? duration * keep + (duration > 0.2 ? over : 0) : duration));
