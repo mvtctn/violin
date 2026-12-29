@@ -85,6 +85,8 @@ async function cacheFirst(req, name) {
   if (res.status === 200) {
     const copy = res.clone();
     void caches.open(name).then(async (c) => {
+      // Tiếng đàn có mã phiên bản sau dấu ?: cất bản mới thì bỏ bản cũ của cùng tệp
+      if (name === MEDIA) await c.delete(new URL(req.url).pathname, { ignoreSearch: true });
       await c.put(req, copy);
       if (name === STATIC) await trim(c);
     }).catch(() => undefined); // hết dung lượng

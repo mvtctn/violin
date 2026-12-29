@@ -1,6 +1,6 @@
 /** Bộ phát mẫu đàn, dùng chung cho web, ứng dụng và phần xuất tệp WAV. */
 import { attackCut, trimmed } from "./attack";
-import real from "./real-samples";
+import real, { REV } from "./real-samples";
 import { nearestNote } from "./sample-notes";
 
 /** Một bản thu đã giải mã. `loop` là đoạn lặp để nốt ngân bao lâu cũng được, `cents` là độ lệch cao độ của bản thu. */
@@ -39,7 +39,7 @@ export async function decodeSingle(c: BaseAudioContext, bytes: ArrayBuffer, mono
 }
 
 async function loadTake(c: BaseAudioContext, inst: RealInst, midi: number, layer: "p" | "f", mono: boolean): Promise<Take> {
-  const url = `/samples/real/${inst}/${midi}${layer}.mp3`;
+  const url = `/samples/real/${inst}/${midi}${layer}.mp3?v=${REV}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Không tải được ${url}`);
   const raw = await c.decodeAudioData(await res.arrayBuffer());
@@ -69,12 +69,15 @@ const SWELL = 1.4;
 
 /** Vĩ vào dây êm trong khoảng này (giây). */
 const BOW_IN = 0.045;
-/** Nốt liền hơi: bỏ qua đoạn vĩ bắt dây ở đầu bản thu và cho tiếng mới lẫn dần vào tiếng cũ. */
-const SLUR_SKIP = 0.12;
+/** Bỏ đoạn vĩ bắt dây ở đầu bản thu: tiếng cọ ở đó nghe như dính vào cuối nốt trước. */
+const BOW_SKIP = 0.32;
+/** Nốt liền hơi: tiếng mới lẫn dần vào tiếng cũ. */
 const SLUR_IN = 0.045;
 /** Lúc vào nốt và lúc nhả nốt thì vùng cao chỉ mở ngần này so với giữa nốt. */
-const DULL_IN = 0.4;
-const DULL_OUT = 0.2;
+const DULL_IN = 0.25;
+const DULL_OUT = 0.15;
+/** Vùng cao dịu xuống trước khi nhả nốt ngần này giây. */
+const DULL_LEAD = 0.05;
 
 /** Rời nốt: nối sang nốt sau trên cùng vĩ, ngắt nhẹ trước nốt lặp lại, hoặc thả hơi cuối câu. Không ghi thì đổi vĩ liền tiếng. */
 export type NoteEnd = "slur" | "gap" | "breath";
@@ -136,7 +139,7 @@ export class Bank {
       tone = lp.frequency;
       // Vĩ vừa chạm dây thì nhiều tiếng cọ: vào tiếng tối rồi sáng dần
       tone.setValueAtTime(lpOpen * DULL_IN, t);
-      tone.setTargetAtTime(lpOpen, t + 0.02, 0.04);
+      tone.setTargetAtTime(lpOpen, t + 0.03, 0.05);
       chain.push(lp);
       if (duration > SWELL) {
         const sw = c.createGain();
@@ -149,7 +152,7 @@ export class Bank {
     chain.push(g);
     chain.reduce((a, b) => (a.connect(b), b));
     g.connect(this.dest);
-    if (slur) src.start(t, SLUR_SKIP);
+    if (this.bowed && take.loop) src.start(t, BOW_SKIP);
     else src.start(t);
     let ended = false;
     src.onended = () => {
@@ -166,8 +169,9 @@ export class Bank {
       g.gain.setTargetAtTime(0, s, tau);
       // Vùng cao tắt trước, phần ấm tắt sau, nên cuối nốt êm mà không rè
       if (tone) {
-        tone.cancelScheduledValues(s);
-        tone.setTargetAtTime(lpOpen * DULL_OUT, s, tau * 0.6);
+        const d = Math.max(c.currentTime, t + 0.1, s - DULL_LEAD);
+        tone.cancelScheduledValues(d);
+        tone.setTargetAtTime(lpOpen * DULL_OUT, d, 0.03);
       }
       src.stop(s + tau * 8);
     };

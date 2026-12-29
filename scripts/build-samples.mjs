@@ -7,7 +7,8 @@
  * Cần ffmpeg: đặt biến FFMPEG trỏ tới tệp chạy. Dùng: node scripts/build-samples.mjs [thư mục bản gốc]
  */
 import { execFile } from "node:child_process";
-import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dirname, "..");
@@ -382,7 +383,11 @@ jobs.sort((a, b) => a.midi - b.midi || a.layer.localeCompare(b.layer));
 const table = {};
 for (const s of SETS) table[s.inst] = Object.fromEntries(jobs.filter((j) => j.inst === s.inst).map((j) => [`${j.midi}${j.layer}`, j.meta]));
 const lines = SETS.map((s) => `  "${s.inst}": {${Object.entries(table[s.inst]).map(([k, v]) => `"${k}":${JSON.stringify(v)}`).join(",")}}`);
-writeFileSync(join(ROOT, "src", "lib", "audio", "real-samples.ts"), `/** Tạo tự động bởi scripts/build-samples.mjs: [độ lệch cao độ, đầu vòng lặp, cuối vòng lặp] của từng bản thu. */\nconst real = {\n${lines.join(",\n")}\n};\nexport default real;\n`);
+// Mã phiên bản gắn vào đường dẫn tải: tiếng đổi thì mã đổi, máy đang giữ tệp cũ mới chịu tải lại
+const hash = createHash("sha256");
+for (const j of jobs) hash.update(`${j.inst}${j.midi}${j.layer}`).update(readFileSync(join(OUT, j.inst, `${j.midi}${j.layer}.mp3`)));
+const rev = hash.digest("hex").slice(0, 8);
+writeFileSync(join(ROOT, "src", "lib", "audio", "real-samples.ts"), `/** Tạo tự động bởi scripts/build-samples.mjs: [độ lệch cao độ, đầu vòng lặp, cuối vòng lặp] của từng bản thu. */\nconst real = {\n${lines.join(",\n")}\n};\nexport default real;\n/** Đổi mỗi khi tệp tiếng đàn đổi. */\nexport const REV = "${rev}";\n`);
 writeFileSync(
   join(ROOT, "mobile", "src", "lib", "real-samples.ts"),
   `/** Tạo tự động bởi scripts/build-samples.mjs. */\nexport const REAL: Record<string, number> = {\n${jobs.map((j) => `  "/samples/real/${j.inst}/${j.midi}${j.layer}.mp3": require("../../../public/samples/real/${j.inst}/${j.midi}${j.layer}.mp3"),`).join("\n")}\n};\n`,
