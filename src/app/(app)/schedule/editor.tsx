@@ -94,7 +94,7 @@ export function ScheduleEditor({ initial }: { initial: Item[] }) {
         </button>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-3">
+      <div className="btn-row mt-5 flex flex-wrap items-center gap-3">
         <button onClick={save} disabled={busy} className="btn btn-gold">
           {busy ? t("c.saving") : t("s.save")}
         </button>

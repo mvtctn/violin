@@ -47,7 +47,7 @@ export function ShareCardButton({
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-2">
+    <div className="btn-row flex flex-wrap items-center justify-center gap-2">
       {sharePath !== undefined && (
         <button type="button" onClick={shareLink} className="btn btn-ghost !py-1.5 text-xs">
           <Icon name="sparkle" className="h-3.5 w-3.5 text-gold" />

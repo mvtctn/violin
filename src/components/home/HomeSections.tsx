@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/art/Icons";
 import type { Level } from "@/content/curriculum";
-import { InstallButton } from "../InstallButton";
 
 /** Lợi ích chính, viết theo điều người học nhận được. Dùng chung cho cả hai giao diện trang chủ. */
 export function Benefits({ en, lessons }: { en: boolean; lessons: number }) {
@@ -154,11 +153,13 @@ export function FinalCta({ en }: { en: boolean }) {
         <p className="mx-auto mt-3 max-w-xl text-sm text-muted sm:text-base">
           {en ? "Try it with your microphone first. Sign up when you want to keep your progress." : "Thử ngay với micro. Khi muốn lưu tiến độ thì đăng ký, miễn phí."}
         </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <div className="btn-row mt-8 flex flex-wrap justify-center gap-3">
           <Link href="/hoc-thu" className="btn btn-gold">
             {en ? "Play your A string" : "Kéo thử dây La"}
           </Link>
-          <InstallButton className="btn btn-ghost">{en ? "Install Violit app" : "Cài ứng dụng Violit"}</InstallButton>
+          <Link href="/tai-app" className="btn btn-ghost">
+            {en ? "Get the app" : "Tải ứng dụng"}
+          </Link>
         </div>
       </div>
     </section>

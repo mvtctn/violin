@@ -118,12 +118,12 @@ export function Tuner() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
       <div className="card p-6">
-        <div className="flex flex-wrap gap-2">
-          <button onClick={() => setMode("auto")} className={`chip !px-4 !py-2 ${mode === "auto" ? "!bg-gold !text-ink" : ""}`}>
+        <div className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap">
+          <button onClick={() => setMode("auto")} className={`chip col-span-4 justify-center !py-2 sm:!px-4 ${mode === "auto" ? "!bg-gold !text-ink" : ""}`}>
             {t("tu.auto")}
           </button>
           {STRINGS.map((st, i) => (
-            <button key={st.id} onClick={() => setMode(i)} className={`chip !px-4 !py-2 ${mode === i ? "!text-ink" : ""}`} style={mode === i ? { background: st.color } : { borderColor: st.color + "66" }}>
+            <button key={st.id} onClick={() => setMode(i)} className={`chip min-w-0 justify-center whitespace-nowrap !px-1 !py-2 sm:!px-4 ${mode === i ? "!text-ink" : ""}`} style={mode === i ? { background: st.color } : { borderColor: st.color + "66" }}>
               {tuned[i] && "✓ "}
               {stringLabel(i, lang)} ({st.note})
             </button>

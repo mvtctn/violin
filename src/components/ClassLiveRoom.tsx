@@ -396,7 +396,7 @@ export function ClassLiveRoom({ classId, currentUserId }: { classId: string; cur
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="btn-row flex flex-wrap items-center gap-2">
           {!activeSession && isTeacher && !data.readOnly && (
             <div className="flex flex-wrap items-center gap-2">
               <input

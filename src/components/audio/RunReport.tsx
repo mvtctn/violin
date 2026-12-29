@@ -68,7 +68,7 @@ export function RunReport({ report, noteNames, practice, onPractice }: { report:
       {((report.weak.length > 0 && !report.advice.some((a) => a.key === "adv.noSound")) || practice) && (
         <div>
           {report.weak.length > 0 && <h4 className="text-sm font-semibold text-gold">{t("rr.weak")}</h4>}
-          <div className="mt-1.5 flex flex-wrap gap-2">
+          <div className="btn-row mt-1.5 flex flex-wrap gap-2">
             {practice && (
               <button type="button" onClick={() => onPractice(null)} className="btn btn-ghost !px-3 !py-2 text-xs">
                 {t("rr.full")}

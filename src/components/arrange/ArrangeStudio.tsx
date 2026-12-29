@@ -522,7 +522,7 @@ export function ArrangeStudio({ initialSaved }: { initialSaved: SavedArrangement
               <div className="mx-auto h-2 max-w-sm overflow-hidden rounded-full bg-white/10">
                 <div className="h-full bg-teal" style={{ width: `${Math.min(100, rec.level * 140)}%` }} />
               </div>
-              <div className="flex flex-wrap justify-center gap-3">
+              <div className="btn-row flex flex-wrap justify-center gap-3">
                 <button type="button" className="btn btn-gold" onClick={() => rec.stop(true)} disabled={counting}>
                   <Icon name="stop" className="h-4 w-4" /> {x.stop}
                 </button>
@@ -559,7 +559,7 @@ export function ArrangeStudio({ initialSaved }: { initialSaved: SavedArrangement
                   </label>
                 )}
               </div>
-              <div className="flex flex-wrap gap-3">
+              <div className="btn-row flex flex-wrap gap-3">
                 <button
                   type="button"
                   className="btn btn-gold"

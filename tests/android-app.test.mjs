@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { ANDROID_PACKAGE, assetLinks } from "../src/lib/android-app.ts";
+import { ANDROID_APK, ANDROID_MIN, ANDROID_PACKAGE, ANDROID_VERSION, assetLinks } from "../src/lib/android-app.ts";
 
 const read = (p) => readFile(new URL(`../android/app/${p}`, import.meta.url), "utf8");
 const certs = (extra) => assetLinks(extra)[0].target.sha256_cert_fingerprints;
@@ -18,6 +18,16 @@ test("mã ứng dụng và tên miền khớp giữa trang web và dự án Andr
   const host = /val host = "([^"]+)"/.exec(gradle)[1];
   for (const [, url] of shortcuts.matchAll(/android:data="([^"]+)"/g)) assert.equal(new URL(url).host, host);
   for (const [, pkg] of shortcuts.matchAll(/android:targetPackage="([^"]+)"/g)) assert.equal(pkg, ANDROID_PACKAGE);
+});
+
+test("trang tải ứng dụng: phiên bản khớp dự án Android, APK nằm ở GitHub chứ không nằm trong gói web", async () => {
+  const gradle = await read("build.gradle.kts");
+  assert.equal(/versionName = "([^"]+)"/.exec(gradle)[1], ANDROID_VERSION);
+  assert.equal(/minSdk = (\d+)/.exec(gradle)[1], "26");
+  assert.equal(ANDROID_MIN, "8.0"); // API 26
+  assert.ok(ANDROID_APK.startsWith("https://github.com/") && ANDROID_APK.endsWith(`/android-v${ANDROID_VERSION}/violit-${ANDROID_VERSION}.apk`));
+  const files = await readdir(new URL("../public", import.meta.url), { recursive: true });
+  assert.deepEqual(files.filter((f) => /\.(apk|aab)$/i.test(f)), []);
 });
 
 test("liên kết sâu không nhận /login, kẻo đăng nhập Google bằng Chrome bị kéo sang ứng dụng giữa chừng", async () => {

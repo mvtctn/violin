@@ -218,7 +218,7 @@ export function PlayAlong({ song, onScore, compact }: { song: Song; onScore?: (s
             ) : onScore ? (
               <div>
                 <p className="mb-3">{t("pa.self")}</p>
-                <div className="flex flex-wrap gap-2">
+                <div className="btn-row flex flex-wrap gap-2">
                   <button className="btn btn-gold" onClick={() => onScore(90, { self: true })}>
                     {t("pa.well")}
                   </button>

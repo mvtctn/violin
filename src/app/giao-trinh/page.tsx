@@ -65,7 +65,7 @@ export default async function Syllabus() {
             ? `A ${levels.length}-level path from meeting the instrument to playing in an ensemble with piano and cello. Each lesson pairs illustrated theory and audio demos with a hands-on exercise (quiz, microphone pitch, ear training, rhythm, play-along or recording).`
             : `Lộ trình gồm ${levels.length} cấp độ, đi từ làm quen cây đàn tới hòa tấu cùng piano và cello. Mỗi bài có phần lý thuyết minh họa, nghe mẫu và một bài tập thực hành (trắc nghiệm, nhận cao độ bằng micro, nghe – đoán nốt, giữ nhịp, hòa tấu hoặc ghi âm).`}
         </p>
-        <div className="mt-6 flex flex-wrap gap-3">
+        <div className="btn-row mt-6 flex flex-wrap gap-3">
           <Link href="/hoc-thu" className="btn btn-gold">
             {en ? "Try Lesson 1 free (no sign-in) →" : "Học thử Bài 1 ngay (không cần đăng nhập) →"}
           </Link>

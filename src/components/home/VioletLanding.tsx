@@ -43,7 +43,7 @@ export function VioletLanding({
           </p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
-            <Link href="/hoc-thu" className="violet-cta-white inline-flex h-12 items-center px-7 text-base">
+            <Link href="/hoc-thu" className="violet-cta-white inline-flex h-12 w-full items-center justify-center px-7 sm:w-auto text-base">
               <span className="violet-cta-gradient">{cta}</span>
             </Link>
             <span className="text-sm opacity-75">{en ? "No account, nothing to install" : "Không cần đăng nhập hay cài đặt"}</span>
@@ -83,7 +83,7 @@ export function VioletLanding({
                 : `${songsCount} bài dân ca, cổ điển và bài luyện ngón. Nghe trọn mọi bài, không cần đăng nhập.`}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="btn-row flex flex-wrap gap-2">
             <Link href="/nghe-nhac" className="btn btn-gold !py-2 text-sm">
               {en ? "Listen to all" : "Nghe toàn bộ"} →
             </Link>
@@ -108,9 +108,14 @@ export function VioletLanding({
           <p className="mt-3 opacity-75">
             {en ? "Try it first. Sign up when you want to keep your progress." : "Thử trước đã. Khi muốn lưu tiến độ thì đăng ký, miễn phí."}
           </p>
-          <Link href="/hoc-thu" className="violet-cta-white mt-7 inline-flex h-12 items-center px-7 text-base">
+          <Link href="/hoc-thu" className="violet-cta-white mt-7 inline-flex h-12 w-full items-center justify-center px-7 sm:w-auto text-base">
             <span className="violet-cta-gradient">{cta}</span>
           </Link>
+          <p className="mt-4 text-sm">
+            <Link href="/tai-app" className="inline-flex min-h-11 items-center underline underline-offset-4 opacity-80 hover:opacity-100">
+              {en ? "Get the Android or iPhone app" : "Tải ứng dụng cho Android, iPhone"}
+            </Link>
+          </p>
         </div>
       </section>
     </div>

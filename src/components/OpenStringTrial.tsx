@@ -139,7 +139,7 @@ export function OpenStringTrial() {
             ? "Turn on the microphone, play one long note, and see whether it is high or low. No account needed."
             : "Bật micro, kéo một nốt thật dài và xem ngay nốt đó cao hay thấp. Không cần đăng nhập."}
         </p>
-        <div className="flex flex-wrap gap-3">
+        <div className="btn-row flex flex-wrap gap-3">
           {busy ? (
             <button type="button" onClick={cancel} className="btn btn-ghost">
               {en ? "Stop" : "Dừng"}

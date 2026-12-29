@@ -68,7 +68,7 @@ export function SignInDialog({ feature, next, onClose }: { feature: LockedFeatur
         </div>
         <p className="mt-1 text-sm">{x[feature][1]}</p>
         <p className="mt-2 text-sm text-muted">{x.note}</p>
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="btn-row mt-4 flex flex-wrap gap-2">
           <Link ref={cta} href={`/login?next=${encodeURIComponent(next)}`} className="btn btn-gold text-sm">
             {x.signIn}
           </Link>

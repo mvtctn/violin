@@ -44,7 +44,7 @@ export function PracticeTimer() {
       <div className="my-4 text-center font-mono text-6xl tracking-wider text-gold">
         {mm}:{ss}
       </div>
-      <div className="flex flex-wrap justify-center gap-2">
+      <div className="btn-row flex flex-wrap justify-center gap-2">
         {running ? (
           <button
             className="btn btn-ghost"

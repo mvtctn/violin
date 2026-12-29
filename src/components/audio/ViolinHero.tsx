@@ -442,7 +442,7 @@ export function ViolinHero({ songs, initial }: { songs: SongInfo[]; initial: Son
               <h2 className="font-display text-3xl font-bold">{song.title}</h2>
               <p className="max-w-md text-sm text-[#F6EDDF]/85">{song.description}</p>
               {(loading || failed) && <p role="status" className="text-sm text-[#F6EDDF]/85">{loading ? t("c.loading") : t("c.errGeneric")}</p>}
-              <div className="flex flex-wrap justify-center gap-3">
+              <div className="btn-row flex flex-wrap justify-center gap-3">
                 <button disabled={loading} onClick={() => start(true)} className="btn btn-gold !px-6 !py-3">
                   {t("hr.start")}
                 </button>
@@ -472,7 +472,7 @@ export function ViolinHero({ songs, initial }: { songs: SongInfo[]; initial: Son
                 <span>{t("hr.miss")}: <b>{summary.miss}</b></span>
               </div>
               <div className="chip !border-teal/40 !bg-teal/15 text-teal">{t("hr.earned", { xp: summary.xp })}</div>
-              <div className="mt-2 flex gap-3">
+              <div className="btn-row mt-2 flex gap-3">
                 <button onClick={() => start(micMode)} className="btn btn-gold">
                   {t("c.retry")}
                 </button>

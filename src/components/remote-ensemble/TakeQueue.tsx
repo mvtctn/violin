@@ -129,7 +129,7 @@ export function TakeQueuePanel({ queue }: { queue: ReturnType<typeof useTakeQueu
               </div>
             )}
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="btn-row flex flex-wrap gap-2">
             <button type="button" className={btn} disabled={busy !== null} onClick={() => void send([it])}>
               {busy === it.id ? (en ? "Uploading…" : "Đang tải lên…") : en ? "Retry" : "Thử lại"}
             </button>

@@ -155,6 +155,18 @@ h2, h3, h4 {
     column-gap: calc(env(viewport-segment-left 1 0, 50%) - env(viewport-segment-right 0 0, 50%) + 1.5rem);
   }
 }
+/* Nhóm nút trên điện thoại: chia đều chiều ngang; không đủ chỗ thì mỗi nút một hàng, rộng bằng nhau */
+@media (max-width: 639px) {
+  .btn-row {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .btn-row > .btn {
+    flex: 1 1 9.5rem;
+    min-width: fit-content;
+    padding-inline: 0.75rem;
+  }
+}
 .btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;

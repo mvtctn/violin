@@ -48,7 +48,7 @@ export function TestRunner({ levelId, title, color, questions, nextHref, nextLab
             {pct}%
           </div>
           <p className="text-muted">{t("t.correctOf", { a: res.score, b: res.total })}</p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <div className="btn-row mt-6 flex flex-wrap justify-center gap-3">
             {res.passed ? (
               <Link href={nextHref} className="btn btn-gold">
                 {nextLabel} →
@@ -124,7 +124,7 @@ export function TestRunner({ levelId, title, color, questions, nextHref, nextLab
           ))}
         </div>
       </div>
-      <div className="mt-6 flex items-center justify-between">
+      <div className="btn-row mt-6 flex items-center justify-between">
         <button onClick={() => setI(Math.max(0, i - 1))} disabled={i === 0} className="btn btn-ghost">
           {t("c.back")}
         </button>

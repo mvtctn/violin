@@ -94,7 +94,7 @@ export function ClipPicker({ clip, blob, en, onPick, onCancel }: { clip: Clip; b
         onTimeUpdate={(e) => e.currentTarget.currentTime >= end && e.currentTarget.pause()}
         className="hidden"
       />
-      <div className="flex flex-wrap gap-3">
+      <div className="btn-row flex flex-wrap gap-3">
         <button type="button" className="btn btn-gold w-full sm:w-auto" onClick={() => onPick(start)}>
           {x.go}
         </button>
