@@ -1,6 +1,6 @@
 /** Bộ phát mẫu đàn, dùng chung cho web, ứng dụng và phần xuất tệp WAV. */
 import { attackCut, trimmed } from "./attack";
-import real from "./real-samples";
+import real, { REV } from "./real-samples";
 import { nearestNote } from "./sample-notes";
 
 /** Một bản thu đã giải mã. `loop` là đoạn lặp để nốt ngân bao lâu cũng được, `cents` là độ lệch cao độ của bản thu. */
@@ -39,7 +39,7 @@ export async function decodeSingle(c: BaseAudioContext, bytes: ArrayBuffer, mono
 }
 
 async function loadTake(c: BaseAudioContext, inst: RealInst, midi: number, layer: "p" | "f", mono: boolean): Promise<Take> {
-  const url = `/samples/real/${inst}/${midi}${layer}.mp3`;
+  const url = `/samples/real/${inst}/${midi}${layer}.mp3?v=${REV}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Không tải được ${url}`);
   const raw = await c.decodeAudioData(await res.arrayBuffer());
@@ -69,17 +69,18 @@ const SWELL = 1.4;
 
 /** Vĩ vào dây êm trong khoảng này (giây). */
 const BOW_IN = 0.045;
-/** Nốt liền hơi: bỏ qua đoạn vĩ bắt dây ở đầu bản thu và cho tiếng mới lẫn dần vào tiếng cũ. */
-const SLUR_SKIP = 0.12;
-const SLUR_IN = 0.06;
+/** Nốt liền hơi: tiếng mới lẫn dần vào tiếng cũ. */
+const SLUR_IN = 0.045;
+/** Lúc vào nốt thì vùng cao chỉ mở ngần này so với giữa nốt. */
+const DULL_IN = 0.6;
 
 /** Rời nốt: nối sang nốt sau trên cùng vĩ, ngắt nhẹ trước nốt lặp lại, hoặc thả hơi cuối câu. Không ghi thì đổi vĩ liền tiếng. */
 export type NoteEnd = "slur" | "gap" | "breath";
-/** [phần độ dài giữ lại, giây lấn sang nốt sau, độ nhanh khi tắt] */
+/** [phần độ dài giữ lại, giây lấn sang nốt sau (âm là nhả sớm), độ nhanh khi tắt] */
 const ENDS: Record<NoteEnd | "bow", readonly [number, number, number]> = {
-  bow: [1, 0.03, 0.07],
-  // Tiếng cũ nhường đúng lúc tiếng mới dâng lên, để hai nốt kề nhau không chồng lên nhau nghe đục
-  slur: [1, 0.03, 0.045],
+  // Tiếng cũ nhường đúng lúc tiếng mới dâng lên: hai nốt kề nhau chồng lên nhau thì họa âm cọ vào nhau, nghe rè
+  bow: [1, -0.02, 0.018],
+  slur: [1, 0.01, 0.025],
   gap: [0.97, 0, 0.09],
   breath: [0.96, 0, 0.14],
 };
@@ -127,7 +128,10 @@ export class Bank {
       const lp = c.createBiquadFilter();
       lp.type = "lowpass";
       lp.Q.value = 0.5;
-      lp.frequency.value = Math.max(2400, 2000 * 2 ** (velocity / 48 - (0.35 * Math.max(0, note - 67)) / 12));
+      const lpOpen = Math.max(2400, 2000 * 2 ** (velocity / 48 - (0.35 * Math.max(0, note - 67)) / 12));
+      // Vĩ vừa chạm dây thì nhiều tiếng cọ: vào tiếng tối rồi sáng dần
+      lp.frequency.setValueAtTime(lpOpen * DULL_IN, t);
+      lp.frequency.setTargetAtTime(lpOpen, t + 0.03, 0.05);
       chain.push(lp);
       if (duration > SWELL) {
         const sw = c.createGain();
@@ -140,7 +144,8 @@ export class Bank {
     chain.push(g);
     chain.reduce((a, b) => (a.connect(b), b));
     g.connect(this.dest);
-    if (slur) src.start(t, SLUR_SKIP);
+    // Phát từ đoạn tiếng đã ổn định: đầu bản thu có tiếng vĩ bắt dây và quãng chói vọt lên, nghe như bị vặn
+    if (this.bowed && take.loop) src.start(t, take.loop[0]);
     else src.start(t);
     let ended = false;
     src.onended = () => {
@@ -155,6 +160,7 @@ export class Bank {
       const s = Math.max(c.currentTime, at ?? 0, t);
       g.gain.cancelScheduledValues(s);
       g.gain.setTargetAtTime(0, s, tau);
+      // Không khép vùng cao lúc nhả: màu tiếng đổi nhanh ở cuối nốt nghe như bị vặn
       src.stop(s + tau * 8);
     };
     stop(t + (this.bowed ? duration * keep + (duration > 0.2 ? over : 0) : duration));

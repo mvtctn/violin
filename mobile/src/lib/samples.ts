@@ -15,8 +15,8 @@ const FILES: Record<string, number> = {
 const manifest = require("../../../public/samples/manifest.json");
 
 export async function readSample(path: string): Promise<Uint8Array | null> {
-  // Web chọn định dạng theo trình duyệt, ứng dụng chỉ đóng kèm bản m4a
-  const key = path.replace(/\.webm$/, ".m4a");
+  // Bỏ mã phiên bản sau dấu ?. Web chọn định dạng theo trình duyệt, ứng dụng chỉ đóng kèm bản m4a
+  const key = path.replace(/\?.*$/, "").replace(/\.webm$/, ".m4a");
   if (key === "/samples/manifest.json") return new TextEncoder().encode(JSON.stringify(manifest));
   const mod = FILES[key];
   if (!mod) return null;
