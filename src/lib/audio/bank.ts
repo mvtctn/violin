@@ -67,14 +67,24 @@ const LOUD_BOWED = 96;
 /** Nốt kéo vĩ dài hơn ngần này (giây) thì nở ra rồi thu lại như người kéo thật. */
 const SWELL = 1.4;
 
-/** Vĩ vào dây êm trong khoảng này (giây), và nốt ngân lấn sang nốt sau chừng này để câu nhạc liền hơi. */
-const BOW_IN = 0.035;
-const LEGATO = 0.05;
+/** Vĩ vào dây êm trong khoảng này (giây). */
+const BOW_IN = 0.045;
 /** Nốt liền hơi: bỏ qua đoạn vĩ bắt dây ở đầu bản thu và cho tiếng mới lẫn dần vào tiếng cũ. */
 const SLUR_SKIP = 0.12;
-const SLUR_IN = 0.07;
+const SLUR_IN = 0.06;
 
-export type NoteOpts = { note: number; detune?: number; time: number; duration: number; velocity: number; /** Nối liền từ nốt trước */ slur?: boolean };
+/** Rời nốt: nối sang nốt sau trên cùng vĩ, ngắt nhẹ trước nốt lặp lại, hoặc thả hơi cuối câu. Không ghi thì đổi vĩ liền tiếng. */
+export type NoteEnd = "slur" | "gap" | "breath";
+/** [phần độ dài giữ lại, giây lấn sang nốt sau, độ nhanh khi tắt] */
+const ENDS: Record<NoteEnd | "bow", readonly [number, number, number]> = {
+  bow: [1, 0.03, 0.07],
+  // Tiếng cũ nhường đúng lúc tiếng mới dâng lên, để hai nốt kề nhau không chồng lên nhau nghe đục
+  slur: [1, 0.03, 0.045],
+  gap: [0.97, 0, 0.09],
+  breath: [0.96, 0, 0.14],
+};
+
+export type NoteOpts = { note: number; detune?: number; time: number; duration: number; velocity: number; /** Nối liền từ nốt trước */ slur?: boolean; end?: NoteEnd };
 
 export class Bank {
   private c: BaseAudioContext;
@@ -91,7 +101,7 @@ export class Bank {
   }
 
   /** Xếp lịch một nốt; hàm trả về dùng để dừng sớm. */
-  start({ note, detune = 0, time, duration, velocity, slur = false }: NoteOpts): (t?: number) => void {
+  start({ note, detune = 0, time, duration, velocity, slur = false, end }: NoteOpts): (t?: number) => void {
     const near = nearestNote([...this.notes.keys()], note);
     if (near === null) return () => undefined;
     const take = this.notes.get(near)![velocity >= (this.bowed ? LOUD_BOWED : LOUD) ? "f" : "p"];
@@ -121,9 +131,9 @@ export class Bank {
       chain.push(lp);
       if (duration > SWELL) {
         const sw = c.createGain();
-        sw.gain.setValueAtTime(0.85, t);
-        sw.gain.linearRampToValueAtTime(1.06, t + duration * 0.4);
-        sw.gain.linearRampToValueAtTime(0.8, t + duration);
+        sw.gain.setValueAtTime(0.9, t);
+        sw.gain.linearRampToValueAtTime(1.03, t + duration * 0.4);
+        sw.gain.linearRampToValueAtTime(0.88, t + duration);
         chain.push(sw);
       }
     }
@@ -138,7 +148,8 @@ export class Bank {
       g.disconnect();
     };
     // Tắt dần đủ dài: ngắt gấp nghe như tiếng bật
-    const tau = this.bowed ? 0.09 : 0.1;
+    const [keep, over, fade] = ENDS[end ?? "bow"];
+    const tau = this.bowed ? fade : 0.1;
     const stop = (at?: number) => {
       if (ended) return;
       const s = Math.max(c.currentTime, at ?? 0, t);
@@ -146,7 +157,7 @@ export class Bank {
       g.gain.setTargetAtTime(0, s, tau);
       src.stop(s + tau * 8);
     };
-    stop(t + duration + (this.bowed && duration > 0.25 ? LEGATO : 0));
+    stop(t + (this.bowed ? duration * keep + (duration > 0.2 ? over : 0) : duration));
     return stop;
   }
 }

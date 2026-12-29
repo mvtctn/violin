@@ -7,7 +7,7 @@
  * - Phòng hòa nhạc stereo mượt + bộ giới hạn đỉnh (brickwall limiter) chống méo tiếng tuyệt đối
  */
 import { chordMidis, midiToFreq, noteToMidi, parseSeq } from "@/lib/music";
-import { Bank, decodeSingle, loadReal, realNotes, type RealInst, type Takes } from "./bank";
+import { Bank, decodeSingle, loadReal, realNotes, type NoteEnd, type RealInst, type Takes } from "./bank";
 import { getA4 } from "./tuning";
 import type { Song } from "@/content/songs";
 import { keepNotes, samplesFor } from "./sample-notes";
@@ -173,7 +173,7 @@ const SOFT: Tone = [6800, -3];
 
 /** `gain` cân độ to các bè; `boost` đưa mức thu của từng bộ mẫu về cùng cỡ; `tone` = [tần số cắt cao, dB giảm ở vùng chói]. */
 const SF_SPECS: Record<SfKey, { pan: number; gain: number; reverb: number; boost: number; tone: Tone }> = {
-  violin: { pan: -0.25, gain: 0.85, reverb: 1.0, boost: 1.1, tone: [6200, -3, -5] },
+  violin: { pan: -0.25, gain: 0.85, reverb: 1.2, boost: 1.1, tone: [5600, -3, -5] },
   acoustic_grand_piano: { pan: 0, gain: 0.72, reverb: 0.75, boost: 0.6, tone: [15000, 0] },
   viola: { pan: 0.12, gain: 0.55, reverb: 0.9, boost: 1, tone: [7000, -2, -2] },
   cello: { pan: 0.3, gain: 0.78, reverb: 0.85, boost: 1.05, tone: [7500, -1] },
@@ -686,7 +686,7 @@ export function click(dest: AudioNode, t: number, accent = false, track?: Tracke
 /* ---------------- Dòng thời gian ---------------- */
 
 /** `ring` = thời gian vang thật khi nốt nối (tie) sang nốt sau; `tied` = phần nối, không đánh lại. */
-export type TimedNote = { t: number; dur: number; note: string; midi: number; index: number; ring?: number; tied?: boolean; /** Lực kéo 1-127 */ vel?: number; /** Kéo liền hơi từ nốt trước */ slur?: boolean };
+export type TimedNote = { t: number; dur: number; note: string; midi: number; index: number; ring?: number; tied?: boolean; /** Lực kéo 1-127 */ vel?: number; /** Kéo liền hơi từ nốt trước */ slur?: boolean; /** Cách rời nốt */ end?: NoteEnd };
 export type TimedPart = { t: number; dur: number; midi: number; vel?: number };
 export type Timeline = {
   spb: number;
@@ -699,29 +699,42 @@ export type Timeline = {
   countIn: number;
 };
 
-/** Lực kéo cho bè violin: phách đầu nhấn nhẹ, mỗi câu nhạc to dần tới giữa rồi thu lại. Chênh nhau ít thôi (khoảng 3 dB), nhiều hơn là nghe giật. */
-function shapeViolin(notes: TimedNote[], offset: number, spb: number, beatsPerBar: number) {
+/**
+ * Câu cú cho bè violin.
+ * Lực kéo: phách đầu nhấn nhẹ, mỗi câu to dần tới giữa rồi thu lại; chênh nhau khoảng 3 dB, nhiều hơn là nghe giật.
+ * Chuyển nốt: phách mạnh thì đổi vĩ, các nốt sau trong cùng vĩ thì nối liền; nốt lặp lại thì ngắt nhẹ cho rõ; hết câu thì thả hơi.
+ */
+function shapeViolin(all: TimedNote[], offset: number, spb: number, beatsPerBar: number) {
+  const notes = all.filter((n) => !n.tied);
   const bar = beatsPerBar * spb;
+  const strong = beatsPerBar % 2 === 0 ? 2 : beatsPerBar;
+  const endOf = (n: TimedNote) => n.t + (n.ring ?? n.dur);
   let from = 0;
   for (let i = 0; i < notes.length; i++) {
     const n = notes[i];
     const next = notes[i + 1];
-    const span = n.t + n.dur - notes[from].t;
+    const span = endOf(n) - notes[from].t;
     // Hết câu: có dấu lặng, hoặc nốt ngân sau ít nhất hai ô nhịp, hoặc câu đã dài bốn ô nhịp
-    if (next && next.t - (n.t + n.dur) < spb * 0.25 && !(n.dur >= 2 * spb - 1e-6 && span >= 2 * bar - 1e-6) && span < 4 * bar - 1e-6) continue;
-    const phrase = notes.slice(from, i + 1);
-    const mean = phrase.reduce((a, x) => a + x.midi, 0) / phrase.length;
+    if (next && next.t - endOf(n) < spb * 0.25 && !((n.ring ?? n.dur) >= 2 * spb - 1e-6 && span >= 2 * bar - 1e-6) && span < 4 * bar - 1e-6) continue;
+    const mean = notes.slice(from, i + 1).reduce((a, x) => a + x.midi, 0) / (i + 1 - from);
     for (let k = from; k <= i; k++) {
       const x = notes[k];
       const beat = (x.t - offset) / spb;
       const inBar = beat - Math.floor(beat / beatsPerBar + 1e-6) * beatsPerBar;
       const onBeat = Math.abs(inBar - Math.round(inBar)) < 0.02;
-      const accent = inBar < 0.02 ? 2 : beatsPerBar === 4 && Math.abs(inBar - 2) < 0.02 ? 1 : onBeat ? 0 : -1;
-      const arc = Math.sin(Math.PI * Math.min(1, (x.t - phrase[0].t) / span + 0.12)) * 6 - 3;
-      const prev = notes[k - 1];
-      x.slur = k > from && prev.midi !== x.midi && x.t - (prev.t + prev.dur) < 0.01;
+      const onStrong = onBeat && Math.round(inBar) % strong === 0;
+      const accent = inBar < 0.02 ? 2 : onStrong ? 1 : onBeat ? 0 : -1;
+      const arc = Math.sin(Math.PI * Math.min(1, (x.t - notes[from].t) / span + 0.12)) * 6 - 3;
       x.vel = Math.round(Math.max(78, Math.min(94, 86 + accent + arc + Math.max(-2, Math.min(2, (x.midi - mean) * 0.3)))));
+      if (k > from) {
+        const prev = notes[k - 1];
+        const step = Math.abs(prev.midi - x.midi);
+        const close = x.t - endOf(prev) < 0.01;
+        x.slur = close && step > 0 && step <= 9 && !onStrong;
+        prev.end = !close ? "breath" : x.slur ? "slur" : step === 0 ? "gap" : undefined;
+      }
     }
+    n.end = "breath";
     from = i + 1;
   }
 }
@@ -998,10 +1011,10 @@ export class Ensemble {
       const sfViolin = this.sfActive.violin ?? pickSf("violin", "violin", 0.85);
       while (iViolin < tl.violin.length && t0 + tl.violin[iViolin].t <= horizon) {
         const n = tl.violin[iViolin];
-        const win = n.tied ? null : clampNote(n.t, n.ring ?? n.dur, 0.97);
+        const win = n.tied ? null : clampNote(n.t, n.ring ?? n.dur, 1);
         if (win) {
           if (sfViolin) {
-            const stop = sfViolin.sf.start({ note: n.midi, detune: detune(), time: win.nt, duration: win.dur, velocity: n.vel ?? 88, slur: n.slur && n.t >= clampedStart });
+            const stop = sfViolin.sf.start({ note: n.midi, detune: detune(), time: win.nt, duration: win.dur, velocity: n.vel ?? 88, slur: n.slur && n.t >= clampedStart, end: n.end });
             this.nodes.push({ end: win.nt + win.dur + 0.8, stop: (t) => stop(t) });
           } else {
             const tracked: Tracked[] = [];

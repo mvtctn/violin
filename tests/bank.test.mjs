@@ -54,7 +54,13 @@ test("lực đánh chọn bản thu, nốt lấy mẫu gần nhất và chỉnh 
 test("bè violin có mạnh nhẹ, phách đầu ô nhịp nhấn hơn", () => {
   for (const s of SONGS) {
     const { violin } = buildTimeline(s, s.bpm, 0);
-    for (const n of violin) assert.ok(n.vel >= 78 && n.vel <= 94, `${s.id} ${n.vel}`);
+    for (const n of violin.filter((x) => !x.tied)) assert.ok(n.vel >= 78 && n.vel <= 94, `${s.id} ${n.vel}`);
     if (violin.length > 12) assert.ok(new Set(violin.map((n) => n.vel)).size > 2, s.id);
   }
+});
+
+test("đổi vĩ ở phách mạnh, nối liền trong vĩ, ngắt nhẹ ở nốt lặp, thả hơi cuối câu", () => {
+  const song = { id: "x", bpm: 60, beatsPerBar: 4, piano: "block", cello: "root", measures: [{ n: "A4:1 B4:1 C5:1 C5:1", c: "C" }, { n: "D5:2 R:2", c: "C" }] };
+  const { violin } = buildTimeline(song, 60, 0);
+  assert.deepEqual(violin.map((n) => [!!n.slur, n.end]), [[false, "slur"], [true, undefined], [false, "gap"], [false, undefined], [false, "breath"]]);
 });

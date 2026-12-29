@@ -229,14 +229,17 @@ async function finish(j) {
   let meta = [0];
   if (j.inst !== "piano") {
     // Cân lại chỗ to nhỏ thất thường của người chơi, chừa lại một phần cho tự nhiên
-    const env = envelope(heard(ch, j.midi), 0.25);
+    // Hai lượt: lượt đầu kéo cả nốt về một mức, lượt sau làm êm chỗ rung mạnh nhẹ nhanh
+    for (const [win, power] of [[0.25, 0.95], [0.1, 0.7]]) {
+    const env = envelope(heard(ch, j.midi), win);
     const usual = [...env.slice(10, 450)].sort((a, b) => a - b)[220];
-    const gain = Array.from(env, (v) => Math.max(0.3, Math.min(4, usual / v)) ** 0.95);
+    const gain = Array.from(env, (v) => Math.max(0.3, Math.min(4, usual / v)) ** power);
     for (let i = 0; i < 5; i++) gain[i] = gain[5];
     for (const x of ch) for (let i = 0; i < x.length; i++) {
       const k = Math.min(gain.length - 1.001, i / 480);
       const a = Math.floor(k);
       x[i] *= gain[a] + (gain[a + 1] - gain[a]) * (k - a);
+    }
     }
     const lv = envelope(heard(ch, j.midi), 0.4).slice(5, 450);
     const g = LEVEL / (lv.reduce((a, b) => a + b, 0) / lv.length);
