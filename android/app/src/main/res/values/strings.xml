@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Violit</string>
+    <string name="sc_tuner">Lên dây</string>
+    <string name="sc_ensemble">Hòa tấu</string>
+    <string name="sc_practice">Luyện tập</string>
+</resources>

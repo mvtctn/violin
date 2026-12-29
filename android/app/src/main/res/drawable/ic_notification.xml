@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tệp sinh tự động bởi scripts/build-android-icons.mjs, đừng sửa tay -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="512" android:viewportHeight="512">
+<group android:translateX="-12.8" android:translateY="-12.8" android:scaleX="1.05" android:scaleY="1.05">
+<group android:translateX="256" android:translateY="256" android:rotation="32" android:scaleX="0.9" android:scaleY="0.9">
+<group android:translateY="-223">
+<group android:scaleX="0.86">
+<path android:pathData="M0 150 C44 150 78 164 79 204 C80 230 72 242 64 248 C50 256 46 272 48 290 C50 304 58 312 70 318 C88 330 96 350 95 376 C94 418 54 446 0 446 C-54 446 -94 418 -95 376 C-96 350 -88 330 -70 318 C-58 312 -50 304 -48 290 C-46 272 -50 256 -64 248 C-72 242 -80 230 -79 204 C-78 164 -44 150 0 150 Z" android:fillColor="#FFFFFF"/>
+</group>
+<path android:pathData="M-10 40 L10 40 L11 152 L-11 152 Z" android:fillColor="#FFFFFF"/>
+<path android:pathData="M-9 18 L9 18 L10 56 L-10 56 Z" android:fillColor="#FFFFFF"/>
+<path android:pathData="M-17 14a17 17 0 1 0 34 0a17 17 0 1 0 -34 0Z" android:fillColor="#FFFFFF"/>
+<path android:pathData="M-24 26h15v7h-15Z M9 26h15v7h-15Z M-24 42h15v7h-15Z M9 42h15v7h-15Z" android:fillColor="#FFFFFF"/>
+</group>
+</group>
+</group>
+</vector>
