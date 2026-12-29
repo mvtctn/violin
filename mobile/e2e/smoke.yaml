@@ -21,13 +21,14 @@ appId: app.vigebit.violin
 - takeScreenshot: 04-practice
 - tapOn: "Ensemble"
 - waitForAnimationToEnd
-- assertVisible: "Play.*"
+- assertVisible: "Play"
 - takeScreenshot: 05-ensemble
-- tapOn: "Play.*"
-- extendedWaitUntil: { visible: "Pause.*", timeout: 30000 }
+# Phải khớp đúng chữ "Play": "Play.*" trúng cả thanh "Playback timeline"
+- tapOn: "Play"
+- extendedWaitUntil: { visible: "Pause", timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 06-ensemble-playing
-- tapOn: "Pause.*"
+- tapOn: "Pause"
 - runFlow: { file: open.yaml, env: { P: tuner } }
 - runFlow: { file: open.yaml, env: { P: hero } }
 - runFlow: { file: open.yaml, env: { P: intonation } }

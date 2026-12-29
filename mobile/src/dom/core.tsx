@@ -78,7 +78,9 @@ const isInlineBox = (n: ReactNode) => {
 };
 
 /** JSX của web xuống dòng giữa các đoạn: gom khoảng trắng thừa như trình duyệt. */
-const tidy = (n: ReactNode) => (typeof n === "string" ? n.replace(/[ \t]*\n\s*/g, " ") : n);
+/** iOS vẽ ▶ thành biểu tượng màu xanh, nên phải ghi rõ đây là chữ. */
+const plain = (s: string) => (Platform.OS === "ios" ? s.replace(/[▶◀](?!\uFE0E)/g, "$&\uFE0E") : s);
+const tidy = (n: ReactNode) => (typeof n === "string" ? plain(n.replace(/[ \t]*\n\s*/g, " ")) : n);
 
 /** Sự kiện giống trình duyệt, đủ cho mã dùng chung. */
 export function event(e: GestureResponderEvent | null, target: unknown, extra: Style = {}) {
