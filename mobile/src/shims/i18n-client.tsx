@@ -1,9 +1,9 @@
-import { getLocales } from "expo-localization";
 import { useMemo, useSyncExternalStore } from "react";
 import { makeT, type Lang, type TFn } from "@/i18n/dict";
 
 const saved = localStorage.getItem("lang");
-let lang: Lang = saved === "vi" || saved === "en" ? saved : getLocales()[0]?.languageCode === "vi" ? "vi" : "en";
+// Mặc định tiếng Anh, dù điện thoại đặt tiếng gì
+let lang: Lang = saved === "vi" ? "vi" : "en";
 const listeners = new Set<() => void>();
 export const getLang = () => lang;
 export function setLang(l: Lang) {

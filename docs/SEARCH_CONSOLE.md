@@ -85,7 +85,7 @@ Mã nguồn ở `src/app/sitemap.ts`; `src/app/robots.ts` đã khai báo địa 
 
 - Các trang công khai: trang chủ, kho bản nhạc, nghe nhạc, giáo trình, học thử, lên dây, máy đếm nhịp, âm giai, đăng nhập.
 - Trang riêng của từng bản nhạc, kèm ngày đưa lên.
-- Mỗi trang có bản tiếng Việt và tiếng Anh (`?lang=en`), nối với nhau bằng `hreflang`.
+- Mỗi trang có bản tiếng Anh (mặc định) và tiếng Việt (`?lang=vi`), nối với nhau bằng `hreflang`.
 
 Thêm trang công khai cố định mới thì thêm một dòng `bothLanguages("/duong-dan", ...)` vào `staticRoutes`.
 

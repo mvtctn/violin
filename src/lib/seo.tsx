@@ -35,15 +35,15 @@ const FAQ_EN = [
 export const FAQ = FAQ_VI;
 export const faqFor = (lang: Lang) => (lang === "en" ? FAQ_EN : FAQ_VI);
 
-/** Địa chỉ chính thức của một trang theo ngôn ngữ: tiếng Việt không có tham số, tiếng Anh là `?lang=en`. */
-export const langPath = (path: string, lang: Lang) => (lang === "en" ? `${path}?lang=en` : path);
+/** Địa chỉ chính thức của một trang theo ngôn ngữ: tiếng Anh (mặc định) không có tham số, tiếng Việt là `?lang=vi`. */
+export const langPath = (path: string, lang: Lang) => (lang === "vi" ? `${path}?lang=vi` : path);
 
 /**
  * Canonical và hreflang. `lang` là ngôn ngữ ghi trên địa chỉ (`urlLang()`), không phải ngôn ngữ trong cookie.
- * Mỗi bản dịch phải tự nhận mình là canonical, nếu không Google bỏ qua hreflang và không lập chỉ mục bản tiếng Anh.
+ * Mỗi bản dịch phải tự nhận mình là canonical, nếu không Google bỏ qua hreflang và không lập chỉ mục bản tiếng Việt.
  */
 export function alternates(path: string, lang: Lang) {
-  return { canonical: langPath(path, lang), languages: { vi: path, en: langPath(path, "en"), "x-default": path } };
+  return { canonical: langPath(path, lang), languages: { en: path, vi: langPath(path, "vi"), "x-default": path } };
 }
 
 export function orgJsonLd(lang: Lang = "vi") {

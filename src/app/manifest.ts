@@ -6,10 +6,10 @@ const icons = [{ src: "/icons/96", sizes: "96x96", type: "image/png" }];
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Violit – Học Violin & Hòa tấu",
+    name: "Violit – Learn Violin & Play Along",
     short_name: "Violit",
-    description: "Violit: Thắp sáng tiếng đàn của bạn. Học violin online song ngữ VI/EN, tuner, hòa tấu mẫu thật, lớp học và chứng chỉ.",
-    lang: "vi",
+    description: "Learn violin online in English or Vietnamese: tuner, play-along with real samples, classes and certificates.",
+    lang: "en",
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",
@@ -28,9 +28,9 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/512?maskable=1", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "Tuner lên dây", url: "/tuner", icons },
-      { name: "Hòa tấu", url: "/ensemble", icons },
-      { name: "Luyện tập", url: "/practice", icons },
+      { name: "Tuner", url: "/tuner", icons },
+      { name: "Ensemble", url: "/ensemble", icons },
+      { name: "Practice", url: "/practice", icons },
     ],
   };
 }

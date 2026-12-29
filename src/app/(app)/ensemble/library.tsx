@@ -339,13 +339,13 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
     <div
       data-tablet-fit={guest ? undefined : ""}
       className={`grid h-full min-h-0 grid-cols-1 gap-3 xl:grid-cols-[1fr_320px] xl:grid-rows-1 ${
-        guest ? "grid-rows-[auto_1fr]" : "grid-rows-[auto_1fr] md:max-xl:grid-rows-[minmax(0,auto)_minmax(min(180px,30%),1fr)]"
+        guest ? "grid-rows-[auto_1fr]" : "grid-rows-[minmax(0,1fr)] md:max-xl:grid-rows-[minmax(0,auto)_minmax(min(180px,30%),1fr)]"
       }`}
     >
       {/* Cột trái: Trình phát */}
       {/* Máy tính bảng: trình phát co lại để nút phát luôn hiện. Khách cuộn được trang nên giới hạn theo màn hình,
           học viên không cuộn được nên giới hạn theo phần còn lại sau khi chừa chỗ cho danh sách */}
-      <div className={`min-h-0 min-w-0 md:max-xl:flex md:max-xl:flex-col ${guest ? "md:max-xl:max-h-[calc(100dvh-135px-var(--sat))] short:max-h-none" : ""}`}>
+      <div className={`min-h-0 min-w-0 max-xl:flex max-xl:flex-col max-md:h-full ${guest ? "md:max-xl:max-h-[calc(100dvh-135px-var(--sat))] short:max-h-none" : ""}`}>
         {(loading || failed) && (
           <p role="status" className="card mb-2 px-3 py-1.5 text-center text-xs text-muted">
             {loading ? t("c.loading") : t("c.errGeneric")}

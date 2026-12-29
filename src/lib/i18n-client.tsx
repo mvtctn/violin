@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useMemo, useTransition } from "
 import { useRouter } from "next/navigation";
 import { makeT, type Lang, type TFn } from "@/i18n/dict";
 
-const Ctx = createContext<Lang>("vi");
+const Ctx = createContext<Lang>("en");
 
 export function LangProvider({ lang, children }: { lang: Lang; children: React.ReactNode }) {
   return <Ctx.Provider value={lang}>{children}</Ctx.Provider>;
