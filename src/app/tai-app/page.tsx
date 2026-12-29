@@ -25,13 +25,13 @@ const ANDROID_VI: Step[] = [
   ["Tải tệp APK", "Bấm “Tải cho Android”. Nếu Chrome hỏi về tệp có thể gây hại, chọn Vẫn tải xuống. Chrome hỏi vậy với mọi tệp APK."],
   ["Mở tệp vừa tải", "Bấm vào thông báo tải xong, hoặc mở ứng dụng Tệp → Tải xuống → violit."],
   ["Cho phép cài", "Lần đầu máy sẽ chặn. Bấm Cài đặt, bật “Cho phép từ nguồn này”, rồi quay lại."],
-  ["Bấm Cài đặt", "Cài xong thì mở Violit và đăng nhập như trên web. Sau đó bạn nên tắt lại quyền ở bước 3."],
+  ["Bấm Cài đặt", "Mở Violit và bấm đăng nhập: trình duyệt hiện ra, đăng nhập như trên web rồi bấm Tiếp tục. Sau đó bạn nên tắt lại quyền ở bước 3."],
 ];
 const ANDROID_EN: Step[] = [
   ["Download the APK", "Tap “Download for Android”. If Chrome warns that the file might be harmful, choose Download anyway. Chrome shows this for every APK file."],
   ["Open the file", "Tap the download notification, or open Files → Downloads → violit."],
   ["Allow the install", "Your phone blocks it the first time. Tap Settings, turn on “Allow from this source”, then go back."],
-  ["Tap Install", "Open Violit and sign in as you do on the web. Afterwards, it's best to turn off the permission from step 3."],
+  ["Tap Install", "Open Violit and tap Sign in: your browser opens, sign in as you do on the web, then tap Continue. Afterwards, it's best to turn off the permission from step 3."],
 ];
 const IPHONE_VI: Step[] = [
   ["Mở trang này bằng Safari", "Trình duyệt bên trong Facebook, Zalo… không cài được."],
@@ -48,14 +48,14 @@ const IPHONE_EN: Step[] = [
 const HELP_VI: [string, string][] = [
   ["Bấm tải mà không có gì xảy ra", "Nếu bạn mở trang từ Zalo hoặc Facebook, hãy bấm nút ⋯ rồi chọn mở bằng Chrome, sau đó tải lại."],
   ["Máy Samsung báo bị Auto Blocker (Tự động chặn) chặn", "Bạn không cần tắt tính năng bảo vệ này. Mở trang bằng Chrome, bấm ⋮ → Thêm vào màn hình chính. Cách này dùng được như ứng dụng."],
-  ["Có thanh địa chỉ ở trên cùng", "Kiểm tra mạng, đóng hẳn ứng dụng rồi mở lại. Máy cần có Chrome bản mới."],
-  ["Cập nhật thế nào?", "Bài học và tính năng mới tự có khi mở ứng dụng. Khi nào cần tải lại tệp APK, số phiên bản trên trang này sẽ thay đổi."],
+  ["Ứng dụng không nghe được tiếng đàn", "Mở Cài đặt của máy → Ứng dụng → Violit → Quyền, rồi cho phép Micro."],
+  ["Cập nhật thế nào?", "Khi số phiên bản trên trang này mới hơn bản đang cài, tải tệp APK mới và cài đè lên. Tài khoản và tiến độ vẫn giữ nguyên."],
 ];
 const HELP_EN: [string, string][] = [
   ["Nothing happens when I tap Download", "If you opened this page inside Zalo or Facebook, tap ⋯, choose to open it in Chrome, and download again."],
   ["My Samsung says Auto Blocker stopped it", "You don't need to turn that protection off. Open this page in Chrome and tap ⋮ → Add to Home screen. It works like the app."],
-  ["There's an address bar at the top", "Check your connection, close the app fully and open it again. You need an up-to-date Chrome."],
-  ["How do I update?", "New lessons and features appear when you open the app. If you ever need a new APK, the version number on this page will change."],
+  ["The app can't hear my violin", "Open your phone's Settings → Apps → Violit → Permissions and allow the microphone."],
+  ["How do I update?", "When the version on this page is newer than the one you have, download the new APK and install it over the old one. Your account and progress are kept."],
 ];
 
 function Steps({ items }: { items: Step[] }) {

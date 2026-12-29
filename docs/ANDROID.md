@@ -3,7 +3,7 @@
 Có hai bản, cùng mã ứng dụng và cùng khóa ký nên bản mới cài đè lên bản cũ:
 
 - **2.x, native** (`mobile/`): React Native, dùng chung cho Android và iPhone.
-- **1.x, vỏ web** (`android/`): bản đang cho tải tới khi 2.x được phát hành.
+- **1.x, vỏ web** (`android/`): bản cũ, giữ lại để tham khảo. Đừng phát hành tiếp: `versionCode` thấp hơn nên không cài đè được lên 2.x.
 
 ## Bản native (`mobile/`)
 
@@ -26,7 +26,7 @@ cd mobile && npm ci && bash build.sh arm64-v8a,armeabi-v7a
 
 APK nằm ở `E:/vb/mobile/android/app/build/outputs/apk/release/app-release.apk`. Thêm `EXPO_PUBLIC_SITE=http://localhost:3000` và `x86_64` để thử trên máy ảo; bản phát hành **không** đặt biến này.
 
-Mỗi lần phát hành: tăng `version` và `versionCode` trong `mobile/app.config.js`, **deploy trang web trước** (ứng dụng gọi API mới), rồi làm bước 2 và 3 ở mục Build bên dưới với `ANDROID_VERSION` mới.
+Mỗi lần phát hành: tăng `version` và `versionCode` trong `mobile/app.config.js`, **deploy trang web trước** (ứng dụng gọi API mới), rồi sửa `ANDROID_VERSION` trong `src/lib/android-app.ts` và làm bước 2, 3 ở mục Build bên dưới.
 
 ## Bản vỏ web (`android/`)
 
