@@ -173,7 +173,8 @@ const SOFT: Tone = [6800, -3];
 
 /** `gain` cân độ to các bè; `boost` đưa mức thu của từng bộ mẫu về cùng cỡ; `tone` = [tần số cắt cao, dB giảm ở vùng chói]. */
 const SF_SPECS: Record<SfKey, { pan: number; gain: number; reverb: number; boost: number; tone: Tone }> = {
-  violin: { pan: -0.25, gain: 0.85, reverb: 1.2, boost: 1.1, tone: [5600, -3, -5] },
+  // Vang nhiều thì nốt trước ngân dưới nốt sau, hai nốt kề nhau cọ vào nhau
+  violin: { pan: -0.25, gain: 0.85, reverb: 0.8, boost: 1.1, tone: [5600, -3, -5] },
   acoustic_grand_piano: { pan: 0, gain: 0.72, reverb: 0.75, boost: 0.6, tone: [15000, 0] },
   viola: { pan: 0.12, gain: 0.55, reverb: 0.9, boost: 1, tone: [7000, -2, -2] },
   cello: { pan: 0.3, gain: 0.78, reverb: 0.85, boost: 1.05, tone: [7500, -1] },

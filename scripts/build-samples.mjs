@@ -7,7 +7,8 @@
  * Cần ffmpeg: đặt biến FFMPEG trỏ tới tệp chạy. Dùng: node scripts/build-samples.mjs [thư mục bản gốc]
  */
 import { execFile } from "node:child_process";
-import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dirname, "..");
@@ -21,9 +22,10 @@ const midiOf = (n) => {
   const [, l, s, o] = /([A-G])(#?)(\d)/.exec(n);
   return 12 * (Number(o) + 1) + PC[l] + (s ? 1 : 0);
 };
+/** `clean`: lọc tiếng vĩ cọ dây. `skip`: bản thu rung gằn, bỏ đi để nốt đó lấy từ nốt bên cạnh. */
 /** VSCO ghi tên nốt viola và cello thấp hơn thật một quãng tám. */
 const SETS = [
-  { inst: "violin", repo: "sgossner/VSCO-2-CE", dir: "Strings/Solo Violin/Arco Vib/", re: /_([A-G]#?\d)_([pf])\.wav$/, up: 0, soft: "p" },
+  { inst: "violin", repo: "sgossner/VSCO-2-CE", dir: "Strings/Solo Violin/Arco Vib/", re: /_([A-G]#?\d)_([pf])\.wav$/, up: 0, soft: "p", clean: true, skip: ["A3"] },
   { inst: "viola", repo: "sgossner/VSCO-2-CE", dir: "Strings/Viola Section/susvib/", re: /_([A-G]#?\d)_v([12])_1\.wav$/, up: 12, soft: "1" },
   { inst: "cello", repo: "sgossner/VSCO-2-CE", dir: "Strings/Cello Section/susvib/", re: /_([A-G]#?\d)_v([13])_1\.wav$/, up: 12, soft: "1" },
   { inst: "piano", repo: "sfzinstruments/SalamanderGrandPiano", dir: "Samples/", re: /\/((?:A|C|D#|F#)[1-7])v(5|10)\.flac$/, up: 0, soft: "5" },
@@ -42,7 +44,7 @@ async function sources() {
     trees[s.repo] ??= (await (await fetch(`https://api.github.com/repos/${s.repo}/git/trees/HEAD?recursive=1`)).json()).tree;
     for (const f of trees[s.repo]) {
       const m = f.path.startsWith(s.dir) && s.re.exec(f.path);
-      if (m) jobs.push({ inst: s.inst, midi: midiOf(m[1]) + s.up, layer: m[2] === s.soft ? "p" : "f", file: join(RAW, s.inst, basename(f.path)), url: `https://raw.githubusercontent.com/${s.repo}/HEAD/${f.path.split("/").map(encodeURIComponent).join("/")}`, size: f.size });
+      if (m && !s.skip?.includes(m[1])) jobs.push({ inst: s.inst, midi: midiOf(m[1]) + s.up, layer: m[2] === s.soft ? "p" : "f", clean: s.clean, file: join(RAW, s.inst, basename(f.path)), url: `https://raw.githubusercontent.com/${s.repo}/HEAD/${f.path.split("/").map(encodeURIComponent).join("/")}`, size: f.size });
     }
   }
   await pool(jobs, 8, async (j) => {
@@ -123,6 +125,7 @@ function colour([l, r], midi) {
  * Kéo từng dải tần của mọi bản thu cùng nhạc cụ về một đường thẳng thoai thoải theo cao độ.
  */
 function matchColour(group) {
+  for (const j of group) j.lift = BANDS.map(() => 0);
   for (let pass = 0; pass < 3; pass++) {
     const seen = group.map((j) => colour(j.ch, j.midi));
     BANDS.forEach((f, b) => {
@@ -136,14 +139,87 @@ function matchColour(group) {
       if (pass === 0) group.line = { ...group.line, [b]: [mx, my, slope * 0.4] };
       const [x0, y0, k] = group.line[b];
       for (const [m, v, i] of pts) {
-        const want = y0 + k * (m - x0) + (group[i].layer === "f" ? (b > 2 ? 2 : 0) : 0);
-        const fix = Math.max(-9, Math.min(9, (want - v) * 0.7));
+        const j = group[i];
+        // Nốt thấp nhiều họa âm sát nhau, vùng cao mạnh thì nghe rè: càng thấp càng cho tối hơn
+        const dark = j.clean && f > 2000 ? 1.5 + (f > 4000 ? 0.7 : 0.6) * Math.max(0, Math.min(10, 72 - m)) : 0;
+        const want = y0 + k * (m - x0) + (j.layer === "f" ? (b > 2 ? 2 : 0) : 0) - dark;
+        let fix = Math.max(-9, Math.min(9, (want - v) * 0.7));
+        // Nâng vùng cao của bản thu là nâng cả tiếng vĩ cọ dây, nên chỉ được nâng rất ít
+        if (j.clean && f > 1000) fix = Math.min(fix, (m > 69 ? 5 : f > 2000 ? 2.5 : 2) - j.lift[b]);
+        j.lift[b] += fix;
         group[i].ch = group[i].ch.map((x) => filter(x, "peak", f, fix));
       }
     });
   }
   const left = group.map((j) => colour(j.ch, j.midi));
   return BANDS.map((f, b) => `${f}Hz ${Math.max(...left.map((c, i) => (c[b] === null ? 0 : Math.abs(c[b] - group.line[b][1] - group.line[b][2] * (group[i].midi - group.line[b][0]))))).toFixed(1)}`).join(", ");
+}
+
+/**
+ * Bỏ tiếng vĩ cọ dây: tiếng đàn lặp lại đều theo từng chu kỳ rung của dây, tiếng cọ thì không.
+ * Bám theo chu kỳ (kể cả lúc rung ngón) rồi lấy trung bình vài chu kỳ liền nhau.
+ */
+function deRasp(ch, midi) {
+  const P0 = SR / (440 * 2 ** ((midi - 69) / 12));
+  const x = ch[0].map((v, i) => (v + ch[1][i]) / 2);
+  const y = filter(filter(x, "low", 2200), "high", 120);
+  const hop = 240, W = Math.round(P0 * 3), n = Math.floor(x.length / hop);
+  const lags = [];
+  for (let L = Math.floor(P0 * 0.95); L <= Math.ceil(P0 * 1.05); L++) lags.push(L);
+  const raw = Array.from({ length: n }, (_, h) => {
+    const o = h * hop - (W >> 1);
+    if (o < 0 || o + W + P0 * 1.1 > x.length) return P0;
+    const cc = lags.map((L) => {
+      let ab = 0, bb = 0;
+      for (let i = 0; i < W; i++) { ab += y[o + i] * y[o + i + L]; bb += y[o + i + L] ** 2; }
+      return ab / Math.sqrt(bb + 1e-12);
+    });
+    let k = 0;
+    cc.forEach((v, i) => { if (v > cc[k]) k = i; });
+    if (k === 0 || k === cc.length - 1) return P0;
+    return lags[k] + (cc[k - 1] - cc[k + 1]) / (2 * (cc[k - 1] - 2 * cc[k] + cc[k + 1]) || 1);
+  });
+  // Chu kỳ đổi từ từ: lấy số giữa rồi làm mượt
+  const med = raw.map((_, i) => { const a = raw.slice(Math.max(0, i - 3), i + 4).sort((p, q) => p - q); return a[a.length >> 1]; });
+  const per = med.map((_, i) => { const a = med.slice(Math.max(0, i - 2), i + 3); return a.reduce((p, q) => p + q, 0) / a.length; });
+  const at = (t) => { const k = Math.max(0, Math.min(n - 1.001, t / hop)), a = Math.floor(k); return per[a] + (per[a + 1] - per[a]) * (k - a); };
+  const cubic = (z, t) => {
+    const i = Math.floor(t), f = t - i;
+    if (i < 1 || i + 2 >= z.length) return 0;
+    const [a, b, c, d] = [z[i - 1], z[i], z[i + 1], z[i + 2]];
+    return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
+  };
+  const out = ch.map((z) => new Float32Array(z.length));
+  for (let i = 0; i < x.length; i++) {
+    // Chu kỳ đo từ i tới i + P nên ứng với thời điểm giữa hai đầu
+    const f1 = i + at(i), b1 = i - at(i - P0), f2 = f1 + at(f1), b2 = b1 - at(b1 - P0);
+    const pts = [[i, 3], [f1, 2], [b1, 2], [f2, 1], [b2, 1]].filter(([t]) => t >= 1 && t < x.length - 3);
+    const w = pts.reduce((a, q) => a + q[1], 0) || 1;
+    ch.forEach((z, k) => { out[k][i] = pts.reduce((a, [t, g]) => a + g * (t === i ? z[i] : cubic(z, t)), 0) / w; });
+  }
+  return out;
+}
+
+/** Tạp âm nằm giữa các họa âm ở 1-4 kHz so với chính các họa âm (dB): càng cao thì tiếng càng rè. */
+function rasp([l, r], midi) {
+  const x = l.map((v, i) => (v + r[i]) / 2);
+  const y = filter(filter(x, "high", 1000), "low", 4000);
+  const P = SR / (440 * 2 ** ((midi - 69) / 12));
+  // Trừ chính nó lùi một chu kỳ: họa âm mất đi, tạp âm còn lại
+  let left = 0, all = 0;
+  for (let o = SR * 0.6; o < SR * 3.4; o += 2400) {
+    let best = Infinity, e = 0;
+    for (let i = 0; i < 2400; i++) e += y[o + i] ** 2;
+    for (let L = P * 0.97; L <= P * 1.03; L += 0.25) {
+      const a = Math.floor(L), k = L - a;
+      let d = 0;
+      for (let i = 0; i < 2400; i++) d += (y[o + i] - y[o + i + a] * (1 - k) - y[o + i + a + 1] * k) ** 2;
+      best = Math.min(best, d);
+    }
+    left += best / 2;
+    all += e;
+  }
+  return 10 * Math.log10(left / all);
 }
 
 /** Chỗ nối cho nốt ngân dài: hai thời điểm mà sóng âm giống nhau nhất, tính cả nhịp rung. */
@@ -285,7 +361,7 @@ async function finish(j) {
   const tmp = join(RAW, `${j.inst}-${j.midi}${j.layer}.f32`);
   writeFileSync(tmp, Buffer.from(pcm.buffer));
   const out = join(OUT, j.inst, `${j.midi}${j.layer}.mp3`);
-  await run(["-f", "f32le", "-ar", String(SR), "-ac", "2", "-i", tmp, "-ar", "44100", "-c:a", "libmp3lame", "-q:a", "3", out]);
+  await run(["-f", "f32le", "-ar", String(SR), "-ac", "2", "-i", tmp, "-ar", "44100", "-c:a", "libmp3lame", "-q:a", "5", out]);
   rmSync(tmp);
   j.meta = meta;
   delete j.ch;
@@ -295,6 +371,11 @@ async function finish(j) {
 const jobs = await sources();
 for (const s of SETS) mkdirSync(join(OUT, s.inst), { recursive: true });
 await pool(jobs, 6, prepare);
+for (const j of jobs.filter((q) => q.clean && q.midi < 74)) {
+  const before = rasp(j.ch, j.midi);
+  j.ch = deRasp(j.ch, j.midi);
+  console.log(j.inst, `${j.midi}${j.layer}`, `tạp âm ${before.toFixed(1)} -> ${rasp(j.ch, j.midi).toFixed(1)} dB`);
+}
 for (const s of SETS) if (s.inst !== "piano") console.log(s.inst, "màu tiếng còn lệch nhiều nhất (dB):", matchColour(jobs.filter((j) => j.inst === s.inst)));
 await pool(jobs, 6, finish);
 jobs.sort((a, b) => a.midi - b.midi || a.layer.localeCompare(b.layer));
@@ -302,7 +383,11 @@ jobs.sort((a, b) => a.midi - b.midi || a.layer.localeCompare(b.layer));
 const table = {};
 for (const s of SETS) table[s.inst] = Object.fromEntries(jobs.filter((j) => j.inst === s.inst).map((j) => [`${j.midi}${j.layer}`, j.meta]));
 const lines = SETS.map((s) => `  "${s.inst}": {${Object.entries(table[s.inst]).map(([k, v]) => `"${k}":${JSON.stringify(v)}`).join(",")}}`);
-writeFileSync(join(ROOT, "src", "lib", "audio", "real-samples.ts"), `/** Tạo tự động bởi scripts/build-samples.mjs: [độ lệch cao độ, đầu vòng lặp, cuối vòng lặp] của từng bản thu. */\nconst real = {\n${lines.join(",\n")}\n};\nexport default real;\n`);
+// Mã phiên bản gắn vào đường dẫn tải: tiếng đổi thì mã đổi, máy đang giữ tệp cũ mới chịu tải lại
+const hash = createHash("sha256");
+for (const j of jobs) hash.update(`${j.inst}${j.midi}${j.layer}`).update(readFileSync(join(OUT, j.inst, `${j.midi}${j.layer}.mp3`)));
+const rev = hash.digest("hex").slice(0, 8);
+writeFileSync(join(ROOT, "src", "lib", "audio", "real-samples.ts"), `/** Tạo tự động bởi scripts/build-samples.mjs: [độ lệch cao độ, đầu vòng lặp, cuối vòng lặp] của từng bản thu. */\nconst real = {\n${lines.join(",\n")}\n};\nexport default real;\n/** Đổi mỗi khi tệp tiếng đàn đổi. */\nexport const REV = "${rev}";\n`);
 writeFileSync(
   join(ROOT, "mobile", "src", "lib", "real-samples.ts"),
   `/** Tạo tự động bởi scripts/build-samples.mjs. */\nexport const REAL: Record<string, number> = {\n${jobs.map((j) => `  "/samples/real/${j.inst}/${j.midi}${j.layer}.mp3": require("../../../public/samples/real/${j.inst}/${j.midi}${j.layer}.mp3"),`).join("\n")}\n};\n`,
