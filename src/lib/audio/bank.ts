@@ -73,18 +73,15 @@ const BOW_IN = 0.045;
 const BOW_SKIP = 0.32;
 /** Nốt liền hơi: tiếng mới lẫn dần vào tiếng cũ. */
 const SLUR_IN = 0.045;
-/** Lúc vào nốt và lúc nhả nốt thì vùng cao chỉ mở ngần này so với giữa nốt. */
-const DULL_IN = 0.25;
-const DULL_OUT = 0.15;
-/** Vùng cao dịu xuống trước khi nhả nốt ngần này giây. */
-const DULL_LEAD = 0.05;
+/** Lúc vào nốt thì vùng cao chỉ mở ngần này so với giữa nốt. */
+const DULL_IN = 0.6;
 
 /** Rời nốt: nối sang nốt sau trên cùng vĩ, ngắt nhẹ trước nốt lặp lại, hoặc thả hơi cuối câu. Không ghi thì đổi vĩ liền tiếng. */
 export type NoteEnd = "slur" | "gap" | "breath";
-/** [phần độ dài giữ lại, giây lấn sang nốt sau, độ nhanh khi tắt] */
+/** [phần độ dài giữ lại, giây lấn sang nốt sau (âm là nhả sớm), độ nhanh khi tắt] */
 const ENDS: Record<NoteEnd | "bow", readonly [number, number, number]> = {
   // Tiếng cũ nhường đúng lúc tiếng mới dâng lên: hai nốt kề nhau chồng lên nhau thì họa âm cọ vào nhau, nghe rè
-  bow: [1, 0, 0.03],
+  bow: [1, -0.02, 0.035],
   slur: [1, 0.01, 0.025],
   gap: [0.97, 0, 0.09],
   breath: [0.96, 0, 0.14],
@@ -128,18 +125,15 @@ export class Bank {
       g.gain.linearRampToValueAtTime(amp, t + rise);
     } else g.gain.setValueAtTime(amp, t);
     const chain: AudioNode[] = [src];
-    let tone: AudioParam | null = null;
-    let lpOpen = 0;
     if (this.bowed) {
       // Kéo nhẹ thì tiếng tối hơn, kéo mạnh thì sáng hơn; càng lên cao càng cắt bớt họa âm vì tai nghe rất gắt ở 2-5 kHz
       const lp = c.createBiquadFilter();
       lp.type = "lowpass";
       lp.Q.value = 0.5;
-      lpOpen = Math.max(2400, 2000 * 2 ** (velocity / 48 - (0.35 * Math.max(0, note - 67)) / 12));
-      tone = lp.frequency;
+      const lpOpen = Math.max(2400, 2000 * 2 ** (velocity / 48 - (0.35 * Math.max(0, note - 67)) / 12));
       // Vĩ vừa chạm dây thì nhiều tiếng cọ: vào tiếng tối rồi sáng dần
-      tone.setValueAtTime(lpOpen * DULL_IN, t);
-      tone.setTargetAtTime(lpOpen, t + 0.03, 0.05);
+      lp.frequency.setValueAtTime(lpOpen * DULL_IN, t);
+      lp.frequency.setTargetAtTime(lpOpen, t + 0.03, 0.05);
       chain.push(lp);
       if (duration > SWELL) {
         const sw = c.createGain();
@@ -167,12 +161,7 @@ export class Bank {
       const s = Math.max(c.currentTime, at ?? 0, t);
       g.gain.cancelScheduledValues(s);
       g.gain.setTargetAtTime(0, s, tau);
-      // Vùng cao tắt trước, phần ấm tắt sau, nên cuối nốt êm mà không rè
-      if (tone) {
-        const d = Math.max(c.currentTime, t + 0.1, s - DULL_LEAD);
-        tone.cancelScheduledValues(d);
-        tone.setTargetAtTime(lpOpen * DULL_OUT, d, 0.03);
-      }
+      // Không khép vùng cao lúc nhả: màu tiếng đổi nhanh ở cuối nốt nghe như bị vặn
       src.stop(s + tau * 8);
     };
     stop(t + (this.bowed ? duration * keep + (duration > 0.2 ? over : 0) : duration));
