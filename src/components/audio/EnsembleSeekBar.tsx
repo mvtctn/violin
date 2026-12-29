@@ -177,6 +177,7 @@ export function EnsembleSeekBar({
           <div
             ref={fillRef}
             className="absolute inset-0 origin-left bg-gradient-to-r from-gold to-rose"
+            style={{ transform: "scaleX(0)" }} // trước khi trang chạy; sau đó draw() sửa thẳng
           />
         </div>
 

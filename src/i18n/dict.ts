@@ -449,7 +449,7 @@ const vi = {
   "st.suspText": "Bạn chưa thể dùng Violit bằng tài khoản này. Nếu cho rằng có nhầm lẫn, hãy liên hệ quản trị viên.",
   "st.maintTitle": "Violit đang bảo trì",
   "st.maintText": "Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.",
-  "lg.loadErr": "Chưa tải được dịch vụ đăng nhập.",
+  "lg.loadErr": "Chưa tải được dịch vụ đăng nhập. Kiểm tra mạng, tắt trình chặn quảng cáo cho trang này rồi bấm lại.",
 
   "m.finger": "ngón {n}",
   "m.open": "dây buông",
@@ -1335,7 +1335,7 @@ const en: Record<Key, string> = {
   "st.suspText": "You cannot use Violit with this account right now. If you think this is a mistake, contact an administrator.",
   "st.maintTitle": "Violit is under maintenance",
   "st.maintText": "We are upgrading the system. Please come back in a few minutes.",
-  "lg.loadErr": "The sign-in service has not loaded yet.",
+  "lg.loadErr": "The sign-in service could not load. Check your connection, turn off any ad blocker for this page, then try again.",
 
   "m.finger": "finger {n}",
   "m.open": "open string",

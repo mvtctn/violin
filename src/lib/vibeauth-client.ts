@@ -59,6 +59,33 @@ export async function waitForVibeAuth(timeoutMs = 5000) {
   return window.VibeAuth ?? null;
 }
 
+let loading: Promise<VibeAuthApi> | null = null;
+
+/**
+ * Có sẵn thì dùng luôn, chưa có thì tải script đăng nhập. Hỏng thì lần gọi sau tải lại từ đầu:
+ * mạng chập chờn hay trình chặn quảng cáo làm hỏng lần tải đầu không được khóa luôn nút đăng nhập.
+ */
+export function loadVibeAuth(timeoutMs = 15_000): Promise<VibeAuthApi> {
+  if (window.VibeAuth) return Promise.resolve(window.VibeAuth);
+  loading ??= new Promise<VibeAuthApi>((done, fail) => {
+    const s = document.createElement("script");
+    const end = (ok: boolean) => {
+      clearTimeout(timer);
+      loading = null;
+      if (ok && window.VibeAuth) return done(window.VibeAuth);
+      s.remove();
+      fail(new Error("vibeauth_unavailable"));
+    };
+    const timer = setTimeout(() => end(false), timeoutMs);
+    s.onload = () => end(true);
+    s.onerror = () => end(false);
+    // Script tự đọc data-owner, data-app từ thẻ của chính nó
+    for (const [k, v] of Object.entries(VIBEAUTH_SCRIPT_PROPS)) s.setAttribute(k, v);
+    document.head.append(s);
+  });
+  return loading;
+}
+
 export async function signOutEverywhere() {
   await fetch("/api/auth/session", { method: "DELETE" }).catch(() => null);
   const api = await waitForVibeAuth(2000);

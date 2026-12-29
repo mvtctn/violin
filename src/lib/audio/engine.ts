@@ -114,6 +114,13 @@ const SF_GAIN = 5;
 type Pack = Map<number, { name: string; b64: string }>;
 const packs: Partial<Record<SfKey, Promise<Pack>>> = {};
 
+/** Safari trước 16.4 chưa có DecompressionStream: giải nén bằng fflate có sẵn trong three, chỉ tải khi cần. */
+async function gunzipText(res: Response): Promise<string> {
+  if (typeof DecompressionStream !== "undefined" && res.body) return new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).text();
+  const [{ gunzipSync }, zipped] = await Promise.all([import("three/examples/jsm/libs/fflate.module.js"), res.arrayBuffer()]);
+  return new TextDecoder().decode(gunzipSync(new Uint8Array(zipped)));
+}
+
 /** Tải bộ mẫu MIDI.js (mp3 dạng base64, nén gzip). Mới chỉ là mp3 khoảng 2 MB, nốt nào cần mới giải mã. */
 function loadPack(key: SfKey): Promise<Pack> {
   const hit = packs[key];
@@ -121,8 +128,8 @@ function loadPack(key: SfKey): Promise<Pack> {
   const url = `/samples/fluidr3/${key}-mp3.js.gz`;
   const p = (async () => {
     const res = await fetch(url);
-    if (!res.ok || !res.body) throw new Error(`Không tải được ${url}`);
-    const js = await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).text();
+    if (!res.ok) throw new Error(`Không tải được ${url}`);
+    const js = await gunzipText(res);
     const out: Pack = new Map();
     for (const [, name, b64] of js.matchAll(/"([A-G]b?-?\d)":\s*"data:audio\/mp3;base64,([^"]+)"/g)) out.set(noteToMidi(name), { name, b64 });
     if (!out.size) throw new Error(`Bộ mẫu trống ${url}`);

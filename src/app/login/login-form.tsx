@@ -1,8 +1,7 @@
 "use client";
-import Script from "next/script";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { establishServerSession, VIBEAUTH_SCRIPT_PROPS, vibeAuth, waitForVibeAuth } from "@/lib/vibeauth-client";
+import { establishServerSession, loadVibeAuth, vibeAuth } from "@/lib/vibeauth-client";
 import { trackThen } from "@/lib/analytics-client";
 import { useT } from "@/lib/i18n-client";
 import { safeNext } from "@/lib/safe-next";
@@ -55,8 +54,8 @@ export function LoginForm({ next = null }: { next?: string | null }) {
     setError(null);
     try {
       await fn();
-    } catch {
-      setError(t("c.errGeneric"));
+    } catch (e) {
+      setError(t(e instanceof Error && e.message === "lg.loadErr" ? "lg.loadErr" : "c.errGeneric"));
     } finally {
       setBusy(false);
     }
@@ -65,7 +64,6 @@ export function LoginForm({ next = null }: { next?: string | null }) {
   const onLoad = useCallback(() => {
     if (inited.current || typeof window === "undefined" || !window.VibeAuth) return;
     inited.current = true;
-    setReady(true);
     const params = new URLSearchParams(window.location.search);
     if (params.has("logged_out")) {
       const hasOAuthReturn =
@@ -88,23 +86,29 @@ export function LoginForm({ next = null }: { next?: string | null }) {
       .catch(() => undefined);
   }, [finish]);
 
+  // Nút bấm được ngay khi trang chạy, không đợi script: script tải hỏng thì bấm nút là tải lại
   useEffect(() => {
-    if (window.VibeAuth) {
-      onLoad();
-      return;
-    }
-    let cancelled = false;
-    waitForVibeAuth(8000).then((api) => {
-      if (!cancelled && api) onLoad();
-    });
+    let gone = false;
+    setReady(true);
+    loadVibeAuth().then(
+      () => !gone && onLoad(),
+      () => undefined,
+    );
     return () => {
-      cancelled = true;
+      gone = true;
     };
   }, [onLoad]);
 
+  /** Script đăng nhập, tải lại nếu lần trước hỏng. */
+  const service = async () => {
+    const api = await loadVibeAuth().catch(() => null);
+    if (!api) throw new Error("lg.loadErr");
+    onLoad();
+    return api;
+  };
+
   return (
     <div className="card flex flex-col gap-4 p-6">
-      <Script {...VIBEAUTH_SCRIPT_PROPS} strategy="afterInteractive" onLoad={onLoad} onError={() => setError(t("lg.loadErr"))} />
       <button
         type="button"
         disabled={!ready || busy}
@@ -116,7 +120,7 @@ export function LoginForm({ next = null }: { next?: string | null }) {
               window.history.replaceState({}, "", url.pathname + url.search + url.hash);
             }
             rememberNext(next);
-            await vibeAuth().signInWithGoogle();
+            await (await service()).signInWithGoogle();
           })
         }
         className="btn btn-ghost w-full bg-white/5 py-3"
@@ -138,7 +142,7 @@ export function LoginForm({ next = null }: { next?: string | null }) {
           onSubmit={(e) => {
             e.preventDefault();
             run(async () => {
-              await vibeAuth().sendOtp(email.trim());
+              await (await service()).sendOtp(email.trim());
               setStep("code");
             });
           }}
@@ -154,7 +158,7 @@ export function LoginForm({ next = null }: { next?: string | null }) {
           onSubmit={(e) => {
             e.preventDefault();
             run(async () => {
-              await vibeAuth().verifyOtp(email.trim(), code.trim());
+              await (await service()).verifyOtp(email.trim(), code.trim());
               await finish();
             });
           }}
