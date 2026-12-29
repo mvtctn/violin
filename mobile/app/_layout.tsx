@@ -2,10 +2,10 @@ import { BeVietnamPro_400Regular, BeVietnamPro_500Medium, BeVietnamPro_600SemiBo
 import { NotoMusic_400Regular } from "@expo-google-fonts/noto-music";
 import { useFonts } from "expo-font";
 import * as Notifications from "expo-notifications";
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { View } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { BadgeToast } from "@/components/BadgeToast";
@@ -29,6 +29,13 @@ function Shell() {
   const { data, signedIn } = useApp();
   const bg = light ? "#FAF6EE" : "#171020";
   useEffect(refreshAll, [lang]);
+  // Đăng nhập hay đăng xuất xong thì màn hình đang mở bị gỡ. Phải tự chuyển trang, vì trên iOS trình duyệt không mở violit://auth nên không ai chuyển giúp.
+  const was = useRef(signedIn);
+  useEffect(() => {
+    if (was.current === signedIn) return;
+    was.current = signedIn;
+    router.replace(signedIn ? "/dashboard" : "/login");
+  }, [signedIn]);
   // Lịch tập đổi ở máy nào thì lời nhắc trên điện thoại này cũng đổi theo
   const schedule = JSON.stringify(data?.schedule ?? null);
   useEffect(() => {
