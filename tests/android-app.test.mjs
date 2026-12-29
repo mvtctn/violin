@@ -21,9 +21,8 @@ test("mã ứng dụng và tên miền khớp giữa trang web và dự án Andr
 });
 
 test("trang tải ứng dụng: phiên bản khớp dự án Android, APK nằm ở GitHub chứ không nằm trong gói web", async () => {
-  const gradle = await read("build.gradle.kts");
-  assert.equal(/versionName = "([^"]+)"/.exec(gradle)[1], ANDROID_VERSION);
-  assert.equal(/minSdk = (\d+)/.exec(gradle)[1], "26");
+  const config = await readFile(new URL("../mobile/app.config.js", import.meta.url), "utf8");
+  assert.equal(/\bversion: "([^"]+)"/.exec(config)[1], ANDROID_VERSION);
   assert.equal(ANDROID_MIN, "8.0"); // API 26
   assert.ok(ANDROID_APK.startsWith("https://github.com/") && ANDROID_APK.endsWith(`/android-v${ANDROID_VERSION}/violit-${ANDROID_VERSION}.apk`));
   const files = await readdir(new URL("../public", import.meta.url), { recursive: true });
