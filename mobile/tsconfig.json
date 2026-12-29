@@ -20,7 +20,6 @@
       "@/lib/audio/pitch": ["./src/shims/pitch.ts"],
       "@/*": ["../src/*"],
       "~/*": ["./src/*"],
-      "smplr": ["./src/shims/smplr.ts"],
       "react": ["./node_modules/@types/react"],
       "react/*": ["./node_modules/@types/react/*"],
       "three/examples/jsm/libs/fflate.module.js": ["./node_modules/fflate"]

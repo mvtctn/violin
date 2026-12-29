@@ -1,296 +1,313 @@
 #!/usr/bin/env node
 /**
- * Tải mẫu thu thật có giấy phép mở (VSCO-2-CE CC0, Salamander Grand Piano CC-BY 3.0, OpenAIR CC-BY)
- * và chuyển đổi bằng ffmpeg sang .webm (Opus 96kbps) + .m4a (AAC) gọn nhẹ (< 15 MB tổng).
+ * Dựng mẫu đàn thu thật cho phần hòa tấu, ghi vào public/samples/real/ và hai bảng liệt kê dùng trong mã.
+ *   violin, viola, cello: VSCO 2 Community Edition (CC0)     piano: Salamander Grand Piano V3, Alexander Holm (CC-BY 3.0)
+ * Mỗi nốt có bản nhẹ (p) và mạnh (f). Bản gốc (khoảng 300 MB) tải về .cache/raw-samples, không đưa lên git.
+ *
+ * Cần ffmpeg: đặt biến FFMPEG trỏ tới tệp chạy. Dùng: node scripts/build-samples.mjs [thư mục bản gốc]
  */
-import { execFileSync } from "node:child_process";
-import { createWriteStream, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { pipeline } from "node:stream/promises";
-import ffmpegPath from "ffmpeg-static";
+import { execFile } from "node:child_process";
+import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
 
-const ROOT = resolve(process.cwd());
-const CACHE = join(ROOT, ".cache", "raw-samples");
-const OUT = join(ROOT, "public", "samples");
+const ROOT = resolve(import.meta.dirname, "..");
+const RAW = resolve(process.argv[2] ?? join(ROOT, ".cache", "raw-samples"));
+const OUT = join(ROOT, "public", "samples", "real");
+const FF = process.env.FFMPEG || "ffmpeg";
+const SR = 48000;
 
-if (!ffmpegPath) throw new Error("ffmpeg-static binary not found");
+const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const midiOf = (n) => {
+  const [, l, s, o] = /([A-G])(#?)(\d)/.exec(n);
+  return 12 * (Number(o) + 1) + PC[l] + (s ? 1 : 0);
+};
+/** VSCO ghi tên nốt viola và cello thấp hơn thật một quãng tám. */
+const SETS = [
+  { inst: "violin", repo: "sgossner/VSCO-2-CE", dir: "Strings/Solo Violin/Arco Vib/", re: /_([A-G]#?\d)_([pf])\.wav$/, up: 0, soft: "p" },
+  { inst: "viola", repo: "sgossner/VSCO-2-CE", dir: "Strings/Viola Section/susvib/", re: /_([A-G]#?\d)_v([12])_1\.wav$/, up: 12, soft: "1" },
+  { inst: "cello", repo: "sgossner/VSCO-2-CE", dir: "Strings/Cello Section/susvib/", re: /_([A-G]#?\d)_v([13])_1\.wav$/, up: 12, soft: "1" },
+  { inst: "piano", repo: "sfzinstruments/SalamanderGrandPiano", dir: "Samples/", re: /\/((?:A|C|D#|F#)[1-7])v(5|10)\.flac$/, up: 0, soft: "5" },
+];
 
-const NOTE_MAP = { C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, F: 5, "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11 };
-const NAMES = ["C", "Cs", "D", "Ds", "E", "F", "Fs", "G", "Gs", "A", "As", "B"];
-
-function noteToMidi(name) {
-  const m = /^([A-Ga-g][#b]?)(-?\d+)$/.exec(name.trim());
-  if (!m) return null;
-  const pc = NOTE_MAP[m[1][0].toUpperCase() + m[1].slice(1)];
-  return pc === undefined ? null : (Number(m[2]) + 1) * 12 + pc;
+const run = (args) => new Promise((ok, no) => execFile(FF, ["-v", "error", "-y", ...args], { encoding: "buffer", maxBuffer: 1 << 28 }, (e, out) => (e ? no(e) : ok(out))));
+async function pool(items, n, fn) {
+  let i = 0;
+  await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) await fn(items[i++]); }));
 }
 
-function midiToFileNote(midi) {
-  const oct = Math.floor(midi / 12) - 1;
-  return `${NAMES[midi % 12]}${oct}`;
-}
-
-async function fetchJson(url) {
-  const res = await fetch(url, { headers: { "User-Agent": "Violit-Sample-Builder/1.0" } });
-  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-  return res.json();
-}
-
-async function download(url, dest) {
-  if (existsSync(dest) && statSync(dest).size > 256) return dest;
-  mkdirSync(join(dest, ".."), { recursive: true });
-  const res = await fetch(url, { headers: { "User-Agent": "Violit-Sample-Builder/1.0" } });
-  if (!res.ok || !res.body) throw new Error(`Download failed ${res.status}: ${url}`);
-  await pipeline(res.body, createWriteStream(dest));
-  return dest;
-}
-
-function runFfmpeg(args) {
-  execFileSync(ffmpegPath, ["-y", "-hide_banner", "-loglevel", "error", ...args], { stdio: "inherit" });
-}
-
-function transcodeInstrument(srcPath, outBase, { maxDur = 3.2, fadeOut = 0.25, normalize = true, isStereo = false }) {
-  mkdirSync(join(outBase, ".."), { recursive: true });
-  const channels = isStereo ? "2" : "1";
-  const filters = [
-    "silenceremove=start_periods=1:start_duration=0:start_threshold=-50dB",
-    `atrim=0:${maxDur}`,
-    `afade=t=out:st=${Math.max(0.05, maxDur - fadeOut)}:d=${fadeOut}`,
-    ...(normalize ? ["loudnorm=I=-16:TP=-1.5:LRA=11"] : []),
-  ].join(",");
-
-  runFfmpeg(["-i", srcPath, "-vn", "-ac", channels, "-ar", "48000", "-af", filters, "-c:a", "libopus", "-b:a", "96k", `${outBase}.webm`]);
-  runFfmpeg(["-i", srcPath, "-vn", "-ac", channels, "-ar", "48000", "-af", filters, "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", `${outBase}.m4a`]);
-}
-
-function transcodeIR(srcPath, outBase, { maxDur, bFormat = false }) {
-  mkdirSync(join(outBase, ".."), { recursive: true });
-  const filters = [
-    ...(bFormat ? ["pan=stereo|c0=c0+0.65*c1|c1=c0-0.65*c1"] : []),
-    `atrim=0:${maxDur}`,
-    `afade=t=out:st=${Math.max(0.1, maxDur - 0.35)}:d=0.35`,
-    "volume=-6dB",
-  ].join(",");
-
-  runFfmpeg(["-i", srcPath, "-vn", "-ac", "2", "-ar", "48000", "-af", filters, "-c:a", "libopus", "-b:a", "96k", `${outBase}.webm`]);
-  runFfmpeg(["-i", srcPath, "-vn", "-ac", "2", "-ar", "48000", "-af", filters, "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", `${outBase}.m4a`]);
-}
-
-function pickMinorThirdSet(entries, minMidi, maxMidi) {
-  // Nhóm theo midi, ưu tiên khoảng cách ~3 bán cung
-  const byMidi = new Map();
-  for (const e of entries) {
-    if (e.midi < minMidi || e.midi > maxMidi) continue;
-    if (!byMidi.has(e.midi)) byMidi.set(e.midi, []);
-    byMidi.get(e.midi).push(e);
-  }
-  const avail = [...byMidi.keys()].sort((a, b) => a - b);
-  const picked = [];
-  let last = -999;
-  for (const m of avail) {
-    if (m - last >= 3 || m === avail[avail.length - 1]) {
-      picked.push(m);
-      last = m;
+async function sources() {
+  const trees = {};
+  const jobs = [];
+  for (const s of SETS) {
+    trees[s.repo] ??= (await (await fetch(`https://api.github.com/repos/${s.repo}/git/trees/HEAD?recursive=1`)).json()).tree;
+    for (const f of trees[s.repo]) {
+      const m = f.path.startsWith(s.dir) && s.re.exec(f.path);
+      if (m) jobs.push({ inst: s.inst, midi: midiOf(m[1]) + s.up, layer: m[2] === s.soft ? "p" : "f", file: join(RAW, s.inst, basename(f.path)), url: `https://raw.githubusercontent.com/${s.repo}/HEAD/${f.path.split("/").map(encodeURIComponent).join("/")}`, size: f.size });
     }
   }
-  return picked.flatMap((m) => byMidi.get(m));
+  await pool(jobs, 8, async (j) => {
+    if (existsSync(j.file) && statSync(j.file).size === j.size) return;
+    mkdirSync(join(RAW, j.inst), { recursive: true });
+    const r = await fetch(j.url);
+    if (!r.ok) throw new Error(`${r.status} ${j.url}`);
+    writeFileSync(j.file, Buffer.from(await r.arrayBuffer()));
+  });
+  return jobs;
 }
 
-async function buildViolin(manifest) {
-  console.log("🎻 Building Violin (VSCO-2-CE Solo Violin, CC0)...");
-  const baseRaw = "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/Strings/Solo%20Violin";
-  const vibList = await fetchJson("https://api.github.com/repos/sgossner/VSCO-2-CE/contents/Strings/Solo%20Violin/Arco%20Vib");
-  const spicList = await fetchJson("https://api.github.com/repos/sgossner/VSCO-2-CE/contents/Strings/Solo%20Violin/spic");
-  const pizzList = await fetchJson("https://api.github.com/repos/sgossner/VSCO-2-CE/contents/Strings/Solo%20Violin/Pizz");
-
-  const susEntries = [];
-  for (const f of vibList) {
-    const m = /^LLVln_ArcoVib_([A-G]#?\d+)_(p|f)\.wav$/i.exec(f.name);
-    if (!m) continue;
-    const midi = noteToMidi(m[1]);
-    if (midi) susEntries.push({ midi, dyn: m[2].toLowerCase(), art: "sus", name: f.name, url: `${baseRaw}/Arco%20Vib/${encodeURIComponent(f.name)}` });
+/** Độ to theo thời gian: mỗi 10 ms một số, lấy trung bình trong `win` giây quanh đó. */
+function envelope([l, r], win) {
+  const hop = SR / 100;
+  const n = Math.floor(l.length / hop);
+  const e = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++) {
+    let s = 0;
+    for (let j = i * hop; j < (i + 1) * hop; j++) s += l[j] * l[j] + r[j] * r[j];
+    e[i + 1] = e[i] + s / (2 * hop);
   }
-  for (const e of pickMinorThirdSet(susEntries, 55, 100)) {
-    const raw = await download(e.url, join(CACHE, "violin", e.name));
-    const key = `${midiToFileNote(e.midi)}_${e.dyn}`;
-    transcodeInstrument(raw, join(OUT, "violin", key), { maxDur: 3.0, fadeOut: 0.25 });
-    manifest.instruments.violin.push({ midi: e.midi, note: midiToFileNote(e.midi), dyn: e.dyn, art: "sus", key, dur: 3.0, loopStart: 0.45, loopEnd: 2.3 });
-  }
-
-  // Staccato (spic) - lấy 1 lớp mỗi quãng 3 cung
-  const spicEntries = [];
-  for (const f of spicList) {
-    const m = /^LLVln_spic_([A-G]#?\d+)_v2_rr1\.wav$/i.exec(f.name);
-    if (!m) continue;
-    const midi = noteToMidi(m[1]);
-    if (midi) spicEntries.push({ midi, dyn: "f", art: "stac", name: f.name, url: `${baseRaw}/spic/${encodeURIComponent(f.name)}` });
-  }
-  for (const e of pickMinorThirdSet(spicEntries, 55, 96)) {
-    const raw = await download(e.url, join(CACHE, "violin", e.name));
-    const key = `${midiToFileNote(e.midi)}_stac`;
-    transcodeInstrument(raw, join(OUT, "violin", key), { maxDur: 0.75, fadeOut: 0.12 });
-    manifest.instruments.violin.push({ midi: e.midi, note: midiToFileNote(e.midi), dyn: "f", art: "stac", key, dur: 0.75 });
-  }
-
-  // Pizzicato - lấy 1 lớp mỗi quãng 3 cung
-  const pizzEntries = [];
-  for (const f of pizzList) {
-    const m = /^LLVln_Pizz_([A-G]#?\d+)_f_RR1\.wav$/i.exec(f.name);
-    if (!m) continue;
-    const midi = noteToMidi(m[1]);
-    if (midi) pizzEntries.push({ midi, dyn: "f", art: "pizz", name: f.name, url: `${baseRaw}/Pizz/${encodeURIComponent(f.name)}` });
-  }
-  for (const e of pickMinorThirdSet(pizzEntries, 55, 93)) {
-    const raw = await download(e.url, join(CACHE, "violin", e.name));
-    const key = `${midiToFileNote(e.midi)}_pizz`;
-    transcodeInstrument(raw, join(OUT, "violin", key), { maxDur: 0.9, fadeOut: 0.15 });
-    manifest.instruments.violin.push({ midi: e.midi, note: midiToFileNote(e.midi), dyn: "f", art: "pizz", key, dur: 0.9 });
-  }
+  const h = Math.max(1, Math.round((win * 100) / 2));
+  return Float64Array.from({ length: n }, (_, i) => {
+    const a = Math.max(0, i - h);
+    const b = Math.min(n, i + h);
+    return Math.sqrt((e[b] - e[a]) / (b - a));
+  });
 }
 
-async function buildCello(manifest) {
-  console.log("🎻 Building Cello (VSCO-2-CE Cello Section, CC0)...");
-  const baseRaw = "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/Strings/Cello%20Section/susvib";
-  const list = await fetchJson("https://api.github.com/repos/sgossner/VSCO-2-CE/contents/Strings/Cello%20Section/susvib");
-  const entries = [];
-  for (const f of list) {
-    const m = /^susvib_([A-G]#?\d+)_(v1|v3)_1\.wav$/i.exec(f.name);
-    if (!m) continue;
-    const midi = noteToMidi(m[1]);
-    const dyn = m[2] === "v1" ? "p" : "f";
-    if (midi) entries.push({ midi, dyn, art: "sus", name: f.name, url: `${baseRaw}/${encodeURIComponent(f.name)}` });
+const LEVEL = 0.065; // độ to tai nghe được (xem `heard`) của mọi nốt kéo vĩ
+const KEEP = 5; // giây giữ lại của nốt kéo vĩ
+const FADE = 0.2; // đoạn chuyển vào vòng lặp
+const PURE = 0.06; // hai bên chỗ nối giống hệt nhau chừng này, để bộ giải mã lệch vài chục ms vẫn không nghe tiếng tách
+
+/** Bộ lọc bậc hai: "low" cắt cao, "high" cắt trầm, "shelf" nâng hoặc hạ cả vùng cao, "peak" nâng hoặc hạ quanh một tần số. */
+function filter(x, type, f, dB = 0) {
+  const w = (2 * Math.PI * f) / SR, cs = Math.cos(w), al = Math.sin(w) / Math.SQRT2;
+  let b, a;
+  if (type === "peak") {
+    const A = 10 ** (dB / 40);
+    b = [1 + al * A, -2 * cs, 1 - al * A];
+    a = [1 + al / A, -2 * cs, 1 - al / A];
+  } else if (type === "shelf") {
+    const A = 10 ** (dB / 40), q = 2 * Math.sqrt(A) * al;
+    b = [A * (A + 1 + (A - 1) * cs + q), -2 * A * (A - 1 + (A + 1) * cs), A * (A + 1 + (A - 1) * cs - q)];
+    a = [A + 1 - (A - 1) * cs + q, 2 * (A - 1 - (A + 1) * cs), A + 1 - (A - 1) * cs - q];
+  } else {
+    const k = type === "low" ? 1 - cs : 1 + cs;
+    b = [k / 2, type === "low" ? k : -k, k / 2];
+    a = [1 + al, -2 * cs, 1 - al];
   }
-  for (const e of pickMinorThirdSet(entries, 36, 69)) {
-    const raw = await download(e.url, join(CACHE, "cello", e.name));
-    const key = `${midiToFileNote(e.midi)}_${e.dyn}`;
-    transcodeInstrument(raw, join(OUT, "cello", key), { maxDur: 3.0, fadeOut: 0.25 });
-    manifest.instruments.cello.push({ midi: e.midi, note: midiToFileNote(e.midi), dyn: e.dyn, art: "sus", key, dur: 3.0, loopStart: 0.5, loopEnd: 2.3 });
-  }
+  const y = new Float32Array(x.length);
+  for (let i = 0; i < x.length; i++) y[i] = (b[0] * x[i] + b[1] * (x[i - 1] ?? 0) + b[2] * (x[i - 2] ?? 0) - a[1] * (y[i - 1] ?? 0) - a[2] * (y[i - 2] ?? 0)) / a[0];
+  return y;
 }
 
-async function buildPiano(manifest) {
-  console.log("🎹 Building Piano (Salamander Grand Piano, CC-BY 3.0)...");
-  const baseRaw = "https://raw.githubusercontent.com/sfzinstruments/SalamanderGrandPiano/master/Samples";
-  const list = await fetchJson("https://api.github.com/repos/sfzinstruments/SalamanderGrandPiano/contents/Samples");
-  const entries = [];
-  for (const f of list) {
-    const m = /^([A-G]#?\d+)v(4|12)\.flac$/i.exec(f.name);
-    if (!m) continue;
-    const midi = noteToMidi(m[1]);
-    const dyn = m[2] === "4" ? "p" : "f";
-    if (midi) entries.push({ midi, dyn, art: "sus", name: f.name, url: `${baseRaw}/${encodeURIComponent(f.name)}` });
-  }
-  for (const e of pickMinorThirdSet(entries, 36, 96)) {
-    const raw = await download(e.url, join(CACHE, "piano", e.name));
-    const key = `${midiToFileNote(e.midi)}_${e.dyn}`;
-    transcodeInstrument(raw, join(OUT, "piano", key), { maxDur: 2.6, fadeOut: 0.35, isStereo: false });
-    manifest.instruments.piano.push({ midi: e.midi, note: midiToFileNote(e.midi), dyn: e.dyn, art: "sus", key, dur: 2.6 });
-  }
+/** Tiếng như tai nghe được: qua các bộ lọc lúc phát (bank.ts, engine.ts) rồi nâng vùng 2 kHz mà tai nhạy hơn (chuẩn K). */
+function heard([l, r], midi) {
+  let x = l.map((v, i) => (v + r[i]) / 2);
+  x = filter(x, "low", Math.max(2400, 6700 * 2 ** ((-0.35 * Math.max(0, midi - 67)) / 12)));
+  x = filter(filter(x, "shelf", 2000, -4), "shelf", 1500, 4);
+  x = filter(x, "high", 60);
+  return [x, x];
 }
 
-async function buildWoodblock(manifest) {
-  console.log("🪵 Building Woodblock metronome (VSCO-2-CE Temple Block, CC0)...");
-  const baseRaw = "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/Percussion";
-  for (const [type, file] of [
-    ["accent", "TB_hit_C5_v4_rr1.wav"],
-    ["normal", "TB_hit_G4_v4_rr1.wav"],
-  ]) {
-    const raw = await download(`${baseRaw}/${file}`, join(CACHE, "woodblock", file));
-    transcodeInstrument(raw, join(OUT, "woodblock", type), { maxDur: 0.35, fadeOut: 0.08 });
-    manifest.instruments.woodblock.push({ key: type, dur: 0.35 });
-  }
+const BANDS = [350, 700, 1400, 2800, 5600];
+/** Độ to (dB) của từng dải tần so với cả nốt; dải nằm dưới âm gốc thì bỏ qua. */
+function colour([l, r], midi) {
+  const x = l.map((v, i) => (v + r[i]) / 2);
+  const db = (y) => { let q = 0; for (let i = SR * 0.1; i < SR * 4; i++) q += y[i] ** 2; return 10 * Math.log10(q + 1e-12); };
+  const all = db(x);
+  return BANDS.map((f) => (f * 1.35 < 440 * 2 ** ((midi - 69) / 12) ? null : db(filter(filter(filter(filter(x, "high", f / 1.41), "high", f / 1.41), "low", f * 1.41), "low", f * 1.41)) - all));
 }
 
-async function buildIRs(manifest) {
-  console.log("🏛️ Building Reverb Impulse Responses (OpenAIR, CC-BY)...");
-  const specs = [
-    {
-      id: "practice",
-      nameVi: "Phòng tập",
-      nameEn: "Practice room",
-      url: "https://webfiles.york.ac.uk/OPENAIR/IRs/dixon-studio-theatre-university-york/b-format/r1_rir_bformat.wav",
-      maxDur: 0.85,
-      bFormat: true,
-    },
-    {
-      id: "hall",
-      nameVi: "Phòng hòa nhạc",
-      nameEn: "Concert hall",
-      url: "https://webfiles.york.ac.uk/OPENAIR/IRs/central-hall-university-york/b-format/ir_centre_stalls.wav",
-      maxDur: 1.85,
-      bFormat: true,
-    },
-    {
-      id: "cathedral",
-      nameVi: "Nhà thờ",
-      nameEn: "Cathedral",
-      url: "https://webfiles.york.ac.uk/OPENAIR/IRs/york-minster/stereo/minster1_000_ortf_48k.wav",
-      maxDur: 3.1,
-      bFormat: false,
-    },
-  ];
-  for (const s of specs) {
-    const raw = await download(s.url, join(CACHE, "ir", `${s.id}.wav`));
-    transcodeIR(raw, join(OUT, "ir", s.id), { maxDur: s.maxDur, bFormat: s.bFormat });
-    manifest.irs.push({ id: s.id, nameVi: s.nameVi, nameEn: s.nameEn, dur: s.maxDur });
+/**
+ * Mỗi nốt lấy từ một bản thu khác nhau nên màu tiếng lệch nhau, đi từ nốt thấp lên nốt cao nghe như đổi đàn.
+ * Kéo từng dải tần của mọi bản thu cùng nhạc cụ về một đường thẳng thoai thoải theo cao độ.
+ */
+function matchColour(group) {
+  for (let pass = 0; pass < 3; pass++) {
+    const seen = group.map((j) => colour(j.ch, j.midi));
+    BANDS.forEach((f, b) => {
+      const pts = group.map((j, i) => [j.midi, seen[i][b], i]).filter((p) => p[1] !== null);
+      if (pts.length < 4) return;
+      // Đường chung tính từ bản kéo nhẹ, là bản được dùng nhiều nhất
+      const soft = pts.filter((p) => group[p[2]].layer === "p");
+      const mx = soft.reduce((a, p) => a + p[0], 0) / soft.length;
+      const my = soft.map((p) => p[1]).sort((a, c) => a - c)[soft.length >> 1];
+      const slope = soft.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0) / soft.reduce((a, p) => a + (p[0] - mx) ** 2, 0);
+      if (pass === 0) group.line = { ...group.line, [b]: [mx, my, slope * 0.4] };
+      const [x0, y0, k] = group.line[b];
+      for (const [m, v, i] of pts) {
+        const want = y0 + k * (m - x0) + (group[i].layer === "f" ? (b > 2 ? 2 : 0) : 0);
+        const fix = Math.max(-9, Math.min(9, (want - v) * 0.7));
+        group[i].ch = group[i].ch.map((x) => filter(x, "peak", f, fix));
+      }
+    });
   }
+  const left = group.map((j) => colour(j.ch, j.midi));
+  return BANDS.map((f, b) => `${f}Hz ${Math.max(...left.map((c, i) => (c[b] === null ? 0 : Math.abs(c[b] - group.line[b][1] - group.line[b][2] * (group[i].midi - group.line[b][0]))))).toFixed(1)}`).join(", ");
 }
 
-function dirSize(dir) {
-  let total = 0;
-  for (const f of readdirSync(dir, { withFileTypes: true })) {
-    const p = join(dir, f.name);
-    total += f.isDirectory() ? dirSize(p) : statSync(p).size;
-  }
-  return total;
-}
-
-async function main() {
-  mkdirSync(OUT, { recursive: true });
-  const manifest = {
-    version: 1,
-    instruments: { violin: [], cello: [], piano: [], woodblock: [] },
-    irs: [],
+/** Chỗ nối cho nốt ngân dài: hai thời điểm mà sóng âm giống nhau nhất, tính cả nhịp rung. */
+function findLoop(x) {
+  const step = 6; // tìm thô ở 8 kHz
+  const n = Math.floor(x.length / step);
+  const y = new Float32Array(n);
+  for (let i = 0; i < n; i++) for (let k = 0; k < step; k++) y[i] += x[i * step + k] / step;
+  const W = Math.round((0.16 * SR) / step);
+  const score = (d, a, b, w) => {
+    let ab = 0, aa = 0, bb = 0;
+    for (let i = -w; i < w; i++) { ab += d[a + i] * d[b + i]; aa += d[a + i] ** 2; bb += d[b + i] ** 2; }
+    return ab / Math.sqrt(aa * bb + 1e-12);
   };
-
-  await buildViolin(manifest);
-  await buildCello(manifest);
-  await buildPiano(manifest);
-  await buildWoodblock(manifest);
-  await buildIRs(manifest);
-
-  writeFileSync(join(OUT, "manifest.json"), JSON.stringify(manifest, null, 2));
-
-  const licenses = `# Audio Sample & Impulse Response Credits
-
-All bundled audio samples and acoustic impulse responses in \`public/samples/\` are derived from openly licensed recordings permitting redistribution in web applications:
-
-1. **Solo Violin, Cello Section & Temple Block (Metronome)**
-   - Source: **VSCO 2 Community Edition (Versilian Studios)** — \`https://github.com/sgossner/VSCO-2-CE\`
-   - License: **CC0 1.0 Universal (Public Domain)**
-
-2. **Acoustic Grand Piano**
-   - Source: **Salamander Grand Piano V3** by **Alexander Holm** — \`https://github.com/sfzinstruments/SalamanderGrandPiano\`
-   - License: **CC-BY 3.0 Unported** (\`https://creativecommons.org/licenses/by/3.0/\`)
-
-3. **Room Impulse Responses (Practice Room, Concert Hall, Cathedral)**
-   - Source: **OpenAIR (Open Acoustic Impulse Response Library)**, University of York — \`https://webfiles.york.ac.uk/OPENAIR/IRs/\`
-     - Practice room: Dixon Studio Theatre, University of York
-     - Concert hall: Central Hall, University of York
-     - Cathedral: York Minster (ORTF stereo)
-   - License: **CC-BY 4.0 / CC-BY** (University of York & OpenAIR contributors)
-`;
-  writeFileSync(join(OUT, "LICENSES.md"), licenses);
-
-  const bytes = dirSize(OUT);
-  console.log(`\n✅ Done! Total public/samples size: ${(bytes / (1024 * 1024)).toFixed(2)} MB`);
-  for (const sub of ["violin", "cello", "piano", "woodblock", "ir"]) {
-    const p = join(OUT, sub);
-    if (existsSync(p)) console.log(`   - ${sub}: ${(dirSize(p) / (1024 * 1024)).toFixed(2)} MB`);
+  let best = { v: -1, s: 0, e: 0 };
+  for (let s = 1.2; s <= 1.9; s += 0.1)
+    for (let e = Math.round((3.9 * SR) / step); e < ((KEEP - 0.25) * SR) / step; e++) {
+      const v = score(y, Math.round((s * SR) / step), e, W);
+      if (v > best.v) best = { v, s: Math.round((s * SR) / step) * step, e: e * step };
+    }
+  let fine = best;
+  for (let e = best.e - 8; e <= best.e + 8; e++) {
+    const v = score(x, best.s, e, W * step);
+    if (e === best.e - 8 || v > fine.v) fine = { v, s: best.s, e };
   }
+  return fine;
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+/** Độ lệch cao độ của bản thu so với La 440 (phần trăm nửa cung), lấy số giữa để bỏ qua nhịp rung. */
+function centsOff(x, midi) {
+  const P = SR / (440 * 2 ** ((midi - 69) / 12));
+  const M = Math.max(2, Math.ceil(300 / P));
+  const all = [];
+  for (let at = 0.5; at < 4; at += 0.05) {
+    const o = Math.round(at * SR);
+    const lo = Math.floor(P * M * 0.97);
+    const cc = [];
+    for (let L = lo; L <= P * M * 1.03 + 1; L++) {
+      let u = 0, v = 0, w = 0;
+      for (let i = 0; i < 2400; i++) { const a = x[o + i], b = x[o + i + L]; u += a * b; v += a * a; w += b * b; }
+      cc.push(u / Math.sqrt(v * w + 1e-12));
+    }
+    let k = 0;
+    cc.forEach((v, i) => { if (v > cc[k]) k = i; });
+    if (cc[k] < 0.8 || k === 0 || k === cc.length - 1) continue;
+    const d = (cc[k - 1] - cc[k + 1]) / (2 * (cc[k - 1] - 2 * cc[k] + cc[k + 1]) || 1);
+    all.push(1200 * Math.log2((P * M) / (lo + k + d)));
+  }
+  all.sort((a, b) => a - b);
+  const c = all[all.length >> 1] ?? 0;
+  return Math.abs(c) <= 30 ? Math.round(c) : 0;
+}
+
+/** Giải mã, cắt đúng chỗ vào tiếng. */
+async function prepare(j) {
+  const raw = await run(["-i", j.file, "-ac", "2", "-ar", String(SR), "-f", "f32le", "-"]);
+  const all = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
+  let ch = [0, 1].map((c) => Float32Array.from({ length: all.length / 2 }, (_, i) => all[i * 2 + c]));
+  if (j.inst === "piano") {
+    const env = envelope(ch, 0.02);
+    const peak = Math.max(...env);
+    const on = Math.max(0, env.findIndex((v) => v > peak * 0.1) / 100 - 0.01);
+    const end = env.findLastIndex((v) => v > peak * 0.004) / 100;
+    const len = Math.min(6, end - on);
+    ch = ch.map((x) => x.slice(on * SR, (on + len) * SR));
+    // Mỗi lớp lực một mức cố định, giữ nguyên tương quan to nhỏ giữa các phím của đàn thật
+    const g = j.layer === "p" ? 2.2 : 1.1;
+    const F = 0.5 * SR;
+    for (const x of ch) for (let i = 0; i < x.length; i++) x[i] *= g * Math.min(1, (x.length - i) / F);
+  } else {
+    const quick = envelope(ch, 0.03);
+    const body = envelope(ch, 0.4);
+    const mid = [...body.slice(50, 500)].sort((a, b) => a - b)[Math.floor(Math.min(450, body.length - 50) / 2)];
+    // Vào tiếng: lúc đạt nửa độ to thân nốt, lùi 20 ms để còn tiếng vĩ bắt dây
+    const on = Math.max(0, quick.findIndex((v) => v > mid * 0.5) / 100 - 0.02);
+    ch = ch.map((x) => x.slice(on * SR, (on + KEEP + 0.5) * SR));
+  }
+  j.ch = ch;
+}
+
+async function finish(j) {
+  let { ch } = j;
+  let meta = [0];
+  if (j.inst !== "piano") {
+    // Cân lại chỗ to nhỏ thất thường của người chơi, chừa lại một phần cho tự nhiên
+    // Hai lượt: lượt đầu kéo cả nốt về một mức, lượt sau làm êm chỗ rung mạnh nhẹ nhanh
+    for (const [win, power] of [[0.25, 0.95], [0.1, 0.7]]) {
+    const env = envelope(heard(ch, j.midi), win);
+    const usual = [...env.slice(10, 450)].sort((a, b) => a - b)[220];
+    const gain = Array.from(env, (v) => Math.max(0.3, Math.min(4, usual / v)) ** power);
+    for (let i = 0; i < 5; i++) gain[i] = gain[5];
+    for (const x of ch) for (let i = 0; i < x.length; i++) {
+      const k = Math.min(gain.length - 1.001, i / 480);
+      const a = Math.floor(k);
+      x[i] *= gain[a] + (gain[a + 1] - gain[a]) * (k - a);
+    }
+    }
+    const lv = envelope(heard(ch, j.midi), 0.4).slice(5, 450);
+    const g = LEVEL / (lv.reduce((a, b) => a + b, 0) / lv.length);
+    for (const x of ch) for (let i = 0; i < x.length; i++) x[i] *= g;
+    const mono = ch[0].map((a, i) => (a + ch[1][i]) / 2);
+    const { v, s, e } = findLoop(mono);
+    const cents = centsOff(mono, j.midi);
+    const P = PURE * SR, F = FADE * SR;
+    ch = ch.map((x) => {
+      const y = x.slice(0, e + P);
+      for (let i = e - P - F; i < e + P; i++) {
+        const b = Math.min(1, (i - (e - P - F)) / F);
+        const a = 1 - b;
+        // Hai đoạn càng ít giống nhau thì cộng lại càng hụt tiếng: bù theo độ giống
+        y[i] = (x[i] * a + x[i - (e - s)] * b) / Math.sqrt(a * a + b * b + 2 * a * b * Math.max(0, v));
+      }
+      return y;
+    });
+    // Chỗ chuyển có thể hụt tiếng vì hai sóng lệch pha: kéo về đúng độ to của hai đầu
+    const from = Math.round(e - P - F);
+    const level = (at) => {
+      let q = 0;
+      for (let i = at - 1920; i < at + 1920; i++) q += ch[0][i] ** 2 + ch[1][i] ** 2;
+      return Math.sqrt(q / 7680);
+    };
+    const [la, lb] = [level(from - 1920), level(from + F + 960)];
+    const fix = Array.from({ length: F / 240 + 1 }, (_, k) => Math.max(1, Math.min(3, (la + ((lb - la) * k * 240) / F) / level(from + k * 240))));
+    fix[0] = fix[fix.length - 1] = 1;
+    for (const x of ch) for (let i = 0; i < F; i++) {
+      const k = Math.floor(i / 240);
+      x[from + i] *= fix[k] + ((fix[k + 1] - fix[k]) * (i % 240)) / 240;
+    }
+    meta = [cents, Number((s / SR).toFixed(5)), Number((e / SR).toFixed(5))];
+    j.fit = v;
+    const plain = envelope(ch, 0.4).slice(5, 400);
+    j.rms = plain.reduce((a, b) => a + b, 0) / plain.length;
+  }
+  // Vào êm vài ms cho khỏi tiếng tách
+  for (const x of ch) for (let i = 0; i < 240; i++) x[i] *= i / 240;
+  j.peak = Math.max(...ch.map((x) => x.reduce((a, b) => Math.max(a, Math.abs(b)), 0)));
+  const pcm = new Float32Array(ch[0].length * 2);
+  for (let i = 0; i < ch[0].length; i++) { pcm[i * 2] = ch[0][i]; pcm[i * 2 + 1] = ch[1][i]; }
+  const tmp = join(RAW, `${j.inst}-${j.midi}${j.layer}.f32`);
+  writeFileSync(tmp, Buffer.from(pcm.buffer));
+  const out = join(OUT, j.inst, `${j.midi}${j.layer}.mp3`);
+  await run(["-f", "f32le", "-ar", String(SR), "-ac", "2", "-i", tmp, "-ar", "44100", "-c:a", "libmp3lame", "-q:a", "3", out]);
+  rmSync(tmp);
+  j.meta = meta;
+  delete j.ch;
+  j.bytes = statSync(out).size;
+}
+
+const jobs = await sources();
+for (const s of SETS) mkdirSync(join(OUT, s.inst), { recursive: true });
+await pool(jobs, 6, prepare);
+for (const s of SETS) if (s.inst !== "piano") console.log(s.inst, "màu tiếng còn lệch nhiều nhất (dB):", matchColour(jobs.filter((j) => j.inst === s.inst)));
+await pool(jobs, 6, finish);
+jobs.sort((a, b) => a.midi - b.midi || a.layer.localeCompare(b.layer));
+
+const table = {};
+for (const s of SETS) table[s.inst] = Object.fromEntries(jobs.filter((j) => j.inst === s.inst).map((j) => [`${j.midi}${j.layer}`, j.meta]));
+const lines = SETS.map((s) => `  "${s.inst}": {${Object.entries(table[s.inst]).map(([k, v]) => `"${k}":${JSON.stringify(v)}`).join(",")}}`);
+writeFileSync(join(ROOT, "src", "lib", "audio", "real-samples.ts"), `/** Tạo tự động bởi scripts/build-samples.mjs: [độ lệch cao độ, đầu vòng lặp, cuối vòng lặp] của từng bản thu. */\nconst real = {\n${lines.join(",\n")}\n};\nexport default real;\n`);
+writeFileSync(
+  join(ROOT, "mobile", "src", "lib", "real-samples.ts"),
+  `/** Tạo tự động bởi scripts/build-samples.mjs. */\nexport const REAL: Record<string, number> = {\n${jobs.map((j) => `  "/samples/real/${j.inst}/${j.midi}${j.layer}.mp3": require("../../../public/samples/real/${j.inst}/${j.midi}${j.layer}.mp3"),`).join("\n")}\n};\n`,
+);
+for (const s of SETS) {
+  const q = jobs.filter((j) => j.inst === s.inst);
+  console.log(s.inst, q.length, "mẫu", (q.reduce((a, j) => a + j.bytes, 0) / 1e6).toFixed(1), "MB, đỉnh", Math.max(...q.map((j) => j.peak)).toFixed(2), q[0].fit === undefined ? "" : `độ to trung bình ${(q.reduce((a, j) => a + j.rms, 0) / q.length).toFixed(3)}, độ khớp chỗ nối thấp nhất ${q.map((j) => [j.fit, `${j.midi}${j.layer}`]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(([v, k]) => `${k}=${v.toFixed(2)}`).join(" ")}`);
+}

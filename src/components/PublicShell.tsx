@@ -23,7 +23,7 @@ const TXT = {
     scales: "Âm giai & thế tay violin",
     app: "Tải ứng dụng Android, iPhone",
     login: "Đăng ký / Đăng nhập",
-    legal: "Nhạc phẩm sử dụng đều là giai điệu dân gian và cổ điển thuộc phạm vi công cộng. Nguồn âm thanh: FluidR3_GM (MIT), VSCO-2-CE (CC0), OpenAIR IRs (CC-BY). Font chữ: Be Vietnam Pro & Playfair Display (SIL OFL).",
+    legal: "Nhạc phẩm sử dụng đều là giai điệu dân gian và cổ điển thuộc phạm vi công cộng. Nguồn âm thanh: VSCO-2-CE (CC0), Salamander Grand Piano – Alexander Holm (CC-BY 3.0), FluidR3_GM (MIT), OpenAIR IRs (CC-BY). Font chữ: Be Vietnam Pro & Playfair Display (SIL OFL).",
   },
   en: {
     about: "Free bilingual online violin learning with self-hosted real samples, intonation tools, and teacher-student classes.",
@@ -36,7 +36,7 @@ const TXT = {
     scales: "Scales & fingerboard chart",
     app: "Get the Android or iPhone app",
     login: "Sign up / Sign in",
-    legal: "All pieces used are public-domain folk and classical melodies. Audio credits: FluidR3_GM (MIT), VSCO-2-CE (CC0), OpenAIR IRs (CC-BY). Fonts: Be Vietnam Pro & Playfair Display (SIL OFL).",
+    legal: "All pieces used are public-domain folk and classical melodies. Audio credits: VSCO-2-CE (CC0), Salamander Grand Piano – Alexander Holm (CC-BY 3.0), FluidR3_GM (MIT), OpenAIR IRs (CC-BY). Fonts: Be Vietnam Pro & Playfair Display (SIL OFL).",
   },
 };
 

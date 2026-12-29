@@ -15,7 +15,7 @@ Violit là nền tảng học violin song ngữ Việt – Anh (${LEVELS.length}
 
 ## Tính năng chính
 - Giáo trình 8 cấp độ (từ vỡ lòng đến Kreutzer, Bach, Mozart, Beethoven)
-- Hòa tấu với mẫu thu thật tự host (FluidR3_GM MIT, VSCO-2-CE CC0, OpenAIR IRs CC-BY)
+- Hòa tấu với mẫu thu thật tự host (VSCO-2-CE CC0, Salamander Grand Piano CC-BY 3.0, FluidR3_GM MIT, OpenAIR IRs CC-BY)
 - Tuner AudioWorklet YIN & Phòng luyện Cao độ Drone (Just vs Equal Intonation)
 - Violin Hero (luyện nhịp theo trò chơi)
 - Bản nhạc tương tác & xuất/nhập MusicXML 3.1 (Beta)

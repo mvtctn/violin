@@ -2,7 +2,7 @@
 export const ANDROID_PACKAGE = "app.vigebit.violin";
 
 /** Bản APK cho người dùng tải thẳng. Đặt ở GitHub Releases vì Vigebit không nhận tệp chạy được trong gói web. */
-export const ANDROID_VERSION = "2.0.0";
+export const ANDROID_VERSION = "2.0.1";
 export const ANDROID_APK = `https://github.com/mvtctn/violin/releases/download/android-v${ANDROID_VERSION}/violit-${ANDROID_VERSION}.apk`;
 export const ANDROID_MIN = "8.0";
 

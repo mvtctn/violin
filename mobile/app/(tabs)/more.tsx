@@ -42,6 +42,9 @@ export default function More() {
       <button type="button" className="btn btn-ghost mt-2.5 w-full" onClick={() => void signOutEverywhere()}>
         {t("nav.logout")}
       </button>
+      <p className="mt-5 text-center text-xs text-muted">
+        {en ? "Sounds" : "Nguồn âm thanh"}: VSCO 2 CE (CC0), Salamander Grand Piano – Alexander Holm (CC-BY 3.0), FluidR3 (MIT), OpenAIR (CC-BY)
+      </p>
     </Screen>
   );
 }

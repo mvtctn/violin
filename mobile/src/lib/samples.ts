@@ -1,12 +1,10 @@
 import { Asset } from "expo-asset";
 import { File } from "expo-file-system";
+import { REAL } from "./real-samples";
 
 /** Mẫu đàn đóng kèm ứng dụng, để hòa tấu chạy cả khi mất mạng. */
 const FILES: Record<string, number> = {
-  "/samples/fluidr3/violin-mp3.js.gz": require("../../../public/samples/fluidr3/violin-mp3.js.gz"),
-  "/samples/fluidr3/viola-mp3.js.gz": require("../../../public/samples/fluidr3/viola-mp3.js.gz"),
-  "/samples/fluidr3/cello-mp3.js.gz": require("../../../public/samples/fluidr3/cello-mp3.js.gz"),
-  "/samples/fluidr3/acoustic_grand_piano-mp3.js.gz": require("../../../public/samples/fluidr3/acoustic_grand_piano-mp3.js.gz"),
+  ...REAL,
   "/samples/fluidr3/harpsichord-mp3.js.gz": require("../../../public/samples/fluidr3/harpsichord-mp3.js.gz"),
   "/samples/ir/practice.m4a": require("../../../public/samples/ir/practice.m4a"),
   "/samples/ir/hall.m4a": require("../../../public/samples/ir/hall.m4a"),

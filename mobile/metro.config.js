@@ -26,7 +26,6 @@ const REPLACED = {
 };
 const replaced = new Map(Object.entries(REPLACED).map(([k, v]) => [path.join(web, k), v]));
 const MODULES = {
-  smplr: shim("smplr.ts"),
   "three/examples/jsm/libs/fflate.module.js": "fflate",
   "next/link": shim("next/link.tsx"),
   "next/navigation": shim("next/navigation.ts"),

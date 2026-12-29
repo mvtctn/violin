@@ -2,7 +2,7 @@
 module.exports = {
   name: "Violit",
   slug: "violit",
-  version: "2.0.0",
+  version: "2.0.1",
   scheme: "violit",
   orientation: "default",
   icon: "./assets/icon.png",
@@ -10,7 +10,7 @@ module.exports = {
   backgroundColor: "#171020",
   ios: {
     bundleIdentifier: "app.vigebit.violin",
-    buildNumber: "2", // tăng thêm 1 mỗi lần phát hành
+    buildNumber: "3", // tăng thêm 1 mỗi lần phát hành
     icon: "./assets/icon-ios.png",
     supportsTablet: true,
     config: { usesNonExemptEncryption: false },
@@ -19,7 +19,7 @@ module.exports = {
   locales: { vi: { ios: { NSCameraUsageDescription: "Violit dùng camera để xem tư thế kéo đàn. Hình ảnh không rời khỏi máy.", NSMicrophoneUsageDescription: "Violit nghe tiếng đàn để đo cao độ và nhịp." } } },
   android: {
     package: "app.vigebit.violin",
-    versionCode: 2, // tăng thêm 1 mỗi lần phát hành
+    versionCode: 3, // tăng thêm 1 mỗi lần phát hành
     adaptiveIcon: { foregroundImage: "./assets/adaptive.png", backgroundColor: "#171020" },
     permissions: ["android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS", "android.permission.CAMERA"],
     blockedPermissions: ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"],
