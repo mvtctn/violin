@@ -78,11 +78,15 @@ const KEEP = 5; // giây giữ lại của nốt kéo vĩ
 const FADE = 0.2; // đoạn chuyển vào vòng lặp
 const PURE = 0.06; // hai bên chỗ nối giống hệt nhau chừng này, để bộ giải mã lệch vài chục ms vẫn không nghe tiếng tách
 
-/** Bộ lọc bậc hai: "low" cắt cao, "high" cắt trầm, "shelf" nâng hoặc hạ cả vùng cao. */
+/** Bộ lọc bậc hai: "low" cắt cao, "high" cắt trầm, "shelf" nâng hoặc hạ cả vùng cao, "peak" nâng hoặc hạ quanh một tần số. */
 function filter(x, type, f, dB = 0) {
   const w = (2 * Math.PI * f) / SR, cs = Math.cos(w), al = Math.sin(w) / Math.SQRT2;
   let b, a;
-  if (type === "shelf") {
+  if (type === "peak") {
+    const A = 10 ** (dB / 40);
+    b = [1 + al * A, -2 * cs, 1 - al * A];
+    a = [1 + al / A, -2 * cs, 1 - al / A];
+  } else if (type === "shelf") {
     const A = 10 ** (dB / 40), q = 2 * Math.sqrt(A) * al;
     b = [A * (A + 1 + (A - 1) * cs + q), -2 * A * (A - 1 + (A + 1) * cs), A * (A + 1 + (A - 1) * cs - q)];
     a = [A + 1 - (A - 1) * cs + q, 2 * (A - 1 - (A + 1) * cs), A + 1 - (A - 1) * cs - q];
@@ -99,10 +103,47 @@ function filter(x, type, f, dB = 0) {
 /** Tiếng như tai nghe được: qua các bộ lọc lúc phát (bank.ts, engine.ts) rồi nâng vùng 2 kHz mà tai nhạy hơn (chuẩn K). */
 function heard([l, r], midi) {
   let x = l.map((v, i) => (v + r[i]) / 2);
-  x = filter(x, "low", Math.max(2400, 6700 * 2 ** ((-0.9 * Math.max(0, midi - 67)) / 12)));
+  x = filter(x, "low", Math.max(2400, 6700 * 2 ** ((-0.35 * Math.max(0, midi - 67)) / 12)));
   x = filter(filter(x, "shelf", 2000, -4), "shelf", 1500, 4);
   x = filter(x, "high", 60);
   return [x, x];
+}
+
+const BANDS = [350, 700, 1400, 2800, 5600];
+/** Độ to (dB) của từng dải tần so với cả nốt; dải nằm dưới âm gốc thì bỏ qua. */
+function colour([l, r], midi) {
+  const x = l.map((v, i) => (v + r[i]) / 2);
+  const db = (y) => { let q = 0; for (let i = SR * 0.1; i < SR * 4; i++) q += y[i] ** 2; return 10 * Math.log10(q + 1e-12); };
+  const all = db(x);
+  return BANDS.map((f) => (f * 1.35 < 440 * 2 ** ((midi - 69) / 12) ? null : db(filter(filter(filter(filter(x, "high", f / 1.41), "high", f / 1.41), "low", f * 1.41), "low", f * 1.41)) - all));
+}
+
+/**
+ * Mỗi nốt lấy từ một bản thu khác nhau nên màu tiếng lệch nhau, đi từ nốt thấp lên nốt cao nghe như đổi đàn.
+ * Kéo từng dải tần của mọi bản thu cùng nhạc cụ về một đường thẳng thoai thoải theo cao độ.
+ */
+function matchColour(group) {
+  for (let pass = 0; pass < 3; pass++) {
+    const seen = group.map((j) => colour(j.ch, j.midi));
+    BANDS.forEach((f, b) => {
+      const pts = group.map((j, i) => [j.midi, seen[i][b], i]).filter((p) => p[1] !== null);
+      if (pts.length < 4) return;
+      // Đường chung tính từ bản kéo nhẹ, là bản được dùng nhiều nhất
+      const soft = pts.filter((p) => group[p[2]].layer === "p");
+      const mx = soft.reduce((a, p) => a + p[0], 0) / soft.length;
+      const my = soft.map((p) => p[1]).sort((a, c) => a - c)[soft.length >> 1];
+      const slope = soft.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0) / soft.reduce((a, p) => a + (p[0] - mx) ** 2, 0);
+      if (pass === 0) group.line = { ...group.line, [b]: [mx, my, slope * 0.4] };
+      const [x0, y0, k] = group.line[b];
+      for (const [m, v, i] of pts) {
+        const want = y0 + k * (m - x0) + (group[i].layer === "f" ? (b > 2 ? 2 : 0) : 0);
+        const fix = Math.max(-9, Math.min(9, (want - v) * 0.7));
+        group[i].ch = group[i].ch.map((x) => filter(x, "peak", f, fix));
+      }
+    });
+  }
+  const left = group.map((j) => colour(j.ch, j.midi));
+  return BANDS.map((f, b) => `${f}Hz ${Math.max(...left.map((c, i) => (c[b] === null ? 0 : Math.abs(c[b] - group.line[b][1] - group.line[b][2] * (group[i].midi - group.line[b][0]))))).toFixed(1)}`).join(", ");
 }
 
 /** Chỗ nối cho nốt ngân dài: hai thời điểm mà sóng âm giống nhau nhất, tính cả nhịp rung. */
@@ -156,11 +197,11 @@ function centsOff(x, midi) {
   return Math.abs(c) <= 30 ? Math.round(c) : 0;
 }
 
-async function build(j) {
+/** Giải mã, cắt đúng chỗ vào tiếng. */
+async function prepare(j) {
   const raw = await run(["-i", j.file, "-ac", "2", "-ar", String(SR), "-f", "f32le", "-"]);
   const all = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
   let ch = [0, 1].map((c) => Float32Array.from({ length: all.length / 2 }, (_, i) => all[i * 2 + c]));
-  let meta = [0];
   if (j.inst === "piano") {
     const env = envelope(ch, 0.02);
     const peak = Math.max(...env);
@@ -179,6 +220,14 @@ async function build(j) {
     // Vào tiếng: lúc đạt nửa độ to thân nốt, lùi 20 ms để còn tiếng vĩ bắt dây
     const on = Math.max(0, quick.findIndex((v) => v > mid * 0.5) / 100 - 0.02);
     ch = ch.map((x) => x.slice(on * SR, (on + KEEP + 0.5) * SR));
+  }
+  j.ch = ch;
+}
+
+async function finish(j) {
+  let { ch } = j;
+  let meta = [0];
+  if (j.inst !== "piano") {
     // Cân lại chỗ to nhỏ thất thường của người chơi, chừa lại một phần cho tự nhiên
     const env = envelope(heard(ch, j.midi), 0.25);
     const usual = [...env.slice(10, 450)].sort((a, b) => a - b)[220];
@@ -236,12 +285,15 @@ async function build(j) {
   await run(["-f", "f32le", "-ar", String(SR), "-ac", "2", "-i", tmp, "-ar", "44100", "-c:a", "libmp3lame", "-q:a", "3", out]);
   rmSync(tmp);
   j.meta = meta;
+  delete j.ch;
   j.bytes = statSync(out).size;
 }
 
 const jobs = await sources();
 for (const s of SETS) mkdirSync(join(OUT, s.inst), { recursive: true });
-await pool(jobs, 6, build);
+await pool(jobs, 6, prepare);
+for (const s of SETS) if (s.inst !== "piano") console.log(s.inst, "màu tiếng còn lệch nhiều nhất (dB):", matchColour(jobs.filter((j) => j.inst === s.inst)));
+await pool(jobs, 6, finish);
 jobs.sort((a, b) => a.midi - b.midi || a.layer.localeCompare(b.layer));
 
 const table = {};

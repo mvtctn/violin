@@ -70,8 +70,11 @@ const SWELL = 1.4;
 /** Vĩ vào dây êm trong khoảng này (giây), và nốt ngân lấn sang nốt sau chừng này để câu nhạc liền hơi. */
 const BOW_IN = 0.035;
 const LEGATO = 0.05;
+/** Nốt liền hơi: bỏ qua đoạn vĩ bắt dây ở đầu bản thu và cho tiếng mới lẫn dần vào tiếng cũ. */
+const SLUR_SKIP = 0.12;
+const SLUR_IN = 0.07;
 
-export type NoteOpts = { note: number; detune?: number; time: number; duration: number; velocity: number };
+export type NoteOpts = { note: number; detune?: number; time: number; duration: number; velocity: number; /** Nối liền từ nốt trước */ slur?: boolean };
 
 export class Bank {
   private c: BaseAudioContext;
@@ -88,7 +91,7 @@ export class Bank {
   }
 
   /** Xếp lịch một nốt; hàm trả về dùng để dừng sớm. */
-  start({ note, detune = 0, time, duration, velocity }: NoteOpts): (t?: number) => void {
+  start({ note, detune = 0, time, duration, velocity, slur = false }: NoteOpts): (t?: number) => void {
     const near = nearestNote([...this.notes.keys()], note);
     if (near === null) return () => undefined;
     const take = this.notes.get(near)![velocity >= (this.bowed ? LOUD_BOWED : LOUD) ? "f" : "p"];
@@ -104,7 +107,7 @@ export class Bank {
     const g = c.createGain();
     const amp = (velocity / 127) ** 1.7;
     if (this.bowed) {
-      const rise = Math.min(BOW_IN, duration / 3);
+      const rise = Math.min(slur ? SLUR_IN : BOW_IN, duration / 3);
       g.gain.setValueAtTime(0, t);
       g.gain.linearRampToValueAtTime(amp, t + rise);
     } else g.gain.setValueAtTime(amp, t);
@@ -114,7 +117,7 @@ export class Bank {
       const lp = c.createBiquadFilter();
       lp.type = "lowpass";
       lp.Q.value = 0.5;
-      lp.frequency.value = Math.max(2400, 2000 * 2 ** (velocity / 48 - (0.9 * Math.max(0, note - 67)) / 12));
+      lp.frequency.value = Math.max(2400, 2000 * 2 ** (velocity / 48 - (0.35 * Math.max(0, note - 67)) / 12));
       chain.push(lp);
       if (duration > SWELL) {
         const sw = c.createGain();
@@ -127,7 +130,8 @@ export class Bank {
     chain.push(g);
     chain.reduce((a, b) => (a.connect(b), b));
     g.connect(this.dest);
-    src.start(t);
+    if (slur) src.start(t, SLUR_SKIP);
+    else src.start(t);
     let ended = false;
     src.onended = () => {
       ended = true;
