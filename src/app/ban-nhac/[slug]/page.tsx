@@ -183,7 +183,7 @@ export default async function SongSeoPage({ params }: { params: Promise<{ slug: 
             <h2 className="font-display text-xl font-bold">
               {en ? `${song.title}: Note Names, Chords & Fingerings` : `Cảm âm ${song.title}, hợp âm và ngón bấm`}
             </h2>
-            <div className="flex flex-wrap gap-2">
+            <div className="btn-row flex flex-wrap gap-2">
               <Link href={`${user ? "/ensemble" : "/nghe-nhac"}/${song.id}`} className="btn btn-gold !py-2 text-xs">
                 {user ? (en ? "Play 4-Part Ensemble →" : "Mở Phòng Hòa tấu 4 bè →") : en ? "Listen with all 4 parts →" : "Nghe đủ 4 bè →"}
               </Link>

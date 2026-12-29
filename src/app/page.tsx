@@ -111,7 +111,7 @@ export default async function HomePage() {
                   ? "Play into your microphone and see right away if a note is high or low. Follow 8 levels of short lessons and practise along with piano, viola, and cello."
                   : "Kéo đàn trước micro và biết ngay nốt cao hay thấp. Học từng bài ngắn qua 8 cấp độ, tập cùng tiếng đệm piano, viola và cello."}
               </p>
-              <div className="flex flex-wrap gap-3">
+              <div className="btn-row flex flex-wrap gap-3">
                 <Link href="/hoc-thu" className="btn btn-gold">
                   {en ? "Play your A string" : "Kéo thử dây La"}
                 </Link>
@@ -158,7 +158,7 @@ export default async function HomePage() {
                   : `${songs.length} bài dân ca, cổ điển và bài luyện ngón. Nghe trọn mọi bài, không cần đăng nhập.`}
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="btn-row flex flex-wrap gap-2">
               <Link href="/nghe-nhac" className="btn btn-gold !py-2 text-sm">
                 {en ? "Listen to all" : "Nghe toàn bộ"} →
               </Link>

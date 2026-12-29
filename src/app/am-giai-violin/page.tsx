@@ -63,7 +63,7 @@ export default async function PublicScalesPage() {
               ? "Ready to check your own intonation with a cello drone and YIN pitch meter?"
               : "Muốn kéo đàn trực tiếp trên nền Drone và đo cao độ chuẩn từng cent?"}
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="btn-row flex flex-wrap gap-2">
             <Link href="/len-day-violin" className="btn btn-ghost">
               {en ? "Violin Tuner →" : "Mở Tuner lên dây →"}
             </Link>

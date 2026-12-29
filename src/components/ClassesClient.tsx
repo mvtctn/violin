@@ -126,7 +126,7 @@ export function ClassesClient({ canTeach = false }: { canTeach?: boolean }) {
                     <span>{c.assignments_count} {t("cl.tasks")}</span>
                   </div>
                 </div>
-                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
+                <div className="btn-row mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
                   <Link href={`/classes/${c.id}`} className="btn btn-ghost !px-3 !py-1.5 text-xs">
                     {t("cl.details")}
                   </Link>

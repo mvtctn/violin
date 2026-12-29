@@ -233,6 +233,7 @@ const P: Record<string, React.ReactNode> = {
       <rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none" />
     </>
   ),
+  download: <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" />,
   stop: <rect x="6" y="6" width="12" height="12" rx="1.8" fill="currentColor" stroke="none" />,
   prev: (
     <>

@@ -12,6 +12,7 @@ const TXT = {
     curriculum: "Lộ trình",
     repertoire: "Kho nhạc",
     faq: "Hỏi đáp",
+    app: "Tải ứng dụng",
     login: "Đăng nhập",
     cta: "Bắt đầu miễn phí",
     dashboard: "Vào học",
@@ -23,6 +24,7 @@ const TXT = {
     curriculum: "Curriculum",
     repertoire: "Repertoire",
     faq: "FAQ",
+    app: "Get the app",
     login: "Sign in",
     cta: "Start free",
     dashboard: "Dashboard",
@@ -126,7 +128,7 @@ export function PublicHeaderClient({ user = null, variant = "classic" }: { user?
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 text-sm sm:gap-2">
-            <ThemeToggle compact />
+            <ThemeToggle compact className="max-[359px]:hidden" />
             <LangToggle compact />
             {user ? (
               <>
@@ -192,6 +194,9 @@ export function PublicHeaderClient({ user = null, variant = "classic" }: { user?
                   </Link>
                 );
               })}
+              <Link href="/tai-app" onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 text-cream/85 hover:bg-white/5 hover:text-gold">
+                {x.app}
+              </Link>
               <Link href={user ? "/dashboard" : "/login"} onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 text-gold hover:bg-white/5 sm:hidden">
                 {user ? `${user.name} · ${x.dashboard}` : x.login}
               </Link>

@@ -222,7 +222,7 @@ export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLab
                   {result.passed ? "" : t("l.needPass")}
                 </p>
                 {result.self && result.passed && ex.type !== "record" && <p className="mx-auto mt-1 max-w-md text-sm text-muted">{t("l.practisedHint")}</p>}
-                <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <div className="btn-row mt-6 flex flex-wrap justify-center gap-3">
                   <button onClick={() => setResult(null)} className="btn btn-ghost">
                     {t("c.retry")}
                   </button>
@@ -268,7 +268,7 @@ export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLab
         )}
       </div>
 
-      <div className="mt-6 flex justify-between">
+      <div className="btn-row mt-6 flex justify-between">
         <button onClick={() => setI(Math.max(0, i - 1))} disabled={i === 0} className="btn btn-ghost">
           {t("c.back")}
         </button>

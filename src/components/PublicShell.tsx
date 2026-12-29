@@ -21,6 +21,7 @@ const TXT = {
     tg: "Tuner & hướng dẫn lên dây",
     metronome: "Máy đếm nhịp online",
     scales: "Âm giai & thế tay violin",
+    app: "Tải ứng dụng Android, iPhone",
     login: "Đăng ký / Đăng nhập",
     legal: "Nhạc phẩm sử dụng đều là giai điệu dân gian và cổ điển thuộc phạm vi công cộng. Nguồn âm thanh: FluidR3_GM (MIT), VSCO-2-CE (CC0), OpenAIR IRs (CC-BY). Font chữ: Be Vietnam Pro & Playfair Display (SIL OFL).",
   },
@@ -33,6 +34,7 @@ const TXT = {
     tg: "Tuner & tuning guide",
     metronome: "Online violin metronome",
     scales: "Scales & fingerboard chart",
+    app: "Get the Android or iPhone app",
     login: "Sign up / Sign in",
     legal: "All pieces used are public-domain folk and classical melodies. Audio credits: FluidR3_GM (MIT), VSCO-2-CE (CC0), OpenAIR IRs (CC-BY). Fonts: Be Vietnam Pro & Playfair Display (SIL OFL).",
   },
@@ -99,6 +101,11 @@ export async function PublicFooter() {
             <li>
               <Link href="/am-giai-violin" className="inline-flex min-h-10 items-center hover:text-gold md:min-h-0">
                 {x.scales}
+              </Link>
+            </li>
+            <li>
+              <Link href="/tai-app" className="inline-flex min-h-10 items-center hover:text-gold md:min-h-0">
+                {x.app}
               </Link>
             </li>
             <li>

@@ -33,7 +33,11 @@ android\gradlew.bat -p android assembleRelease bundleRelease
 - APK để cài trực tiếp: `android/app/build/outputs/apk/release/app-release.apk`
 - AAB để tải lên Google Play: `android/app/build/outputs/bundle/release/app-release.aab`
 
-Mỗi lần phát hành phải tăng `versionCode` trong `android/app/build.gradle.kts`.
+Mỗi lần phát hành:
+
+1. Tăng `versionCode` và `versionName` trong `android/app/build.gradle.kts`, sửa `ANDROID_VERSION` trong `src/lib/android-app.ts`.
+2. Build, rồi chép APK vào `public/downloads/violit-<phiên bản>.apk` và xóa tệp cũ. Trang `/tai-app` trỏ tới tệp này.
+3. Deploy trang web.
 
 ## Bỏ thanh địa chỉ
 

@@ -133,7 +133,7 @@ export function PitchExercise({ notes, tolerance, title, onScore }: { notes: str
         </div>
         <Fingerboard note={target} showMap className="w-full" />
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="btn-row flex flex-wrap gap-2">
         {!running && !done && (
           <button onClick={start} className="btn btn-gold">
             {t("x.startMic")}

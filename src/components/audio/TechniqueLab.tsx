@@ -264,7 +264,7 @@ export function TechniqueLab() {
               </li>
             ))}
           </ol>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="btn-row flex flex-wrap items-center gap-3">
             <button onClick={() => playSpec(tech.spec, tech.bpm)} className="btn btn-gold">
               {en ? "▶ Hear technique demo" : "▶ Nghe mẫu kỹ thuật"}
             </button>

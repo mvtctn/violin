@@ -96,7 +96,7 @@ export default async function PublicMetronomePage() {
               ? "Want to practice with real-sample accompaniment, tuner, and 8-level lessons?"
               : "Muốn tập cùng Tuner, Drone cao độ và giáo trình violin 8 cấp độ miễn phí?"}
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="btn-row flex flex-wrap gap-2">
             <Link href="/am-giai-violin" className="btn btn-ghost">
               {en ? "Scale & Fingerboard →" : "Xem thế tay & âm giai →"}
             </Link>

@@ -13,7 +13,7 @@ export function StatusPage({ title, text, retry = false }: { title: string; text
         <ThemedViolitLockup variant="stacked" className="mx-auto h-28 w-auto" />
         <h1 className="mt-6 font-display text-3xl font-bold">{title}</h1>
         <p className="mt-3 text-muted">{text}</p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <div className="btn-row mt-6 flex flex-wrap justify-center gap-3">
           {retry && (
             <button type="button" className="btn btn-gold" onClick={() => window.location.assign("/dashboard")}>
               {t("c.retry")}

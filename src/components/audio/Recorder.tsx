@@ -391,7 +391,7 @@ export function Recorder({
               </button>
             )}
             {blob && <RecordingReport blob={blob} audioUrl={url} song={song} />}
-            <div className="flex flex-wrap gap-2">
+            <div className="btn-row flex flex-wrap gap-2">
               <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 80))} className="input max-w-xs" />
               <button onClick={save} disabled={state === "saving"} className="btn btn-gold">
                 {state === "saving" ? en ? "Saving…" : "Đang lưu…" : en ? "💾 Save recording" : "💾 Lưu bản ghi"}

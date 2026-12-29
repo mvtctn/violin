@@ -6,7 +6,7 @@ import { signOutEverywhere } from "@/lib/vibeauth-client";
 import { LangToggle, useLang, useT } from "@/lib/i18n-client";
 import { ThemeToggle } from "@/lib/theme-client";
 import { Icon } from "@/components/art/Icons";
-import { InstallButton } from "@/components/InstallButton";
+import { useInstallWay } from "@/lib/pwa";
 import { ThemedViolitLockup, ThemedViolitMark } from "@/components/art/ThemedLogo";
 import { HeaderTimerPill } from "@/components/practice/HeaderTimerPill";
 
@@ -77,6 +77,7 @@ export function Nav({
   const t = useT();
   const lang = useLang();
   const en = lang === "en";
+  const installWay = useInstallWay();
   const [moreOpen, setMoreOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const desktopMenuRef = useRef<HTMLDivElement>(null);
@@ -202,9 +203,9 @@ export function Nav({
       </div>
 
       <div className="mt-1.5 border-t border-white/10 pt-1.5">
-        <InstallButton onDone={() => setUserMenuOpen(false)} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-cream/85 transition hover:bg-white/5 hover:text-gold">
-          {en ? "Install app" : "Cài ứng dụng"}
-        </InstallButton>
+        {installWay !== "installed" && <Link href="/tai-app" onClick={() => setUserMenuOpen(false)} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-cream/85 transition hover:bg-white/5 hover:text-gold">
+          {en ? "Get the app" : "Tải ứng dụng"}
+        </Link>}
         <button
           type="button"
           onClick={handleSignOut}

@@ -91,7 +91,7 @@ export default async function ListenPage({ params }: Props) {
               ? "Sign in free to score your pitch with the microphone, mute the guide violin, transpose, download MusicXML, and keep your progress."
               : "Đăng nhập miễn phí để chấm cao độ bằng micro, tắt violin mẫu, đổi giọng, tải MusicXML và lưu tiến độ."}
           </p>
-          <div className="flex flex-wrap justify-center gap-2 pt-2">
+          <div className="btn-row flex flex-wrap justify-center gap-2 pt-2">
             <Link href={`/login?next=${encodeURIComponent("/nghe-nhac")}`} className="btn btn-gold text-sm">
               {en ? "Sign in free" : "Đăng nhập miễn phí"}
             </Link>

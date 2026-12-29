@@ -1,6 +1,11 @@
 /** Ứng dụng Android (thư mục android/). Đổi ở đây thì phải đổi cả android/app/build.gradle.kts. */
 export const ANDROID_PACKAGE = "app.vigebit.violin";
 
+/** Bản APK cho người dùng tải thẳng. Số phiên bản nằm trong tên tệp để Cloudflare không phát lại bản cũ. */
+export const ANDROID_VERSION = "1.0.0";
+export const ANDROID_APK = `/downloads/violit-${ANDROID_VERSION}.apk`;
+export const ANDROID_MIN = "8.0";
+
 /** Dấu vân tay SHA-256 của khóa ký bản phát hành. Đây là thông tin công khai, có sẵn trong mọi tệp APK. */
 const RELEASE_CERT = "55:85:AB:5B:38:AD:4A:1A:76:D5:DC:B2:E2:8E:A4:F0:4B:1B:D5:A5:71:41:63:F9:F4:7C:61:EE:EA:36:DE:02";
 
