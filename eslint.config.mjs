@@ -2,7 +2,7 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
 export default [
-  { ignores: [".next/**", "out/**", "public/**", "cache/**", "design/**", "qa/**", "next-env.d.ts"] },
+  { ignores: [".next/**", "android/**", ".claude/**", "out/**", "public/**", "cache/**", "design/**", "qa/**", "next-env.d.ts"] },
   ...nextVitals,
   ...nextTs,
   {

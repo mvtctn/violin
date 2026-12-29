@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sc_tuner">Tuner</string>
+    <string name="sc_ensemble">Ensemble</string>
+    <string name="sc_practice">Practice</string>
+</resources>

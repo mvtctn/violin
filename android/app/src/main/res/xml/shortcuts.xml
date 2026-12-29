@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="tuner"
+        android:shortcutShortLabel="@string/sc_tuner">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://violin.vigebit.app/tuner"
+            android:targetClass="com.google.androidbrowserhelper.trusted.ShortcutTrampolineActivity"
+            android:targetPackage="app.vigebit.violin" />
+    </shortcut>
+    <shortcut
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="ensemble"
+        android:shortcutShortLabel="@string/sc_ensemble">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://violin.vigebit.app/ensemble"
+            android:targetClass="com.google.androidbrowserhelper.trusted.ShortcutTrampolineActivity"
+            android:targetPackage="app.vigebit.violin" />
+    </shortcut>
+    <shortcut
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="practice"
+        android:shortcutShortLabel="@string/sc_practice">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://violin.vigebit.app/practice"
+            android:targetClass="com.google.androidbrowserhelper.trusted.ShortcutTrampolineActivity"
+            android:targetPackage="app.vigebit.violin" />
+    </shortcut>
+</shortcuts>
