@@ -285,7 +285,7 @@ async function finish(j) {
   const tmp = join(RAW, `${j.inst}-${j.midi}${j.layer}.f32`);
   writeFileSync(tmp, Buffer.from(pcm.buffer));
   const out = join(OUT, j.inst, `${j.midi}${j.layer}.mp3`);
-  await run(["-f", "f32le", "-ar", String(SR), "-ac", "2", "-i", tmp, "-ar", "44100", "-c:a", "libmp3lame", "-q:a", "3", out]);
+  await run(["-f", "f32le", "-ar", String(SR), "-ac", "2", "-i", tmp, "-ar", "44100", "-c:a", "libmp3lame", "-q:a", "5", out]);
   rmSync(tmp);
   j.meta = meta;
   delete j.ch;
