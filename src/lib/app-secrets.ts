@@ -18,7 +18,7 @@ async function fromVault(name: string): Promise<string | null> {
 }
 
 /** Khóa nhập ở trang quản trị được ưu tiên, sau đó mới tới biến môi trường. */
-export async function getAppSecret(name: "ANTHROPIC_API_KEY"): Promise<string | null> {
+export async function getAppSecret(name: "ANTHROPIC_API_KEY" | "APPLE_CLIENT_ID" | "APPLE_TEAM_ID" | "APPLE_KEY_ID" | "APPLE_PRIVATE_KEY"): Promise<string | null> {
   return (await fromVault(name)) ?? (process.env[name] || null);
 }
 
