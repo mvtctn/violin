@@ -699,7 +699,7 @@ export type Timeline = {
   countIn: number;
 };
 
-/** Lực kéo cho bè violin: phách đầu ô nhịp nhấn hơn, nốt cao mạnh hơn, mỗi câu nhạc to dần tới giữa rồi thu lại. */
+/** Lực kéo cho bè violin: phách đầu nhấn nhẹ, mỗi câu nhạc to dần tới giữa rồi thu lại. Chênh nhau ít thôi (khoảng 3 dB), nhiều hơn là nghe giật. */
 function shapeViolin(notes: TimedNote[], offset: number, spb: number, beatsPerBar: number) {
   const bar = beatsPerBar * spb;
   let from = 0;
@@ -715,9 +715,9 @@ function shapeViolin(notes: TimedNote[], offset: number, spb: number, beatsPerBa
       const beat = (x.t - offset) / spb;
       const inBar = beat - Math.floor(beat / beatsPerBar + 1e-6) * beatsPerBar;
       const onBeat = Math.abs(inBar - Math.round(inBar)) < 0.02;
-      const accent = inBar < 0.02 ? 6 : beatsPerBar === 4 && Math.abs(inBar - 2) < 0.02 ? 3 : onBeat ? 0 : -5;
-      const arc = Math.sin(Math.PI * Math.min(1, (x.t - phrase[0].t) / span + 0.12)) * 12 - 6;
-      x.vel = Math.round(Math.max(60, Math.min(108, 84 + accent + arc + Math.max(-6, Math.min(8, (x.midi - mean) * 0.8)))));
+      const accent = inBar < 0.02 ? 2 : beatsPerBar === 4 && Math.abs(inBar - 2) < 0.02 ? 1 : onBeat ? 0 : -1;
+      const arc = Math.sin(Math.PI * Math.min(1, (x.t - phrase[0].t) / span + 0.12)) * 6 - 3;
+      x.vel = Math.round(Math.max(78, Math.min(94, 86 + accent + arc + Math.max(-2, Math.min(2, (x.midi - mean) * 0.3)))));
     }
     from = i + 1;
   }

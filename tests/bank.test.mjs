@@ -54,7 +54,7 @@ test("lực đánh chọn bản thu, nốt lấy mẫu gần nhất và chỉnh 
 test("bè violin có mạnh nhẹ, phách đầu ô nhịp nhấn hơn", () => {
   for (const s of SONGS) {
     const { violin } = buildTimeline(s, s.bpm, 0);
-    for (const n of violin) assert.ok(n.vel >= 60 && n.vel <= 108, `${s.id} ${n.vel}`);
+    for (const n of violin) assert.ok(n.vel >= 78 && n.vel <= 94, `${s.id} ${n.vel}`);
     if (violin.length > 12) assert.ok(new Set(violin.map((n) => n.vel)).size > 2, s.id);
   }
 });

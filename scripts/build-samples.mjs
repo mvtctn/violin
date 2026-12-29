@@ -73,10 +73,37 @@ function envelope([l, r], win) {
   });
 }
 
-const LEVEL = 0.1; // độ to (RMS) của mọi nốt kéo vĩ
+const LEVEL = 0.065; // độ to tai nghe được (xem `heard`) của mọi nốt kéo vĩ
 const KEEP = 5; // giây giữ lại của nốt kéo vĩ
 const FADE = 0.2; // đoạn chuyển vào vòng lặp
 const PURE = 0.06; // hai bên chỗ nối giống hệt nhau chừng này, để bộ giải mã lệch vài chục ms vẫn không nghe tiếng tách
+
+/** Bộ lọc bậc hai: "low" cắt cao, "high" cắt trầm, "shelf" nâng hoặc hạ cả vùng cao. */
+function filter(x, type, f, dB = 0) {
+  const w = (2 * Math.PI * f) / SR, cs = Math.cos(w), al = Math.sin(w) / Math.SQRT2;
+  let b, a;
+  if (type === "shelf") {
+    const A = 10 ** (dB / 40), q = 2 * Math.sqrt(A) * al;
+    b = [A * (A + 1 + (A - 1) * cs + q), -2 * A * (A - 1 + (A + 1) * cs), A * (A + 1 + (A - 1) * cs - q)];
+    a = [A + 1 - (A - 1) * cs + q, 2 * (A - 1 - (A + 1) * cs), A + 1 - (A - 1) * cs - q];
+  } else {
+    const k = type === "low" ? 1 - cs : 1 + cs;
+    b = [k / 2, type === "low" ? k : -k, k / 2];
+    a = [1 + al, -2 * cs, 1 - al];
+  }
+  const y = new Float32Array(x.length);
+  for (let i = 0; i < x.length; i++) y[i] = (b[0] * x[i] + b[1] * (x[i - 1] ?? 0) + b[2] * (x[i - 2] ?? 0) - a[1] * (y[i - 1] ?? 0) - a[2] * (y[i - 2] ?? 0)) / a[0];
+  return y;
+}
+
+/** Tiếng như tai nghe được: qua các bộ lọc lúc phát (bank.ts, engine.ts) rồi nâng vùng 2 kHz mà tai nhạy hơn (chuẩn K). */
+function heard([l, r], midi) {
+  let x = l.map((v, i) => (v + r[i]) / 2);
+  x = filter(x, "low", Math.max(2400, 6700 * 2 ** ((-0.9 * Math.max(0, midi - 67)) / 12)));
+  x = filter(filter(x, "shelf", 2000, -4), "shelf", 1500, 4);
+  x = filter(x, "high", 60);
+  return [x, x];
+}
 
 /** Chỗ nối cho nốt ngân dài: hai thời điểm mà sóng âm giống nhau nhất, tính cả nhịp rung. */
 function findLoop(x) {
@@ -153,15 +180,16 @@ async function build(j) {
     const on = Math.max(0, quick.findIndex((v) => v > mid * 0.5) / 100 - 0.02);
     ch = ch.map((x) => x.slice(on * SR, (on + KEEP + 0.5) * SR));
     // Cân lại chỗ to nhỏ thất thường của người chơi, chừa lại một phần cho tự nhiên
-    const env = envelope(ch, 0.4);
-    const gain = Array.from(env, (v) => Math.max(0.4, Math.min(12, 1 / v)) ** 0.8);
-    for (let i = 0; i < 20; i++) gain[i] = gain[20];
+    const env = envelope(heard(ch, j.midi), 0.25);
+    const usual = [...env.slice(10, 450)].sort((a, b) => a - b)[220];
+    const gain = Array.from(env, (v) => Math.max(0.3, Math.min(4, usual / v)) ** 0.95);
+    for (let i = 0; i < 5; i++) gain[i] = gain[5];
     for (const x of ch) for (let i = 0; i < x.length; i++) {
       const k = Math.min(gain.length - 1.001, i / 480);
       const a = Math.floor(k);
       x[i] *= gain[a] + (gain[a + 1] - gain[a]) * (k - a);
     }
-    const lv = envelope(ch, 0.4).slice(40, 450);
+    const lv = envelope(heard(ch, j.midi), 0.4).slice(5, 450);
     const g = LEVEL / (lv.reduce((a, b) => a + b, 0) / lv.length);
     for (const x of ch) for (let i = 0; i < x.length; i++) x[i] *= g;
     const mono = ch[0].map((a, i) => (a + ch[1][i]) / 2);
@@ -194,6 +222,8 @@ async function build(j) {
     }
     meta = [cents, Number((s / SR).toFixed(5)), Number((e / SR).toFixed(5))];
     j.fit = v;
+    const plain = envelope(ch, 0.4).slice(5, 400);
+    j.rms = plain.reduce((a, b) => a + b, 0) / plain.length;
   }
   // Vào êm vài ms cho khỏi tiếng tách
   for (const x of ch) for (let i = 0; i < 240; i++) x[i] *= i / 240;
@@ -224,5 +254,5 @@ writeFileSync(
 );
 for (const s of SETS) {
   const q = jobs.filter((j) => j.inst === s.inst);
-  console.log(s.inst, q.length, "mẫu", (q.reduce((a, j) => a + j.bytes, 0) / 1e6).toFixed(1), "MB, đỉnh", Math.max(...q.map((j) => j.peak)).toFixed(2), q[0].fit === undefined ? "" : `độ khớp chỗ nối thấp nhất ${q.map((j) => [j.fit, `${j.midi}${j.layer}`]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(([v, k]) => `${k}=${v.toFixed(2)}`).join(" ")}`);
+  console.log(s.inst, q.length, "mẫu", (q.reduce((a, j) => a + j.bytes, 0) / 1e6).toFixed(1), "MB, đỉnh", Math.max(...q.map((j) => j.peak)).toFixed(2), q[0].fit === undefined ? "" : `độ to trung bình ${(q.reduce((a, j) => a + j.rms, 0) / q.length).toFixed(3)}, độ khớp chỗ nối thấp nhất ${q.map((j) => [j.fit, `${j.midi}${j.layer}`]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(([v, k]) => `${k}=${v.toFixed(2)}`).join(" ")}`);
 }
