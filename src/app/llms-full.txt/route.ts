@@ -13,7 +13,7 @@ export function GET() {
     "- Ký hiệu vĩ: ⊓ kéo xuống (gót → mũi), V đẩy lên (mũi → gót).",
     "",
     "## Tính năng chính",
-    "- Hòa tấu mẫu thu thật tự host (FluidR3_GM MIT, VSCO-2-CE CC0, OpenAIR IRs CC-BY).",
+    "- Hòa tấu mẫu thu thật tự host (VSCO-2-CE CC0, Salamander Grand Piano CC-BY 3.0, FluidR3_GM MIT, OpenAIR IRs CC-BY).",
     "- Tuner AudioWorklet YIN & Phòng luyện cao độ Drone (Just vs Equal Intonation).",
     "- Violin Hero (trò chơi luyện nhịp), Bài tập hôm nay (4 bước, khoảng 15 phút).",
     "- Bản nhạc tương tác & xuất/nhập MusicXML 3.1 (Beta).",

@@ -1,7 +1,9 @@
 "use client";
 /** Kết xuất bản phối ra WAV bằng chính bộ mẫu nhạc cụ của app (OfflineAudioContext, không cần máy chủ). */
 import type { PartNote, Song } from "@/content/songs";
+import { Bank, decodeSingle, loadReal, realNotes, type RealInst } from "@/lib/audio/bank";
 import { encodeWav } from "@/lib/audio/mix-wav";
+import { samplesFor } from "@/lib/audio/sample-notes";
 import { violinNotes } from "./export";
 
 const NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
@@ -48,12 +50,13 @@ export async function renderArrangementWav(song: Song, bpm: number, mix: WavMix,
   const total = song.measures.length * song.beatsPerBar * spb;
   const off = new OfflineAudioContext(2, Math.ceil((total + 2.2) * sr), sr);
   const parts = song.parts ?? { viola: [], piano: [], cello: [] };
-  const keys = song.piano === "harpsichord" ? "harpsichord" : "acoustic_grand_piano";
-  const tracks: { inst: string; notes: PartNote[]; gain: number; pan: number; wet: number; atk: number; rel: number }[] = [
-    { inst: "violin", notes: mix.violin ? violinNotes(song) : [], gain: 0.95, pan: -0.25, wet: 0.24, atk: 0.03, rel: 0.16 },
-    { inst: "viola", notes: mix.viola ? parts.viola : [], gain: 0.6, pan: 0.15, wet: 0.24, atk: 0.05, rel: 0.18 },
-    { inst: keys, notes: mix.piano ? parts.piano : [], gain: 0.8, pan: 0, wet: 0.18, atk: 0.003, rel: 0.3 },
-    { inst: "cello", notes: mix.cello ? parts.cello : [], gain: 0.85, pan: 0.3, wet: 0.22, atk: 0.04, rel: 0.18 },
+  const keys = song.piano === "harpsichord" ? "harpsichord" : "piano";
+  // Bộ mẫu harpsichord thu nhỏ hơn các bản thu thật khoảng 5 lần
+  const tracks: { inst: RealInst | "harpsichord"; notes: PartNote[]; gain: number; pan: number; wet: number }[] = [
+    { inst: "violin", notes: mix.violin ? violinNotes(song) : [], gain: 0.95, pan: -0.25, wet: 0.24 },
+    { inst: "viola", notes: mix.viola ? parts.viola : [], gain: 0.6, pan: 0.15, wet: 0.24 },
+    { inst: keys, notes: mix.piano ? parts.piano : [], gain: keys === "harpsichord" ? 4 : 0.5, pan: 0, wet: 0.18 },
+    { inst: "cello", notes: mix.cello ? parts.cello : [], gain: 0.85, pan: 0.3, wet: 0.22 },
   ];
 
   const master = off.createGain();
@@ -77,12 +80,6 @@ export async function renderArrangementWav(song: Song, bpm: number, mix: WavMix,
   const active = tracks.filter((t) => t.notes.length);
   let done = 0;
   for (const t of active) {
-    const bank = await loadBank(t.inst);
-    const bufs = new Map<number, AudioBuffer>();
-    for (const m of new Set(t.notes.map((n) => n.m))) {
-      const bytes = sampleBytes(bank, m);
-      if (bytes) bufs.set(m, await off.decodeAudioData(bytes));
-    }
     const bus = off.createGain();
     bus.gain.value = t.gain;
     const pan = off.createStereoPanner();
@@ -91,22 +88,20 @@ export async function renderArrangementWav(song: Song, bpm: number, mix: WavMix,
     const send = off.createGain();
     send.gain.value = t.wet;
     pan.connect(send).connect(verb);
+    const { inst } = t;
+    const bank = new Bank(off, bus, inst !== "piano" && inst !== "harpsichord");
+    if (inst === "harpsichord") {
+      const pack = await loadBank(inst);
+      for (const m of new Set(t.notes.map((n) => n.m))) {
+        const bytes = sampleBytes(pack, m);
+        if (bytes) bank.notes.set(m, await decodeSingle(off, bytes, false));
+      }
+    } else {
+      const need = samplesFor(realNotes(inst), t.notes.map((n) => n.m));
+      await Promise.all(need.map(async (m) => bank.notes.set(m, await loadReal(off, inst, m, false))));
+    }
     for (const n of t.notes) {
-      const buf = bufs.get(n.m);
-      if (!buf) continue;
-      const at = n.s * spb;
-      const len = Math.min(n.d * spb * 0.98, buf.duration - 0.05);
-      const amp = ((n.v ?? 80) / 100) ** 1.4;
-      const src = off.createBufferSource();
-      src.buffer = buf;
-      const g = off.createGain();
-      g.gain.setValueAtTime(0, at);
-      g.gain.linearRampToValueAtTime(amp, at + t.atk);
-      g.gain.setValueAtTime(amp, at + Math.max(t.atk, len));
-      g.gain.linearRampToValueAtTime(0, at + Math.max(t.atk, len) + t.rel);
-      src.connect(g).connect(bus);
-      src.start(at);
-      src.stop(at + len + t.rel + 0.02);
+      bank.start({ note: n.m, time: n.s * spb, duration: n.d * spb * 0.98, velocity: n.v ?? 80 });
     }
     onProgress?.((++done / (active.length + 1)) * 0.9);
   }
