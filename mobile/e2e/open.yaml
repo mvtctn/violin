@@ -3,5 +3,6 @@ appId: app.vigebit.violin
 - openLink: "violit:///${P}"
 - tapOn: { text: "Open", optional: true }
 - waitForAnimationToEnd: { timeout: 5000 }
+- extendedWaitUntil: { visible: "${T}", timeout: 20000 }
 - assertNotVisible: "Sign in or create an account"
 - takeScreenshot: "p-${P.replaceAll('/', '-')}"

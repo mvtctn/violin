@@ -72,7 +72,7 @@ export function ScheduleEditor({ initial }: { initial: Item[] }) {
         ))}
       </div>
 
-      <div className="mt-5 grid gap-2 sm:grid-cols-[auto_auto_auto_1fr_auto]">
+      <div className="mt-5 grid gap-2 sm:grid-cols-[1fr_1fr_1fr_2fr_auto]">
         <select value={draft.weekday} onChange={(e) => setDraft({ ...draft, weekday: Number(e.target.value) })} className="input">
           {ORDER.map((d) => (
             <option key={d} value={d}>
