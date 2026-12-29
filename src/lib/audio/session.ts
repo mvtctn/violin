@@ -42,6 +42,10 @@ export async function openMedia(constraints: MediaStreamConstraints): Promise<Me
 /** Thu tiếng đàn: tắt hết bộ lọc giọng nói vì chúng bóp méo và làm đứt tiếng violin. */
 export const openMic = () => openMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
 
+/** Giây từ lúc gọi `start()` tới mẫu đầu tiên trong tệp ghi. Trình duyệt ghi ngay nên bằng 0; ứng dụng điện thoại có bản riêng. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export const recordLag = (_r: MediaRecorder): number => 0;
+
 /** Safari thu MP4 trước: bản thu WebM của iPhone không mở được trên iPhone/iPad đời cũ hơn. */
 export function pickRecordMime(ua = typeof navigator === "undefined" ? "" : navigator.userAgent): string {
   if (typeof MediaRecorder === "undefined") return "";

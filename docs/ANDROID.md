@@ -1,5 +1,35 @@
 # Ứng dụng Android
 
+Có hai bản, cùng mã ứng dụng và cùng khóa ký nên bản mới cài đè lên bản cũ:
+
+- **2.x, native** (`mobile/`): React Native, dùng chung cho Android và iPhone.
+- **1.x, vỏ web** (`android/`): bản đang cho tải tới khi 2.x được phát hành.
+
+## Bản native (`mobile/`)
+
+Màn hình, bài học và phần chấm điểm lấy thẳng từ `src/`; `mobile/src/dom` vẽ chúng bằng thành phần native của máy, `mobile/src/polyfill.ts` nối API trình duyệt vào âm thanh, micro và mạng của máy. Sửa `src/` thì phải build lại ứng dụng mới có.
+
+| Phần | Cách chạy |
+|---|---|
+| Đăng nhập | Mở trình duyệt của máy tới `/ung-dung/dang-nhap`, đổi mã một lần lấy phiên (`/api/auth/app-token`) |
+| Huấn luyện tư thế, phòng Live | Trang web nhúng trong ứng dụng, vì cần nhận diện tư thế và WebRTC |
+| Lớp học, giáo viên | Mở trên trình duyệt |
+| Nhắc lịch tập | Máy tự báo, không cần mạng |
+
+Tên màn hình nằm ở `mobile/src/ui/titles.ts`, mỗi màn một tên ngắn dùng chung cho thanh trên, menu và đầu trang. Tên phải vừa một dòng.
+
+Build (Git Bash, công cụ ở `E:/android-tools`):
+
+```bash
+cd mobile && npm ci && bash build.sh arm64-v8a,armeabi-v7a
+```
+
+APK nằm ở `E:/vb/mobile/android/app/build/outputs/apk/release/app-release.apk`. Thêm `EXPO_PUBLIC_SITE=http://localhost:3000` và `x86_64` để thử trên máy ảo; bản phát hành **không** đặt biến này.
+
+Mỗi lần phát hành: tăng `version` và `versionCode` trong `mobile/app.config.js`, **deploy trang web trước** (ứng dụng gọi API mới), rồi làm bước 2 và 3 ở mục Build bên dưới với `ANDROID_VERSION` mới.
+
+## Bản vỏ web (`android/`)
+
 Thư mục `android/` là vỏ [Trusted Web Activity](https://developer.chrome.com/docs/android/trusted-web-activity): mở https://violin.vigebit.app toàn màn hình bằng Chrome của máy. Trang web lên bản mới thì ứng dụng có ngay, không phải build lại.
 
 Không dùng WebView (Capacitor, Cordova) vì Google chặn đăng nhập trong WebView. TWA còn dùng chung phiên đăng nhập, service worker và thông báo đẩy với Chrome.

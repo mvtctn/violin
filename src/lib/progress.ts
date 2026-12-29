@@ -1,9 +1,11 @@
 import "server-only";
 import { sql } from "./db";
-import { ALL_LESSONS, LEVELS } from "@/content/curriculum";
+import { vnToday } from "./unlock";
 import { BoundedTtlCache, cached } from "./cache";
 import { isFeatureOn } from "./flags";
 import type { TeacherStatus } from "./class-auth";
+
+export { isLessonUnlocked, isTestUnlocked, nextLesson, vnToday } from "./unlock";
 
 /** Đang đóng đăng ký và người này chưa có tài khoản. */
 export class SignupsClosedError extends Error {}
@@ -52,10 +54,6 @@ export type Profile = {
   teacher_grace_until: string | null;
 };
 
-/** Ngày hiện tại theo giờ Việt Nam, dạng YYYY-MM-DD. */
-export function vnToday(d = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(d);
-}
 function dayDiff(a: string, b: string) {
   return Math.round((Date.parse(a + "T00:00:00Z") - Date.parse(b + "T00:00:00Z")) / 86400000);
 }
@@ -111,32 +109,6 @@ export async function getState(userId: string, email: string | null, name: strin
     bestTest: new Map(tests.map((t) => [t.level_id, t.best])),
     badges: new Map(badges.map((b) => [b.badge_id, b.earned_at.toISOString()])),
   };
-}
-
-/** Bài học mở khi: là bài đầu tiên, hoặc bài trước đã xong; bài đầu cấp N>1 cần đậu bài kiểm tra cấp N-1. */
-export function isLessonUnlocked(state: Pick<LearnerState, "completed" | "passedTests">, lessonId: string): boolean {
-  const idx = ALL_LESSONS.findIndex((l) => l.id === lessonId);
-  if (idx < 0) return false;
-  if (idx === 0) return true;
-  const cur = ALL_LESSONS[idx];
-  const prev = ALL_LESSONS[idx - 1];
-  if (prev.levelId !== cur.levelId) return state.passedTests.has(prev.levelId);
-  return state.completed.has(prev.id);
-}
-
-export function isTestUnlocked(state: Pick<LearnerState, "completed">, levelId: string): boolean {
-  const lvl = LEVELS.find((l) => l.id === levelId);
-  return !!lvl && lvl.lessons.every((l) => state.completed.has(l.id));
-}
-
-export function nextLesson(state: LearnerState) {
-  for (const l of ALL_LESSONS) {
-    if (!state.completed.has(l.id)) return isLessonUnlocked(state, l.id) ? { kind: "lesson" as const, lesson: l } : null;
-    const lvl = LEVELS.find((x) => x.id === l.levelId)!;
-    const last = lvl.lessons[lvl.lessons.length - 1];
-    if (l.id === last.id && !state.passedTests.has(lvl.id)) return { kind: "test" as const, level: lvl };
-  }
-  return null;
 }
 
 /** Ghi nhận hoạt động hôm nay: cập nhật chuỗi ngày, cộng XP và phút. Trả profile mới. */

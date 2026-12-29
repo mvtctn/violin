@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { PRESET_AVATARS, presetAvatarDataUrl } from "@/lib/invite";
+import { PRESET_AVATARS, presetAvatarDataUrl } from "@/lib/avatars";
 import { useT } from "@/lib/i18n-client";
 
 /** Cắt vuông & nén ảnh thành WebP 256px (≤ 60 KB) ngay trên trình duyệt, hoặc chọn avatar phẳng theo BRAND.md. */

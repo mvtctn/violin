@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { audio, Ensemble, getAudioLatency, getMasterVolume, makeBus, preloadSamples, setMasterVolume, songNeeds, type Mix } from "@/lib/audio/engine";
 import { createPlayhead } from "@/lib/audio/playhead";
-import { openMic, pickRecordMime } from "@/lib/audio/session";
+import { openMic, pickRecordMime, recordLag } from "@/lib/audio/session";
 import { getMicDelay } from "@/lib/audio/tuning";
 import { useWakeLock } from "@/lib/use-wake-lock";
 import { parseSeq } from "@/lib/music";
@@ -186,6 +186,7 @@ export function Recorder({
       };
       r.onstop = () => {
         cleanup();
+        if (musicAt.current !== null) musicAt.current = Math.max(0, musicAt.current - recordLag(r));
         const b = new Blob(chunks, { type: (r.mimeType || "audio/webm").split(";")[0] });
         setBlob(b);
         setUrl(URL.createObjectURL(b));
@@ -297,6 +298,7 @@ export function Recorder({
   async function save() {
     if (!blob) return;
     stopTogether();
+    setErr(null);
     setState("saving");
     try {
       const q = new URLSearchParams({ title, duration: String(secs * 1000) });
@@ -311,7 +313,9 @@ export function Recorder({
       setUrl(null);
       setBlob(null);
     } catch (e) {
-      setErr(e instanceof Error && !en ? e.message : en ? "Couldn't save the recording. You may be over the limit." : "Lưu thất bại");
+      // fetch báo mất kết nối bằng TypeError; bản thu vẫn còn trên máy
+      if (e instanceof TypeError) setErr(en ? "No connection. Your take is still here: try again once you are online." : "Mất kết nối. Bản thu vẫn còn đây, có mạng thì bấm lưu lại.");
+      else setErr(e instanceof Error && !en ? e.message : en ? "Couldn't save the recording. You may be over the limit." : "Lưu thất bại");
       setState("review");
     }
   }

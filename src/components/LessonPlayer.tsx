@@ -1,5 +1,6 @@
 "use client";
 import { track } from "@/lib/analytics-client";
+import { PageTitle } from "@/components/PageTitle";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -175,7 +176,6 @@ export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLab
   const ex = lesson.exercise;
   const demo = lesson.steps.find((s) => s.kind === "anim")?.demo;
   // Trang học thử đã có tiêu đề chính riêng
-  const Title = guestMode ? "h2" : "h1";
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-center gap-3">
@@ -189,8 +189,8 @@ export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLab
       </div>
       <div className="mb-6 flex items-center gap-4">
         <IconTile emoji={lesson.icon} color={levelColor} size="lg" />
-        <div>
-          <Title className="font-display text-3xl font-bold sm:text-4xl">{lesson.title}</Title>
+        <div className="min-w-0 flex-1">
+          <PageTitle as={guestMode ? "h2" : "h1"} className="font-display text-3xl font-bold sm:text-4xl">{lesson.title}</PageTitle>
           <p className="text-muted">
             {lesson.summary} · {t("l.minutes", { n: lesson.minutes })}
           </p>

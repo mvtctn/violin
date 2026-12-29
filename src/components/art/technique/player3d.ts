@@ -8,6 +8,14 @@ import { SKIN } from "./hand";
  */
 const V = THREE.Vector3;
 
+/** Nặn khối tốn thời gian nên giữ lại cho lần mở sau. */
+const built = new Map<string, THREE.BufferGeometry>();
+const once = (name: string, make: () => THREE.BufferGeometry) => {
+  const g = built.get(name) ?? make();
+  built.set(name, g);
+  return g;
+};
+
 function headSdf(): Sdf {
   const skull = ellipsoid([0, 3, -0.6], [8.3, 8.8, 8.9]);
   const jaw = ellipsoid([0, -2.6, 1.6], [6.7, 7.0, 6.9]);
@@ -92,16 +100,18 @@ export class Player3D {
     const hairMat = new THREE.MeshPhysicalMaterial({ color: "#4a2a19", roughness: 0.48, clearcoat: 0.25, clearcoatRoughness: 0.5, sheen: 0.6, sheenColor: new THREE.Color("#c9854e"), sheenRoughness: 0.4 });
     const dark = new THREE.MeshStandardMaterial({ color: "#2a1610", roughness: 0.6 });
 
-    const face = meshSdf(headSdf(), [-10, -11, -10.4], [10, 12.8, 11], 0.42);
+    const face = once("face", () => {
+    const g0 = meshSdf(headSdf(), [-10, -11, -10.4], [10, 12.8, 11], 0.42);
     const base = new THREE.Color(SKIN), blush = new THREE.Color("#ec8a73"), lip = new THREE.Color("#c9605a");
-    paint(face, (x, y, z, c) => {
+    return paint(g0, (x, y, z, c) => {
       const g = (cx: number, cy: number, cz: number, r: number) => Math.exp(-((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2) / (r * r));
       c.copy(base);
       c.lerp(blush, Math.min(0.62, 0.6 * (g(4.7, -2.8, 6.6, 2.5) + g(-4.7, -2.8, 6.6, 2.5)) + 0.4 * g(0, -1.9, 10, 1.4) + 0.5 * (g(8.8, -0.6, 0, 2) + g(-8.8, -0.6, 0, 2))));
       c.lerp(lip, 0.75 * Math.exp(-((x / 1.7) ** 4) - ((y + 4.9) / 0.6) ** 4) * (z > 5 ? 1 : 0));
     });
+    });
     this.head.add(shadow(new THREE.Mesh(face, skin)));
-    this.head.add(shadow(new THREE.Mesh(meshSdf(hairSdf(), [-13.5, -10, -15.5], [13.5, 17.5, 12.4], 0.42), hairMat)));
+    this.head.add(shadow(new THREE.Mesh(once("hair", () => meshSdf(hairSdf(), [-13.5, -10, -15.5], [13.5, 17.5, 12.4], 0.42)), hairMat)));
 
     const white = new THREE.MeshPhysicalMaterial({ color: "#fdfaf5", roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.05 });
     const iris = new THREE.MeshPhysicalMaterial({ color: "#6b3a1c", roughness: 0.3, clearcoat: 1 });
@@ -157,12 +167,12 @@ export class Player3D {
     this.head.add(smile);
     this.group.add(this.head);
 
-    this.torso.add(shadow(new THREE.Mesh(meshSdf(torsoSdf(), [-21, -72, -14], [21, 5, 12], 0.95), cloth)));
+    this.torso.add(shadow(new THREE.Mesh(once("torso", () => meshSdf(torsoSdf(), [-21, -72, -14], [21, 5, 12], 0.95)), cloth)));
     const neck = shadow(new THREE.Mesh(new THREE.CylinderGeometry(4.1, 4.9, 12, 24), lidSkin));
     neck.position.set(0.4, 4, -1.6);
     this.torso.add(neck);
     for (const s of [-1, 1]) {
-      const wing = shadow(new THREE.Mesh(meshSdf((x, y, z) => cone([s * 1.0, 0.4, 5.6], [s * 5.2, 3.4, 0.4], 1.0, 1.5)(x, y, z) + Math.max(0, Math.abs(x * s * 0.35 - z * 0.3 + 1) - 1.2) * 0.4, [-8, -2, -3], [8, 7, 8], 0.35), linen));
+      const wing = shadow(new THREE.Mesh(once(`wing${s}`, () => meshSdf((x, y, z) => cone([s * 1.0, 0.4, 5.6], [s * 5.2, 3.4, 0.4], 1.0, 1.5)(x, y, z) + Math.max(0, Math.abs(x * s * 0.35 - z * 0.3 + 1) - 1.2) * 0.4, [-8, -2, -3], [8, 7, 8], 0.35)), linen));
       this.torso.add(wing);
     }
     const collar = shadow(new THREE.Mesh(new THREE.TorusGeometry(5.1, 1.05, 12, 40), cloth));
