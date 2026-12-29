@@ -405,7 +405,7 @@ export function EnsemblePlayer({
   );
 
   return (
-    <div className="card relative flex h-auto max-h-[700px] min-h-0 flex-col overflow-hidden xl:h-full xl:max-h-none">
+    <div className="card relative flex h-auto max-h-[700px] min-h-0 flex-col overflow-hidden max-xl:shrink max-md:h-full xl:h-full xl:max-h-none">
       {/* Row 1: Tiêu đề bản nhạc rõ ràng; nút điều khiển nằm hàng dưới trên mobile/tablet/Surface */}
       <div className="relative flex shrink-0 flex-col gap-2 border-b border-white/8 bg-white/[0.025] px-3 py-2.5 sm:px-4 tablet-fit:flex-row tablet-fit:items-center xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0 flex-1">
@@ -431,7 +431,7 @@ export function EnsemblePlayer({
         </div>
 
         {/* Icon bật/tắt nhạc cụ + Tips + Cần đàn + Settings */}
-        <div className="flex flex-wrap items-center gap-1.5 tablet-fit:shrink-0 xl:shrink-0 xl:gap-1">
+        <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 tablet-fit:shrink-0 xl:shrink-0 xl:gap-1">
           {INSTR.map((i) => {
             const on = pa.mix[i.key];
             return (
@@ -692,6 +692,8 @@ export function EnsemblePlayer({
         )}
       </div>
 
+      {/* Hàng 2 và 3 cuộn được khi màn hình thấp, để thanh nút phát bên dưới luôn hiện đủ */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto tablet-fit:overflow-y-hidden">
       {/* Row 2: Khuông nhạc (chiều cao gọn cố định để ưu tiên cần đàn lớn bên dưới) */}
       <div
         ref={staffBoxRef}
@@ -791,10 +793,10 @@ export function EnsemblePlayer({
         const dispStr = dispFing ? STRINGS[dispFing.string] : null;
         const nextNoteStr = pa.nextNote ? noteName(pa.nextNote, lang) : null;
         return (
-          <div className="flex min-h-[140px] flex-1 flex-col justify-center overflow-hidden bg-[#171020] px-2.5 py-2 sm:px-4 md:min-h-[160px] tablet-fit:min-h-[11vh]">
-            <div className={`grid h-full min-h-0 items-center gap-2.5 ${showFb ? "grid-rows-[1fr_auto] tablet-fit:grid-cols-[1fr_auto] tablet-fit:grid-rows-1 xl:grid-cols-[1fr_196px] xl:grid-rows-1" : "grid-cols-1"}`}>
+          <div className="flex h-[195px] min-h-[195px] flex-1 shrink-0 flex-col justify-center overflow-hidden bg-[#171020] px-2.5 py-2 sm:px-4 md:h-[220px] md:min-h-[220px] xl:h-[160px] xl:min-h-[160px] tablet-fit:h-[17vh] tablet-fit:min-h-[11vh] tablet-fit:shrink">
+            <div className={`grid min-h-0 flex-1 items-center gap-2.5 ${showFb ? "grid-rows-[1fr_auto] tablet-fit:grid-cols-[1fr_auto] tablet-fit:grid-rows-1 xl:grid-cols-[1fr_196px] xl:grid-rows-1" : "grid-cols-1"}`}>
               {showFb && (
-                <div className="flex h-full max-h-[42vh] min-h-[140px] w-full items-center justify-center tablet-fit:min-h-0">
+                <div className="flex h-full max-h-[42vh] min-h-[100px] w-full md:min-h-[140px] items-center justify-center tablet-fit:min-h-0">
                   <Fingerboard
                     note={displayNote}
                     nextNote={pa.nextNote}
@@ -814,22 +816,22 @@ export function EnsemblePlayer({
                     {displayNote ? noteName(displayNote, lang) : "–"}
                   </span>
                   {dispStr && dispFing && (
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs xl:flex-col xl:gap-1">
+                    <div className={`flex items-center gap-1.5 text-xs xl:flex-col xl:gap-1 ${pa.useMic ? "flex-wrap" : ""}`}>
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-[#171020] px-2.5 py-0.5 font-semibold text-[#F6EDDF]">
                         <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: dispStr.color }} />
                         {stringLabel(dispFing.string, lang)}
                       </span>
-                      <span className="font-display text-sm font-bold text-[#EED9A4] tabular-nums xl:text-base">
+                      <span className="font-display text-sm font-bold whitespace-nowrap text-[#EED9A4] tabular-nums xl:text-base">
                         {dispFing.finger === 0 ? t("m.open") : t("m.finger", { n: dispFing.finger })}
                       </span>
-                      <span className="rounded-full bg-[#171020] px-2 py-0.5 text-[10px] font-bold text-[#CFA55B]">
+                      <span className="rounded-full bg-[#171020] px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-[#CFA55B]">
                         {lang === "en" ? `Pos ${dispFing.position}` : `Thế ${dispFing.position}`}
                       </span>
                     </div>
                   )}
                 </div>
 
-                <div className="flex flex-col items-end gap-1 tablet-fit:items-start xl:items-center">
+                <div className="flex shrink-0 flex-col items-end gap-1 tablet-fit:items-start xl:items-center">
                   {nextNoteStr && (
                     <span className="text-[11px] whitespace-nowrap text-muted">
                       {lang === "en" ? "Next:" : "Tiếp:"} <b className="text-[#F6EDDF]">{nextNoteStr}</b>
@@ -859,7 +861,7 @@ export function EnsemblePlayer({
 
             {/* Gợi ý xoay ngang cho điện thoại dọc */}
             {!hideRotateHint && (
-              <div className="mt-1 flex items-center justify-between px-1 text-[10px] text-muted md:hidden">
+              <div data-app-roomy className="mt-1 flex shrink-0 items-center justify-between px-1 text-[10px] text-muted md:hidden [@media(max-height:799px)]:hidden">
                 <span>{lang === "en" ? "Rotate to landscape for an even larger fingerboard." : "Xoay ngang để xem cần đàn lớn hơn."}</span>
                 <button
                   type="button"
@@ -880,6 +882,8 @@ export function EnsemblePlayer({
           </div>
         );
       })()}
+
+      </div>
 
       {/* Row 4: Thanh điều khiển (Transport Bar dính đáy) */}
       <div className="shrink-0 border-t border-white/10 bg-[#140e19]/90 px-3 pt-2 pb-3 backdrop-blur-xl sm:px-4">

@@ -1,0 +1,206 @@
+{
+ "/api/app/state": {
+  "name": "Test Learner",
+  "accountName": "Test Learner",
+  "email": "learner@example.test",
+  "profile": {
+   "user_id": "test",
+   "display_name": "Test Learner",
+   "xp": 129,
+   "streak": 1,
+   "best_streak": 1,
+   "last_practice_date": "2026-12-29",
+   "daily_goal_min": 15,
+   "total_minutes": 11,
+   "show_on_leaderboard": false,
+   "role": "student",
+   "onboarded": true,
+   "avatar_data": null,
+   "bio": null,
+   "city": null,
+   "skill_level": "new",
+   "goals": [
+    "hobby"
+   ],
+   "instrument_size": "4/4",
+   "practice_reminder": false,
+   "locale": "en",
+   "timezone": "Asia/Ho_Chi_Minh",
+   "is_minor": false,
+   "public_profile": false,
+   "handle": null,
+   "show_certificates": false,
+   "is_admin": false,
+   "admin_role": null,
+   "suspended_at": null,
+   "guardian_status": "none",
+   "teacher_status": "none",
+   "teacher_grace_until": null,
+   "email": "learner@example.test"
+  },
+  "completed": [
+   [
+    "l1-parts",
+    {
+     "best_score": 100,
+     "self": false
+    }
+   ]
+  ],
+  "passedTests": [],
+  "bestTest": [],
+  "badges": [
+   [
+    "recorder",
+    "2026-12-29T05:11:31.978Z"
+   ],
+   [
+    "schedule",
+    "2026-12-29T05:25:09.907Z"
+   ],
+   [
+    "first-lesson",
+    "2026-12-29T05:28:32.348Z"
+   ]
+  ],
+  "hist": [
+   {
+    "d": "2026-12-29",
+    "minutes": 11
+   }
+  ],
+  "schedule": [
+   {
+    "weekday": 1,
+    "time": "19:30",
+    "minutes": 20,
+    "focus": ""
+   },
+   {
+    "weekday": 3,
+    "time": "19:30",
+    "minutes": 20,
+    "focus": ""
+   },
+   {
+    "weekday": 5,
+    "time": "19:30",
+    "minutes": 20,
+    "focus": ""
+   }
+  ],
+  "sessions": [
+   {
+    "d": "29/12/2026",
+    "minutes": 1,
+    "kind": "free",
+    "ref_id": null,
+    "note": "Violin Hero: Open String Waltz (3/4) (0%)"
+   },
+   {
+    "d": "29/12/2026",
+    "minutes": 4,
+    "kind": "lesson",
+    "ref_id": "l1-parts",
+    "note": null
+   },
+   {
+    "d": "29/12/2026",
+    "minutes": 6,
+    "kind": "free",
+    "ref_id": null,
+    "note": null
+   }
+  ],
+  "weekDays": 1,
+  "certsCount": 0,
+  "skills": [],
+  "arrangements": [],
+  "notices": [],
+  "hiddenLinks": [],
+  "certsOn": true
+ },
+ "/api/app/leaderboard": {
+  "rows": [
+   {
+    "name": "Violinist #1",
+    "xp": 129,
+    "streak": 1,
+    "best_streak": 1,
+    "total_minutes": 11,
+    "last_practice_date": "2026-12-29",
+    "lessons_done": 1,
+    "badges_count": 3,
+    "max_passed_order": 0,
+    "isMe": true
+   },
+   {
+    "name": "Violinist #2",
+    "xp": 0,
+    "streak": 0,
+    "best_streak": 0,
+    "total_minutes": 0,
+    "last_practice_date": null,
+    "lessons_done": 0,
+    "badges_count": 0,
+    "max_passed_order": 0,
+    "isMe": false
+   }
+  ],
+  "total": 2,
+  "me": {
+   "name": "Violinist #1",
+   "xp": 129,
+   "streak": 1,
+   "best_streak": 1,
+   "total_minutes": 11,
+   "last_practice_date": "2026-12-29",
+   "lessons_done": 1,
+   "badges_count": 3,
+   "max_passed_order": 0,
+   "isMe": true
+  },
+  "myPos": 1
+ },
+ "/api/remote-ensemble": {
+  "projects": []
+ },
+ "/api/recordings": {
+  "items": [
+   {
+    "id": "27b67c72-d99a-4097-bfea-8316a8a469ce",
+    "lesson_id": null,
+    "song_id": null,
+    "title": "Free practice recording",
+    "mime": "audio/mp4",
+    "duration_ms": 7000,
+    "size_bytes": 128034,
+    "created_at": "2026-12-29T05:34:56Z",
+    "recital_id": null,
+    "share_code": null,
+    "recital_active": null,
+    "pitch_score": null,
+    "rhythm_score": null,
+    "tone_score": null
+   },
+   {
+    "id": "fa793961-6f0a-4f9e-b575-51bb91eefd3a",
+    "lesson_id": null,
+    "song_id": null,
+    "title": "Free practice recording",
+    "mime": "audio/mp4",
+    "duration_ms": 6000,
+    "size_bytes": 116100,
+    "created_at": "2026-12-29T05:11:31Z",
+    "recital_id": null,
+    "share_code": null,
+    "recital_active": null,
+    "pitch_score": null,
+    "rhythm_score": null,
+    "tone_score": null
+   }
+  ],
+  "usedBytes": 244134,
+  "quotaBytes": 20971520
+ }
+}

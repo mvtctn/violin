@@ -221,7 +221,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, init: RequestInit = {}) => 
   if (body instanceof MemBlob && body.type && !headers.has("Content-Type")) headers.set("Content-Type", body.type);
   const token = getToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  headers.set("x-lang", (localStorage.getItem("lang") ?? "vi") === "en" ? "en" : "vi");
+  headers.set("x-lang", localStorage.getItem("lang") === "vi" ? "vi" : "en");
   const read = !init.method || init.method === "GET";
   const send = () => nativeFetch(SITE + url, { ...init, ...(body instanceof MemBlob && { body: body.data as unknown as BodyInit }), headers, credentials: "omit" }).catch((e: Error) => {
     // Trình duyệt báo mất mạng bằng TypeError, thư viện của Expo thì không

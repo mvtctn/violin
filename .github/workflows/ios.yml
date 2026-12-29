@@ -1,0 +1,114 @@
+name: iOS
+# Dựng ứng dụng iPhone, iPad trên máy Mac của GitHub, chạy thử trên máy ảo và chụp ảnh. Không cần tài khoản Apple Developer.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["mobile/**", ".github/workflows/ios.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  EXPO_NO_TELEMETRY: "1"
+  MAESTRO_CLI_NO_ANALYTICS: "1"
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 75
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: xcodebuild -version && xcrun simctl list devices available
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install --clean
+      - run: pod install
+        working-directory: mobile/ios
+      - name: Build for simulator
+        env: { NODE_ENV: production, EXPO_PUBLIC_SITE: "http://localhost:3000" }
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/Violit.xcworkspace -scheme Violit -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO COMPILER_INDEX_STORE_ENABLE=NO > xcodebuild.log 2>&1 || { grep -E "error:|fatal" xcodebuild.log | head -40; tail -60 xcodebuild.log; exit 1; }
+          tar -C build/Build/Products/Release-iphonesimulator -czf Violit-simulator.tgz Violit.app
+      - uses: actions/upload-artifact@v4
+        with: { name: violit-simulator, path: mobile/Violit-simulator.tgz, retention-days: 7 }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: xcodebuild-log, path: mobile/xcodebuild.log, retention-days: 7, if-no-files-found: ignore }
+  # Tệp cài lên iPhone, iPad thật, nối với trang web thật. Chưa ký: Sideloadly hoặc AltStore ký bằng Apple ID của người cài
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 75
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install --clean
+      - run: pod install
+        working-directory: mobile/ios
+      - name: Build for device
+        env: { NODE_ENV: production }
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/Violit.xcworkspace -scheme Violit -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= COMPILER_INDEX_STORE_ENABLE=NO > xcodebuild.log 2>&1 || { grep -E "error:|fatal" xcodebuild.log | head -40; tail -60 xcodebuild.log; exit 1; }
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Violit.app Payload/
+          test -f Payload/Violit.app/main.jsbundle
+          zip -qry Violit-unsigned.ipa Payload
+          ls -lh Violit-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with: { name: violit-iphone-ipa, path: mobile/Violit-unsigned.ipa, retention-days: 14 }
+  run:
+    needs: build
+    runs-on: macos-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { device: [iPhone, iPad] }
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/download-artifact@v4
+        with: { name: violit-simulator, path: mobile }
+      - name: Install Maestro
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Start simulator and app
+        run: |
+          tar -xzf Violit-simulator.tgz
+          ID=$(xcrun simctl list devices available -j | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{const r=JSON.parse(d).devices;const all=Object.keys(r).filter(k=>k.includes("iOS")).sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).reverse().flatMap(k=>r[k]);console.log(all.find(x=>x.name.startsWith(process.argv[1])).udid)})' "${{ matrix.device }}")
+          echo "SIM=$ID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$ID"
+          xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" Violit.app
+          nohup node e2e/mock-server.mjs 3000 > mock.log 2>&1 &
+      - name: Open every screen
+        env: { MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000" }
+        run: |
+          mkdir -p shots && cd shots
+          maestro --device "$SIM" test --debug-output ../maestro-debug ../e2e/smoke.yaml
+      - name: Collect crash reports
+        if: always()
+        run: |
+          mkdir -p shots
+          xcrun simctl io "$SIM" screenshot shots/last.png || true
+          xcrun simctl spawn "$SIM" log show --last 15m --style compact --predicate 'process == "Violit" AND subsystem == "com.facebook.react.log"' > shots/app.log || true
+          grep -iE "error|exception" shots/app.log | cut -c1-500 | head -30 || true
+          cp ~/Library/Logs/DiagnosticReports/Violit*.ips shots/ 2>/dev/null || true
+          cp mock.log shots/ || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "shots-${{ matrix.device }}", path: "mobile/shots\nmobile/maestro-debug", include-hidden-files: true, retention-days: 7 }

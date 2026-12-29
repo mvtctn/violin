@@ -1,0 +1,42 @@
+# Đăng nhập, mở từng màn hình và chụp ảnh. Chạy: maestro test e2e/smoke.yaml
+appId: app.vigebit.violin
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions: { all: allow }
+- extendedWaitUntil: { visible: "Sign in or create an account", timeout: 60000 }
+- takeScreenshot: 01-login
+- tapOn: "Sign in or create an account"
+# Hộp hỏi của iOS trước khi mở trang đăng nhập
+- tapOn: { text: "Continue", optional: true }
+- extendedWaitUntil: { visible: "Ensemble", timeout: 30000 }
+- waitForAnimationToEnd
+- takeScreenshot: 02-dashboard
+- tapOn: "Learn"
+- waitForAnimationToEnd
+- takeScreenshot: 03-learn
+- tapOn: "Practice"
+- waitForAnimationToEnd
+- takeScreenshot: 04-practice
+- tapOn: "Ensemble"
+- waitForAnimationToEnd
+- assertVisible: "Play.*"
+- takeScreenshot: 05-ensemble
+- tapOn: "Play.*"
+- extendedWaitUntil: { visible: "Pause.*", timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 06-ensemble-playing
+- tapOn: "Pause.*"
+- runFlow: { file: open.yaml, env: { P: tuner } }
+- runFlow: { file: open.yaml, env: { P: hero } }
+- runFlow: { file: open.yaml, env: { P: intonation } }
+- runFlow: { file: open.yaml, env: { P: sheet } }
+- runFlow: { file: open.yaml, env: { P: arrange } }
+- runFlow: { file: open.yaml, env: { P: awards } }
+- runFlow: { file: open.yaml, env: { P: leaderboard } }
+- runFlow: { file: open.yaml, env: { P: schedule } }
+- runFlow: { file: open.yaml, env: { P: profile } }
+- runFlow: { file: open.yaml, env: { P: posture } }
+- runFlow: { file: open.yaml, env: { P: learn/l1-parts } }
+- runFlow: { file: open.yaml, env: { P: practice/techniques } }

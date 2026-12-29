@@ -8,7 +8,15 @@ module.exports = {
   icon: "./assets/icon.png",
   userInterfaceStyle: "dark",
   backgroundColor: "#171020",
-  ios: { bundleIdentifier: "app.vigebit.violin", supportsTablet: true, infoPlist: { NSCameraUsageDescription: "Violit dùng camera để xem tư thế kéo đàn. Hình ảnh không rời khỏi máy." } },
+  ios: {
+    bundleIdentifier: "app.vigebit.violin",
+    buildNumber: "2", // tăng thêm 1 mỗi lần phát hành
+    icon: "./assets/icon-ios.png",
+    supportsTablet: true,
+    config: { usesNonExemptEncryption: false },
+    infoPlist: { NSCameraUsageDescription: "Violit uses the camera to check your playing posture. The picture never leaves your device.", CFBundleDevelopmentRegion: "en", CFBundleAllowMixedLocalizations: true, NSAppTransportSecurity: { NSAllowsArbitraryLoads: false, NSAllowsLocalNetworking: true } },
+  },
+  locales: { vi: { ios: { NSCameraUsageDescription: "Violit dùng camera để xem tư thế kéo đàn. Hình ảnh không rời khỏi máy.", NSMicrophoneUsageDescription: "Violit nghe tiếng đàn để đo cao độ và nhịp." } } },
   android: {
     package: "app.vigebit.violin",
     versionCode: 2, // tăng thêm 1 mỗi lần phát hành
@@ -20,13 +28,13 @@ module.exports = {
   experiments: { tsconfigPaths: false }, // metro.config.js tự lo đường dẫn; tsconfig chỉ dùng để kiểm kiểu
   plugins: [
     ["expo-router", { root: "./app" }],
-    "expo-secure-store",
+    ["expo-secure-store", { faceIDPermission: false }],
     "expo-sqlite",
     "expo-localization",
     "expo-web-browser",
     ["expo-splash-screen", { image: "./assets/adaptive.png", backgroundColor: "#171020", imageWidth: 200 }],
-    ["expo-notifications", { color: "#CFA55B" }],
-    ["react-native-audio-api", { iosBackgroundMode: true, iosMicrophonePermission: "Violit nghe tiếng đàn để đo cao độ và nhịp.", androidForegroundService: false, androidPermissions: [], enableFFmpeg: false }],
+    ["expo-notifications", { color: "#CFA55B", enableRemoteNotifications: false }],
+    ["react-native-audio-api", { iosBackgroundMode: true, iosMicrophonePermission: "Violit listens to your violin to measure pitch and rhythm.", androidForegroundService: false, androidPermissions: [], enableFFmpeg: false }],
     ["expo-build-properties", { android: { ndkVersion: "28.2.13676358", minSdkVersion: 26, usesCleartextTraffic: (process.env.EXPO_PUBLIC_SITE ?? "").startsWith("http:"), // chỉ khi thử với máy chủ ở máy này
       enableMinifyInReleaseBuilds: true, enableShrinkResourcesInReleaseBuilds: true,
       // Các lớp này được tạo bằng tên lúc chạy nên không được lược bỏ

@@ -120,7 +120,7 @@ export function EnsembleSeekBar({
 
   return (
     <div className="flex items-center gap-2.5 select-none">
-      <span ref={timeRef} className="w-8 text-right text-[11px] font-medium text-muted tabular-nums sm:w-10" />
+      <span ref={timeRef} className="min-w-8 text-right text-[11px] font-medium text-muted whitespace-nowrap tabular-nums sm:min-w-10" />
 
       <div
         ref={trackRef}
@@ -190,7 +190,7 @@ export function EnsembleSeekBar({
         />
       </div>
 
-      <span className="w-8 text-[11px] font-medium text-muted tabular-nums sm:w-10">
+      <span className="min-w-8 text-[11px] font-medium text-muted whitespace-nowrap tabular-nums sm:min-w-10">
         {formatTime(duration)}
       </span>
     </div>

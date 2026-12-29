@@ -1,5 +1,5 @@
 import * as Crypto from "expo-crypto";
-import * as SecureStore from "expo-secure-store";
+import { dropSecret, readSecret, writeSecret } from "./vault";
 import * as WebBrowser from "expo-web-browser";
 import { SITE } from "../config";
 import { setToken } from "./session-token";
@@ -12,7 +12,7 @@ const random = () => b64url(Crypto.getRandomBytes(32));
 export async function startLogin(lang: string): Promise<"ok" | "cancel" | "failed"> {
   const verifier = random();
   const state = random();
-  SecureStore.setItem(KEY, JSON.stringify({ verifier, state, at: Date.now() }));
+  writeSecret(KEY, JSON.stringify({ verifier, state, at: Date.now() }));
   const challenge = b64url(new Uint8Array(await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, new TextEncoder().encode(verifier))));
   const r = await WebBrowser.openAuthSessionAsync(`${SITE}/ung-dung/dang-nhap?challenge=${challenge}&state=${state}&lang=${lang}`, "violit://auth");
   if (r.type !== "success") return "cancel";
@@ -26,9 +26,9 @@ export function finishLogin(code: string | null, state: string | null): Promise<
   return (finishing ??= exchange(code, state).finally(() => setTimeout(() => (finishing = null), 3000)));
 }
 async function exchange(code: string | null, state: string | null) {
-  const p = JSON.parse(SecureStore.getItem(KEY) ?? "null") as { verifier: string; state: string; at: number } | null;
+  const p = JSON.parse(readSecret(KEY) ?? "null") as { verifier: string; state: string; at: number } | null;
   if (!code || !p || p.state !== state || Date.now() - p.at > 30 * 60_000) return false;
-  await SecureStore.deleteItemAsync(KEY);
+  await dropSecret(KEY);
   const r = await fetch("/api/auth/app-token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, verifier: p.verifier }) }).catch(() => null);
   const token = r?.ok ? ((await r.json()) as { token: string }).token : null;
   if (token) setToken(token);

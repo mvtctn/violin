@@ -3,7 +3,7 @@ import type { Lang } from "@/i18n/dict";
 /** Mất mạng vẫn mở được kho bài đóng sẵn trong ứng dụng. */
 export async function readOffline(url: string): Promise<unknown> {
   const [path, query] = url.split("?");
-  const lang: Lang = /lang=en/.test(query ?? "") ? "en" : "vi";
+  const lang: Lang = /lang=vi/.test(query ?? "") ? "vi" : "en";
   const [{ SONGS }, { songFor }] = await Promise.all([import("@/content/songs"), import("@/content/localize")]);
   if (path === "/api/app/songs") return SONGS.map((s) => songFor(s, lang)).map(({ measures, ...s }) => ({ ...s, bars: measures.length }));
   const id = decodeURIComponent(path.slice("/api/songs/".length));

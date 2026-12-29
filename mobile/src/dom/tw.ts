@@ -4,7 +4,7 @@
  */
 export type Style = Record<string, unknown>;
 export type Env = { w: number; h: number; light: boolean; disabled: boolean };
-export type Track = { fr: number } | { px: number } | { auto: true; max?: number };
+export type Track = { fr: number; min?: number } | { px: number } | { auto: true; max?: number; min?: number };
 export type Resolved = {
   box: Style;
   text: Style;
@@ -116,6 +116,7 @@ function applies(v: string, e: Env): boolean {
   if (v in SCREENS) return e.w >= SCREENS[v];
   if (v.startsWith("max-")) return e.w < (SCREENS[v.slice(4)] ?? 0);
   if (v === "short") return e.h <= 500;
+  if (v === "tablet-fit") return e.w >= 768 && e.w < 1280 && e.h > 500 && e.w > e.h;
   if (v === "pointer-coarse") return true;
   if (v === "disabled") return e.disabled;
   return false;
@@ -194,7 +195,9 @@ export function tracks(tpl: string, e: Env): Track[] {
     const mm = /^minmax\((.+),\s*(.+)\)$/.exec(p);
     if (mm) {
       const t = tracks(mm[2], e)[0];
-      return ["px" in t ? { auto: true, max: t.px } : t];
+      // Mức nhỏ nhất: 0 là hàng được phép co, số khác là giữ ít nhất chừng đó
+      const min = mm[1].trim() === "0" ? 0 : cssLength(mm[1].replace(/,\s*[\d.]+%/, ""), e);
+      return ["px" in t ? { auto: true, max: t.px } : { ...t, ...(typeof min === "number" && { min }) }];
     }
     if (p.endsWith("fr")) return [{ fr: Number(p.slice(0, -2)) }];
     if (p === "auto") return [{ auto: true }];
@@ -273,6 +276,7 @@ function one(c: string, o: Out, e: Env): boolean {
     case "sr-only": o.srOnly = true; return true;
     case "overflow-hidden": B.overflow = "hidden"; return true;
     case "overflow-y-auto": case "overflow-auto": o.scrollY = true; return true;
+    case "overflow-y-hidden": o.scrollY = false; B.overflow = "hidden"; return true;
     case "overflow-x-auto": o.scrollX = true; return true;
     case "pointer-events-none": B.pointerEvents = "none"; return true;
     case "place-items-center": B.alignItems = "center"; B.justifyContent = "center"; return true;
@@ -394,7 +398,7 @@ function one(c: string, o: Out, e: Env): boolean {
 
 /** Lớp cố ý bỏ qua: chỉ có nghĩa trên trình duyệt hoặc là hiệu ứng trang trí. */
 export const IGNORED =
-  /^(cursor|transition|duration|ease|animate|backdrop|shadow|outline|select|touch|overscroll|accent|origin|will|scroll|thin-scroll|eq-bar|is-playing|break|whitespace-(?!nowrap)|group|peer|list|overflow-(x|y)-hidden|vibrate|float-note|string-vib|woodgrain|fold|px-safe|mb-safe|isolate|appearance|resize|align|clear|caret|contents|\[content|\[contain|fill-box|bow|decoration|underline-offset|mix-blend|snap|antialiased|not-|table|row-span|normal-nums|lining|no-underline|inline-table)/;
+  /^(cursor|transition|duration|ease|animate|backdrop|shadow|outline|select|touch|overscroll|accent|origin|will|scroll|thin-scroll|eq-bar|is-playing|break|whitespace-(?!nowrap)|group|peer|list|overflow-x-hidden|vibrate|float-note|string-vib|woodgrain|fold|px-safe|mb-safe|isolate|appearance|resize|align|clear|caret|contents|\[content|\[contain|fill-box|bow|decoration|underline-offset|mix-blend|snap|antialiased|not-|table|row-span|normal-nums|lining|no-underline|inline-table)/;
 
 const DIR: Record<string, string> = { r: "to right", l: "to left", t: "to top", b: "to bottom", br: "to bottom right", bl: "to bottom left", tr: "to top right", tl: "to top left" };
 const cache = new Map<string, Resolved>();

@@ -4,7 +4,9 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, useWind
 import Svg, { Path } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { HeaderTimerPill } from "@/components/practice/HeaderTimerPill";
+import { usePracticeTimer } from "@/components/practice/PracticeTimerContext";
 import { ThemedViolitMark } from "@/components/art/ThemedLogo";
 import { Icon } from "@/components/art/Icons";
 import { NoticeBar } from "@/components/NoticeBar";
@@ -139,13 +141,18 @@ function Account({ title }: { title: string }) {
   const last = p?.last_practice_date;
   const alive = last && (Date.parse(vnToday()) - Date.parse(last)) / 86400000 <= 1;
   const name = data?.name ?? "";
+  // Đồng hồ tập đang chạy mà màn hình hẹp hay chữ to thì nhường chỗ cho tiêu đề
+  const { width, fontScale } = useWindowDimensions();
+  const { running, secs } = usePracticeTimer();
+  const path = usePathname();
+  const tight = width / fontScale < ((running || secs > 0) && path !== "/practice" ? 460 : 330);
   return (
     <div className="flex flex-1 items-center justify-between gap-2">
       <ThemedViolitMark className="h-8 w-8" />
       <BarTitle>{title}</BarTitle>
       <div className="flex min-w-0 items-center gap-1.5 text-xs">
         <HeaderTimerPill />
-        {p && (
+        {p && !tight && (
           <Link href="/awards" className="inline-flex min-h-10 items-center gap-2.5 rounded-full border border-white/10 bg-white/5 px-3 font-semibold">
             <span className="inline-flex items-center gap-1 text-gold">
               <Icon name="star" className="h-3.5 w-3.5" /> {p.xp}

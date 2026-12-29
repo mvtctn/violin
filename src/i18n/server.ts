@@ -4,18 +4,18 @@ import { makeT, type Lang } from "./dict";
 
 export const LANG_COOKIE = "lang";
 
-/** Ngôn ngữ hiện tại: `?lang=` (qua proxy, header x-lang) → cookie `lang` → mặc định tiếng Việt. */
+/** Ngôn ngữ hiện tại: `?lang=` (qua proxy, header x-lang) → cookie `lang` → mặc định tiếng Anh. */
 export async function getLang(): Promise<Lang> {
   const h = (await headers()).get("x-lang");
   if (h === "en" || h === "vi") return h;
   const c = (await cookies()).get(LANG_COOKIE)?.value;
   if (c === "en" || c === "vi") return c;
-  return "vi";
+  return "en";
 }
 
 /** Ngôn ngữ ghi trên địa chỉ trang (`?lang=`), không tính cookie. Dùng cho canonical. */
 export async function urlLang(): Promise<Lang> {
-  return (await headers()).get("x-lang") === "en" ? "en" : "vi";
+  return (await headers()).get("x-lang") === "vi" ? "vi" : "en";
 }
 
 export async function getT() {

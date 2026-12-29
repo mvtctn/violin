@@ -1,5 +1,5 @@
 import { createContext, Fragment, useContext, useEffect, useId, useSyncExternalStore, type ReactNode } from "react";
-import { Modal, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, StyleSheet, View } from "react-native";
 
 /** Màn hình đang được nhìn thấy hay không: thanh nổi và hộp thoại của màn hình bị che phải ẩn theo. */
 export const Focused = createContext(true);
@@ -40,9 +40,12 @@ export function PortalHost() {
 export function Dialog({ children, onBack }: { children: ReactNode; onBack: () => void }) {
   const on = useContext(Focused);
   return (
-    <Modal visible={on} transparent statusBarTranslucent navigationBarTranslucent animationType="fade" onRequestClose={onBack}>
+    <Modal visible={on} transparent statusBarTranslucent navigationBarTranslucent supportedOrientations={["portrait", "portrait-upside-down", "landscape"]} animationType="fade" onRequestClose={onBack}>
       <InDialog.Provider value={true}>
-        <View style={{ flex: 1 }}>{children}</View>
+        {/* Android tự co cửa sổ khi bàn phím hiện, iOS thì không */}
+        <KeyboardAvoidingView behavior="padding" enabled={Platform.OS === "ios"} style={{ flex: 1 }}>
+          {children}
+        </KeyboardAvoidingView>
       </InDialog.Provider>
     </Modal>
   );

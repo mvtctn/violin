@@ -1,5 +1,5 @@
 import { Children, createContext, isValidElement, memo, useContext, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
-import { Pressable, ScrollView, Text, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
+import { Platform, Pressable, ScrollView, Text, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
 import { Fragment } from "react/jsx-runtime";
 import { Dialog, Portal } from "./portal";
 import { DarkStage, useLight } from "./theme";
@@ -24,6 +24,10 @@ export function useEnv(disabled = false): Env {
   return useMemo(() => ({ w: width, h: height, light, disabled }), [width, height, light, disabled]);
 }
 
+/** iOS không có phông tên "monospace". */
+const MONO = Platform.OS === "ios" ? "Menlo" : "monospace";
+/** Chữ hệ thống phóng to hơn mức này thì vỡ các hàng nút và thanh nhạc. */
+const MAX_FONT = 1.2;
 const FAMILY: Record<string, string> = { "400": "BeVietnamPro_400Regular", "500": "BeVietnamPro_500Medium", "600": "BeVietnamPro_600SemiBold", "700": "BeVietnamPro_700Bold" };
 export function nativeText(t: Style, light: boolean): Style {
   const { leading, fontWeight, fontFamily, lineHeight, ...rest } = t;
@@ -37,7 +41,7 @@ export function nativeText(t: Style, light: boolean): Style {
     fontSize: size,
     // Dấu tiếng Việt cao: dòng quá sát sẽ bị cắt mất dấu
     lineHeight: Math.round(Math.max(lh, size * 1.22)),
-    ...(fontFamily === "monospace" ? { fontFamily: "monospace", fontWeight: near } : { fontFamily: FAMILY[near] }),
+    ...(fontFamily === "monospace" ? { fontFamily: MONO, fontWeight: near } : { fontFamily: FAMILY[near] }),
   };
 }
 
@@ -203,7 +207,7 @@ export function Str({ children, lines, style }: { children: ReactNode; lines?: n
   const ctx = useMemo<Ctx>(() => ({ ...up, inText: true, item: undefined }), [up]);
   return (
     <Parent.Provider value={ctx}>
-      <Text style={[nativeText(up.text, light), up.dir === "row" && { flexShrink: 1 }, style]} numberOfLines={lines}>
+      <Text maxFontSizeMultiplier={MAX_FONT} style={[nativeText(up.text, light), up.dir === "row" && { flexShrink: 1 }, style]} numberOfLines={lines}>
         {children}
       </Text>
     </Parent.Provider>
@@ -234,7 +238,7 @@ function Box({ tag, p, press }: BoxProps) {
     return { dir, text: Object.keys(own).length || btn ? { ...base, ...btn, ...own } : up.text, inText: false };
   }, [up.text, r, display, tag, JSON.stringify(st?.text ?? null)]);
 
-  if (display === "none" || st?.none || r.srOnly) return null;
+  if (display === "none" || st?.none || r.srOnly || (p["data-app-roomy"] !== undefined && env.h < 800)) return null;
 
   const raw = live !== null ? [live] : flat(p.children);
   const parts = raw.map(tidy);
@@ -256,7 +260,7 @@ function Box({ tag, p, press }: BoxProps) {
     const t = nativeText(ctx.text, env.light);
     const bg = r.box.backgroundColor ?? st?.box.backgroundColor;
     return (
-      <Text style={{ ...(own.fontSize ? { fontSize: t.fontSize as number } : null), color: t.color as string, fontFamily: t.fontFamily as string, textDecorationLine: t.textDecorationLine as "none", ...(bg ? { backgroundColor: bg as string } : null) }} onPress={onPress ? (e) => onPress(event(e, null)) : undefined}>
+      <Text maxFontSizeMultiplier={MAX_FONT} style={{ ...(own.fontSize ? { fontSize: t.fontSize as number } : null), color: t.color as string, fontFamily: t.fontFamily as string, textDecorationLine: t.textDecorationLine as "none", ...(bg ? { backgroundColor: bg as string } : null) }} onPress={onPress ? (e) => onPress(event(e, null)) : undefined}>
         <Parent.Provider value={{ ...ctx, inText: true }}>
           {Number(r.box.marginLeft ?? 0) >= 4 && "\u00A0"}
           {kids}
@@ -310,11 +314,15 @@ function Box({ tag, p, press }: BoxProps) {
     ));
   } else if (display === "grid" && r.rows?.some((x) => "fr" in x)) {
     // Lưới một cột có chia hàng (1fr auto): hàng 1fr lấy hết chỗ còn lại
-    body = kids.map((k, i) => (
-      <Item key={(isValidElement(k) && k.key) || i} style={r.rows![i] && "fr" in r.rows![i] ? { flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0, alignSelf: "stretch" } : { flexShrink: 0, alignSelf: "stretch" }}>
-        {k}
-      </Item>
-    ));
+    body = kids.map((k, i) => {
+      const t = r.rows![i];
+      const shrinks = t && "auto" in t && t.min === 0;
+      return (
+        <Item key={(isValidElement(k) && k.key) || i} item={shrinks ? { flexShrink: 1 } : undefined} style={t && "fr" in t ? { flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: t.min ?? 0, alignSelf: "stretch" } : { flexShrink: shrinks ? 1 : 0, alignSelf: "stretch" }}>
+          {k}
+        </Item>
+      );
+    });
   } else if (flex || display === "grid") body = kids.map((k, i) => (isText(k) ? <Str key={`s${i}`} lines={lines}>{k}</Str> : k));
   else {
     // Khối thường: các đoạn chữ liền nhau gộp thành một dòng chữ
@@ -348,7 +356,7 @@ function Box({ tag, p, press }: BoxProps) {
   let el: ReactNode;
   if (single) {
     el = (
-      <Text ref={ref as never} style={[nativeText(ctx.text, env.light), style as object]} numberOfLines={lines} {...acc}>
+      <Text maxFontSizeMultiplier={MAX_FONT} ref={ref as never} style={[nativeText(ctx.text, env.light), style as object]} numberOfLines={lines} {...acc}>
         <Parent.Provider value={{ ...ctx, inText: true }}>{body}</Parent.Provider>
       </Text>
     );
@@ -366,6 +374,8 @@ function Box({ tag, p, press }: BoxProps) {
     for (const k of INNER) if (k in outer) ((content[k] = outer[k]), delete outer[k]);
     delete outer.overflow; delete outer.overflowX; delete outer.overflowY;
     if (!outer.flexGrow) outer.flexGrow = 0;
+    // Con `flex-1` lấp đầy khung khi nội dung thấp hơn khung
+    if (!x) content.flexGrow = 1;
     if (x) {
       content.minWidth = "100%";
       // ScrollView ngang tự xếp con thành hàng; khối thường của web xếp chồng từ trên xuống

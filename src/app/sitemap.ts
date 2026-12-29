@@ -6,12 +6,12 @@ export const dynamic = "force-dynamic";
 
 /** Mỗi trang có một dòng cho từng ngôn ngữ, và mỗi dòng liệt kê đủ các bản dịch như Google yêu cầu. */
 function bothLanguages(path: string, rest: Omit<MetadataRoute.Sitemap[number], "url" | "alternates">): MetadataRoute.Sitemap {
-  const vi = `${SITE_URL}${path}`;
-  const en = `${SITE_URL}${langPath(path, "en")}`;
-  const alternates = { languages: { vi, en, "x-default": vi } };
+  const en = `${SITE_URL}${path}`;
+  const vi = `${SITE_URL}${langPath(path, "vi")}`;
+  const alternates = { languages: { vi, en, "x-default": en } };
   return [
-    { url: vi, ...rest, alternates },
     { url: en, ...rest, alternates },
+    { url: vi, ...rest, alternates },
   ];
 }
 

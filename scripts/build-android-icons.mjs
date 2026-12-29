@@ -1,7 +1,9 @@
 // Dựng biểu tượng Android (VectorDrawable) từ hình logo gốc trong src/lib/brand.ts.
 // Chạy lại khi đổi logo: node scripts/build-android-icons.mjs
 import { writeFileSync } from "node:fs";
-import { COLORS, MARK_PALETTES, MARK_PATHS } from "../src/lib/brand.ts";
+import { fileURLToPath } from "node:url";
+import sharp from "sharp";
+import { COLORS, MARK_PALETTES, MARK_PATHS, markShapesMarkup } from "../src/lib/brand.ts";
 
 const OUT = new URL("../android/app/src/main/res/drawable/", import.meta.url);
 const WHITE = "#FFFFFF";
@@ -58,3 +60,11 @@ save("ic_launcher_foreground", 108, 0.58, mark(MARK_PALETTES.dark));
 save("ic_launcher_monochrome", 108, 0.58, mark(mono, { flat: true }));
 save("splash", 192, 1, mark(MARK_PALETTES.dark));
 save("ic_notification", 24, 1.05, mark(mono, { flat: true, bow: false }));
+
+// Biểu tượng iPhone, iPad: ảnh vuông 1024 không trong suốt, hệ điều hành tự bo góc
+const s = 1024 * 1.08;
+// Hình đàn lệch trong khung 512, tâm thật ở (192, 260): dời để nằm giữa biểu tượng
+const x = 512 - (192.3 * s) / 512;
+const y = 512 - (260.2 * s) / 512;
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"><rect width="1024" height="1024" fill="${COLORS.night}"/><svg x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 512 512">${markShapesMarkup(MARK_PALETTES.dark)}</svg></svg>`;
+await sharp(Buffer.from(svg)).removeAlpha().png().toFile(fileURLToPath(new URL("../mobile/assets/icon-ios.png", import.meta.url)));

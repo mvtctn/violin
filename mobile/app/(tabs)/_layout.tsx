@@ -46,7 +46,7 @@ function Bar({ current, go }: { current: string; go: (name: string) => void }) {
             <div className={on ? "text-gold" : "text-muted"}>
               <Icon name={x.icon} className="h-5 w-5" />
             </div>
-            <Text numberOfLines={1} style={{ fontSize: 11, color: on ? c.gold : c.muted, fontFamily: on ? "BeVietnamPro_600SemiBold" : "BeVietnamPro_400Regular" }}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ fontSize: 11, color: on ? c.gold : c.muted, fontFamily: on ? "BeVietnamPro_600SemiBold" : "BeVietnamPro_400Regular" }}>
               {label}
             </Text>
           </Pressable>

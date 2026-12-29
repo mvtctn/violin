@@ -6,7 +6,7 @@ let recording = 0;
 function apply() {
   AudioManager.setSystemOptions(
     recording
-      ? { ios: { category: "playAndRecord", mode: "measurement", options: ["defaultToSpeaker", "allowBluetoothA2DP"] } }
+      ? { ios: { category: "playAndRecord", mode: "default", options: ["defaultToSpeaker", "allowBluetoothA2DP"] } }
       : { ios: { category: "playback", mode: "default" } },
   );
 }

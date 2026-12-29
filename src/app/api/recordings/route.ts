@@ -29,7 +29,7 @@ export async function GET(req: Request) {
     tone_score: number | null;
   }[]>`
     SELECT
-      r.id, r.lesson_id, r.song_id, r.title, r.mime, r.duration_ms, r.size_bytes, r.created_at::text,
+      r.id, r.lesson_id, r.song_id, r.title, r.mime, r.duration_ms, r.size_bytes, to_char(r.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS created_at,
       rc.id AS recital_id, rc.share_code, rc.is_public AS recital_active,
       rf.pitch_score, rf.rhythm_score, rf.tone_score
     FROM recordings r
