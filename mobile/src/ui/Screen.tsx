@@ -1,18 +1,11 @@
 import { router, useIsFocused } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { HeaderTimerPill } from "@/components/practice/HeaderTimerPill";
-import { usePracticeTimer } from "@/components/practice/PracticeTimerContext";
-import { ThemedViolitMark } from "@/components/art/ThemedLogo";
-import { Icon } from "@/components/art/Icons";
 import { NoticeBar } from "@/components/NoticeBar";
-import { vnToday } from "@/lib/unlock";
 import { useLang } from "@/lib/i18n-client";
-import { AvatarImage } from "../native/AvatarPicker";
 import { Focused } from "../dom/portal";
 import { useLight } from "../dom/theme";
 import { palette } from "../dom/tw";
@@ -31,7 +24,7 @@ type Props = {
   fill?: boolean | "edge";
   /** Giữ nguyên khi sang màn hình khác. Trang phát nhạc hoặc nghe micro thì không giữ, để rời trang là dừng. */
   keep?: boolean;
-  /** Màn hình ở thanh dưới: hiện logo và tài khoản thay cho nút quay lại. */
+  /** Màn hình ở thanh dưới: tên lớn nằm trong trang, không có thanh đầu trang. */
   tab?: boolean;
   /** Chừa chỗ cho thanh nổi ở đáy. */
   bottom?: number;
@@ -40,7 +33,7 @@ type Props = {
 const TABS: ScreenName[] = ["dashboard", "learn", "practice", "ensemble", "more"];
 
 export function Screen({ children, name, title: own, tab = TABS.includes(name), fill, keep, bottom = 32 }: Props) {
-  const { height } = useWindowDimensions();
+  const { height, width } = useWindowDimensions();
   const nameOf = useTitle();
   const title = own ?? nameOf(name);
   const focused = useIsFocused();
@@ -62,30 +55,37 @@ export function Screen({ children, name, title: own, tab = TABS.includes(name), 
     return () => window.removeEventListener("violit:scrolltop", up);
   }, [focused]);
   const { data } = useApp();
-  const pad = { paddingLeft: 14 + left, paddingRight: 14 + right };
+  const edge = width < 360 ? 16 : 24;
+  const pad = { paddingLeft: edge + left, paddingRight: edge + right };
+  const ios = Platform.OS === "ios";
+  const timer = focused && (
+    <div className="flex items-center">
+      <HeaderTimerPill />
+    </div>
+  );
   const body = <TitleCtx.Provider value={title}>{alive ? children : null}</TitleCtx.Provider>;
   return (
     <Focused.Provider value={focused}>
       <View style={{ flex: 1, paddingTop: top }}>
-        <View style={{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: tab ? 8 : 2, borderBottomWidth: 1, borderColor: light ? "#0000001a" : "#ffffff1a", ...pad, paddingLeft: (tab ? 14 : 4) + left }}>
-          {!tab ? (
-            <>
-              <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/dashboard"))} accessibilityRole="button" accessibilityLabel="←" hitSlop={6} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
-                <Svg width={24} height={24} viewBox="0 0 24 24">
-                  <Path d="M15 5l-7 7 7 7" stroke={c.cream} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                </Svg>
-              </Pressable>
-              <BarTitle>{title}</BarTitle>
-              {focused && (
-                <div className="flex items-center">
-                  <HeaderTimerPill />
-                </div>
-              )}
-            </>
-          ) : (
-            <Account title={title} />
-          )}
-        </View>
+        {!tab ? (
+          <View style={{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: 4, ...pad, paddingLeft: edge - 12 + left }}>
+            <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/dashboard"))} accessibilityRole="button" accessibilityLabel="←" style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center" }}>
+              <Svg width={24} height={24} viewBox="0 0 24 24">
+                <Path d={ios ? "M15 5l-7 7 7 7" : "M20 12H5M11 6l-6 6 6 6"} stroke={c.cream} strokeWidth={1.75} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+              </Svg>
+            </Pressable>
+            <BarTitle center={ios}>{title}</BarTitle>
+            {timer}
+            {ios && <View style={{ width: 36 }} />}
+          </View>
+        ) : fill ? (
+          <View style={{ minHeight: 48, flexDirection: "row", alignItems: "center", ...pad, paddingLeft: 16 + left, paddingRight: 16 + right }}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.2} accessibilityRole="header" style={{ flex: 1, color: c.cream, fontSize: 24, lineHeight: 32, fontFamily: "PlayfairDisplay_600SemiBold" }}>
+              {title}
+            </Text>
+            {timer}
+          </View>
+        ) : null}
         {fill && fill !== "edge" && height < 560 ? (
           // Máy xoay ngang thì không đủ chỗ cho cả khuông nhạc lẫn nút phát: cho cuộn
           <ScrollView contentContainerStyle={{ height: 600, paddingTop: 8, paddingBottom: 4, paddingLeft: 10 + left, paddingRight: 10 + right }}>{body}</ScrollView>
@@ -96,7 +96,7 @@ export function Screen({ children, name, title: own, tab = TABS.includes(name), 
             ref={scroll}
             keyboardShouldPersistTaps="handled"
             automaticallyAdjustKeyboardInsets
-            contentContainerStyle={{ ...pad, paddingTop: 16, paddingBottom: bottom + (tab ? 0 : safe), maxWidth: 1100, width: "100%", alignSelf: "center" }}
+            contentContainerStyle={{ ...pad, paddingTop: tab ? 12 : 8, paddingBottom: bottom + (tab ? 0 : safe), maxWidth: 1100, width: "100%", alignSelf: "center" }}
             refreshControl={
               keep ? (
                 <RefreshControl
@@ -113,8 +113,16 @@ export function Screen({ children, name, title: own, tab = TABS.includes(name), 
             }
           >
             {tab && data && data.notices.length > 0 && (
-              <View style={{ marginHorizontal: -14, marginBottom: 14 }}>
+              <View style={{ marginHorizontal: -edge, marginBottom: 16 }}>
                 <NoticeBar items={data.notices} />
+              </View>
+            )}
+            {tab && (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 4 }}>
+                <Text numberOfLines={1} maxFontSizeMultiplier={1.2} accessibilityRole="header" style={{ flex: 1, color: c.cream, fontSize: 34, lineHeight: 42, fontFamily: "PlayfairDisplay_700Bold" }}>
+                  {title}
+                </Text>
+                {timer}
               </View>
             )}
             {body}
@@ -125,48 +133,12 @@ export function Screen({ children, name, title: own, tab = TABS.includes(name), 
   );
 }
 
-function BarTitle({ children }: { children: string }) {
+function BarTitle({ children, center }: { children: string; center: boolean }) {
   const c = palette(useLight());
   return (
-    <Text numberOfLines={1} maxFontSizeMultiplier={1.2} accessibilityRole="header" style={{ flex: 1, color: c.cream, fontSize: 18, lineHeight: 24, fontFamily: "BeVietnamPro_600SemiBold" }}>
+    <Text numberOfLines={1} maxFontSizeMultiplier={1.2} accessibilityRole="header" style={{ flex: 1, textAlign: center ? "center" : "left", color: c.cream, fontSize: 18, lineHeight: 26, fontFamily: "BeVietnamPro_600SemiBold" }}>
       {children}
     </Text>
-  );
-}
-
-function Account({ title }: { title: string }) {
-  const { data } = useApp();
-  const en = useLang() === "en";
-  const p = data?.profile;
-  const last = p?.last_practice_date;
-  const alive = last && (Date.parse(vnToday()) - Date.parse(last)) / 86400000 <= 1;
-  const name = data?.name ?? "";
-  // Đồng hồ tập đang chạy mà màn hình hẹp hay chữ to thì nhường chỗ cho tiêu đề
-  const { width, fontScale } = useWindowDimensions();
-  const { running, secs } = usePracticeTimer();
-  const path = usePathname();
-  const tight = width / fontScale < ((running || secs > 0) && path !== "/practice" ? 460 : 330);
-  return (
-    <div className="flex flex-1 items-center justify-between gap-2">
-      <ThemedViolitMark className="-mr-1 h-7 w-7" />
-      <BarTitle>{title}</BarTitle>
-      <div className="flex min-w-0 items-center gap-1.5 text-xs">
-        <HeaderTimerPill />
-        {p && !tight && (
-          <Link href="/awards" className="inline-flex min-h-9 items-center gap-2.5 rounded-full border border-white/10 bg-white/5 px-3 font-semibold">
-            <span className="inline-flex items-center gap-1 text-gold">
-              <Icon name="star" className="h-3.5 w-3.5" /> {p.xp}
-            </span>
-            <span className="inline-flex items-center gap-1 text-amber">
-              <Icon name="flame" className="h-3.5 w-3.5" /> {alive ? p.streak : 0}
-            </span>
-          </Link>
-        )}
-        <Link href="/profile" aria-label={en ? "Profile" : "Hồ sơ"} className="grid h-9 w-9 place-items-center overflow-hidden rounded-full border border-gold/35 bg-gold/10">
-          {p?.avatar_data ? <AvatarImage value={p.avatar_data} /> : <span className="text-sm font-bold text-gold">{name.slice(0, 1).toUpperCase() || "♪"}</span>}
-        </Link>
-      </div>
-    </div>
   );
 }
 

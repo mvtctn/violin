@@ -1,4 +1,4 @@
-import { DashboardView } from "@/components/pages/DashboardView";
+import { DashboardScreen } from "~/native/Dashboard";
 import { SkillReviewView } from "@/components/pages/SkillReviewView";
 import { songsFor } from "@/content/localize";
 import { useLang, useT } from "@/lib/i18n-client";
@@ -15,7 +15,7 @@ export default function Dashboard() {
   return (
     <Screen name="dashboard" keep>
       {data && st ? (
-        <DashboardView
+        <DashboardScreen
           st={st}
           name={data.name}
           today={today}

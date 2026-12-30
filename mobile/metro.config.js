@@ -18,6 +18,7 @@ const REPLACED = {
   "lib/vibeauth-client.ts": shim("vibeauth-client.ts"),
   "lib/analytics-client.ts": shim("analytics-client.ts"),
   "components/staff/Staff.tsx": path.join(__dirname, "src/native/Staff.tsx"),
+  "components/audio/Gauge.tsx": path.join(__dirname, "src/native/Gauge.tsx"),
   "components/PageTitle.tsx": path.join(__dirname, "src/native/PageTitle.tsx"),
   "components/AvatarPicker.tsx": path.join(__dirname, "src/native/AvatarPicker.tsx"),
   "components/PushReminderButton.tsx": path.join(__dirname, "src/native/PushReminderButton.tsx"),

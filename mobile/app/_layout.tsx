@@ -1,5 +1,7 @@
 import { BeVietnamPro_400Regular, BeVietnamPro_500Medium, BeVietnamPro_600SemiBold, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
 import { NotoMusic_400Regular } from "@expo-google-fonts/noto-music";
+import { PlayfairDisplay_600SemiBold } from "@expo-google-fonts/playfair-display/600SemiBold";
+import { PlayfairDisplay_700Bold } from "@expo-google-fonts/playfair-display/700Bold";
 import { useFonts } from "expo-font";
 import * as Notifications from "expo-notifications";
 import { router, Stack } from "expo-router";
@@ -83,7 +85,7 @@ function Shell() {
 }
 
 export default function Root() {
-  const [ready, failed] = useFonts({ BeVietnamPro_400Regular, BeVietnamPro_500Medium, BeVietnamPro_600SemiBold, BeVietnamPro_700Bold, NotoMusic_400Regular });
+  const [ready, failed] = useFonts({ BeVietnamPro_400Regular, BeVietnamPro_500Medium, BeVietnamPro_600SemiBold, BeVietnamPro_700Bold, PlayfairDisplay_600SemiBold, PlayfairDisplay_700Bold, NotoMusic_400Regular });
   useEffect(() => {
     if (ready || failed) void SplashScreen.hideAsync();
   }, [ready, failed]);

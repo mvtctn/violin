@@ -14,8 +14,8 @@ export type DailyPlanProps = {
   weekdayLabel: string;
 };
 
-/** Bài tập hôm nay, mục tiêu và lịch tập, hiện thẳng trên trang Tổng quan. */
-export function DailyPlanCard({ nextLessonHref, nextLessonTitle, todayMin, dailyGoalMin, goalPct, sched, weekdayLabel }: DailyPlanProps) {
+/** Bốn bước tập hôm nay và đồng hồ dẫn qua từng bước. */
+export function useDailyPlan(nextLessonHref?: string, nextLessonTitle?: string) {
   const t = useT();
   const [running, setRunning] = useState(false);
   const [stepIdx, setStepIdx] = useState(0);
@@ -52,6 +52,14 @@ export function DailyPlanCard({ nextLessonHref, nextLessonTitle, todayMin, daily
     }
     setRunning(!running);
   }
+  const clock = `${String(Math.floor(secsLeft / 60)).padStart(2, "0")}:${String(secsLeft % 60).padStart(2, "0")}`;
+  return { plan, running, stepIdx, clock, toggle };
+}
+
+/** Bài tập hôm nay, mục tiêu và lịch tập, hiện thẳng trên trang Tổng quan. */
+export function DailyPlanCard({ nextLessonHref, nextLessonTitle, todayMin, dailyGoalMin, goalPct, sched, weekdayLabel }: DailyPlanProps) {
+  const t = useT();
+  const { plan, running, stepIdx, clock, toggle } = useDailyPlan(nextLessonHref, nextLessonTitle);
 
   return (
     <section className="card grid gap-6 p-5 sm:p-6 md:grid-cols-[1fr_240px]">
@@ -63,7 +71,7 @@ export function DailyPlanCard({ nextLessonHref, nextLessonTitle, todayMin, daily
           </div>
           <button type="button" className="btn btn-ghost shrink-0 tabular-nums" onClick={toggle}>
             <Icon name="clock" className="h-4 w-4" />
-            {running ? `${String(Math.floor(secsLeft / 60)).padStart(2, "0")}:${String(secsLeft % 60).padStart(2, "0")}` : t("dp.start")}
+            {running ? clock : t("dp.start")}
           </button>
         </div>
         <ol className="space-y-2">

@@ -2,7 +2,13 @@
  * Đổi lớp Tailwind của web thành style của React Native. Chỉ hỗ trợ các lớp mà màn hình học viên đang dùng;
  * lớp chỉ có nghĩa trên trình duyệt (hover, cursor, transition…) được bỏ qua.
  */
+import { Platform } from "react-native";
+
 export type Style = Record<string, unknown>;
+/** Chiều cao thanh dưới, chưa tính vùng an toàn. */
+/** Góc của mọi nút có chữ, giống nhau trên iPhone và Android. */
+export const BTN_RADIUS = 14;
+export const TAB_BAR = Platform.OS === "ios" ? 56 : 72;
 export type Env = { w: number; h: number; light: boolean; disabled: boolean };
 export type Track = { fr: number; min?: number } | { px: number } | { auto: true; max?: number; min?: number };
 export type Resolved = {
@@ -123,9 +129,10 @@ function applies(v: string, e: Env): boolean {
 }
 
 const FONT: Record<string, [number, number]> = {
-  xs: [12, 16], sm: [14, 20], base: [16, 24], lg: [18, 28], xl: [20, 28], "2xl": [24, 32], "3xl": [30, 36], "4xl": [36, 40], "5xl": [48, 48], "6xl": [60, 60], "7xl": [72, 72],
+  xs: [14, 21], sm: [14, 21], base: [16, 25], lg: [18, 26], xl: [20, 28], "2xl": [24, 32], "3xl": [30, 36], "4xl": [36, 40], "5xl": [48, 48], "6xl": [60, 60], "7xl": [72, 72],
 };
-const RADIUS: Record<string, number> = { sm: 4, "": 4, md: 6, lg: 8, xl: 12, "2xl": 16, "3xl": 24, full: 999, none: 0 };
+/** Quy tắc giao diện mục 5: chỉ có góc vuông, 14 và tròn hẳn; ô rất nhỏ (biểu đồ, thanh) giữ góc nhỏ. */
+const RADIUS: Record<string, number> = { sm: 4, "": 4, md: 6, lg: 14, xl: 14, "2xl": 14, "3xl": 14, full: 999, none: 0 };
 const MAXW: Record<string, number> = { xs: 320, sm: 384, md: 448, lg: 512, xl: 576, "2xl": 672, "3xl": 768, "4xl": 896, "5xl": 1024, "6xl": 1152, "7xl": 1280 };
 const WEIGHT: Record<string, string> = { normal: "400", medium: "500", semibold: "600", bold: "700" };
 const LEADING: Record<string, number> = { none: 1, tight: 1.25, snug: 1.375, normal: 1.5, relaxed: 1.625 };
@@ -142,7 +149,7 @@ export function length(v: string, e: Env): number | string | null {
   return null;
 }
 export function cssLength(raw: string, e: Env): number | string | null {
-  const s = raw.replace(/_/g, " ").replace(/env\(safe-area-inset-bottom[^)]*\)/g, `${insets.bottom}px`).replace(/env\(safe-area-inset-top[^)]*\)|var\(--sat\)/g, `${insets.top}px`).replace(/env\([^)]*\)/g, "0px").trim();
+  const s = raw.replace(/_/g, " ").replace(/calc\(56px\+env\(safe-area-inset-bottom\)\)/, `calc(${TAB_BAR}px+env(safe-area-inset-bottom))`).replace(/env\(safe-area-inset-bottom[^)]*\)/g, `${insets.bottom}px`).replace(/env\(safe-area-inset-top[^)]*\)|var\(--sat\)/g, `${insets.top}px`).replace(/env\([^)]*\)/g, "0px").trim();
   const one = /^(-?[\d.]+)(px|rem|em|dvh|vh|svh|vw|dvw|%)?$/.exec(s);
   if (one) {
     const n = Number(one[1]);
@@ -213,29 +220,33 @@ const ALIGN: Record<string, string> = { start: "flex-start", end: "flex-end", ce
 /** Lớp dựng sẵn trong globals.css */
 const NAMED: Record<string, (light: boolean) => { box?: Style; text?: Style; display?: Resolved["display"] }> = {
   "origin-left": () => ({ box: { transformOrigin: "0% 50%" } }), // thanh tiến trình kéo giãn từ mép trái
-  card: (l) => ({ box: { backgroundColor: l ? "#fffdf9" : "#ffffff0a", borderWidth: 1, borderColor: l ? "#1f17271a" : "#ffffff14", borderRadius: 16 } }),
+  // Khối nổi: màu phẳng, không viền. Khung không bấm được thì core.tsx bỏ hẳn, xem `frameless`.
+  card: (l) => ({ box: { backgroundColor: l ? "#ffffff" : "#2A1B37", borderRadius: 14 } }),
+  // Phòng hòa tấu: khuông nhạc là trung tâm, không nằm trong khung
+  "stage-card": () => ({ box: { backgroundColor: "transparent", borderRadius: 0 } }),
   btn: () => ({
-    box: { alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 18, maxWidth: "100%" },
-    text: { fontSize: 15, fontWeight: "600", lineHeight: 20, textAlign: "center" },
+    box: { alignItems: "center", justifyContent: "center", gap: 8, borderRadius: BTN_RADIUS, paddingVertical: 14, paddingHorizontal: 24, maxWidth: "100%" },
+    text: { fontSize: 16, fontWeight: "600", lineHeight: 24, textAlign: "center" },
     display: "inline-flex",
   }),
   "btn-gold": (l) => ({ box: { backgroundColor: palette(l).gold }, text: { color: l ? "#ffffff" : "#171020" } }),
   "btn-ghost": (l) => ({ box: { borderWidth: 1, borderColor: l ? "#1f172729" : "#ffffff26", ...(l && { backgroundColor: "#ffffffa6" }) }, text: { color: palette(l).cream } }),
   chip: (l) => ({
-    box: { alignItems: "center", gap: 5.6, borderRadius: 999, paddingVertical: 3.2, paddingHorizontal: 11, backgroundColor: l ? "#a375241a" : "#ffffff12", borderWidth: 1, borderColor: l ? "#a3752438" : "#ffffff14" },
-    text: { fontSize: 12, fontWeight: "600", lineHeight: 18 },
+    box: { alignItems: "center", gap: 6, borderRadius: 999, paddingVertical: 3, paddingHorizontal: 12, backgroundColor: l ? "#1f17270d" : "#ffffff12", borderWidth: 1, borderColor: "transparent" },
+    text: { fontSize: 14, fontWeight: "500", lineHeight: 21 },
     display: "inline-flex",
   }),
   input: (l) => ({
-    box: { width: "100%", borderRadius: 12, borderWidth: 1, borderColor: l ? "#1f17272e" : "#ffffff24", backgroundColor: l ? "#ffffff" : "#00000040", paddingVertical: 10, paddingHorizontal: 14 },
+    box: { width: "100%", borderRadius: 14, borderWidth: 1, borderColor: l ? "#1f17272e" : "#ffffff24", backgroundColor: l ? "#ffffff" : "#00000040", paddingVertical: 10, paddingHorizontal: 14 },
   }),
-  "text-gradient": (l) => ({ text: { color: palette(l).gold } }),
-  "font-display": () => ({ text: { letterSpacing: -0.2 } }),
+  "text-gradient": (l) => ({ text: { color: palette(l).cream } }),
+  // Playfair Display từ cỡ 20 trở lên, nhỏ hơn thì vẫn là Be Vietnam Pro (xem nativeText)
+  "font-display": () => ({ text: { fontFamily: "display" } }),
   "pb-safe": () => ({ box: { paddingBottom: insets.bottom } }),
   "btn-row": () => ({ box: { flexWrap: "wrap", width: "100%" } }),
 };
 
-type Out = Resolved & { from?: string; via?: string; to?: string; dir?: string; ring?: number; ringColor?: string };
+type Out = Resolved & { from?: string; via?: string; to?: string; dir?: string; ring?: number; ringColor?: string; sunk?: boolean };
 
 function one(c: string, o: Out, e: Env): boolean {
   const neg = c[0] === "-";
@@ -269,7 +280,7 @@ function one(c: string, o: Out, e: Env): boolean {
     case "shrink-0": B.flexShrink = 0; return true;
     case "truncate": o.lines = 1; return true;
     case "whitespace-nowrap": o.lines = 1; B.flexShrink ??= 0; return true;
-    case "uppercase": T.textTransform = "uppercase"; return true;
+    case "uppercase": return true; // app không viết hoa cả dòng
     case "normal-case": T.textTransform = "none"; return true;
     case "italic": T.fontStyle = "italic"; return true;
     case "underline": T.textDecorationLine = "underline"; return true;
@@ -348,12 +359,12 @@ function one(c: string, o: Out, e: Env): boolean {
     case "col-span": o.span = v === "full" ? 99 : Number(v); return true;
     case "line-clamp": o.lines = Number(v); return true;
     case "leading": T.lineHeight = undefined; T.leading = LEADING[v] ?? undefined; if (/^\d+$/.test(v)) T.lineHeight = Number(v) * 4; return v in LEADING || /^\d+$/.test(v);
-    case "tracking": T.letterSpacing = { tight: -0.3, normal: 0, wide: 0.3, wider: 0.6, widest: 1.2 }[v] ?? 0; return true;
-    case "font": if (v === "mono") T.fontFamily = "monospace"; else if (WEIGHT[v]) T.fontWeight = WEIGHT[v]; else return v === "display" || v === "sans"; return true;
+    case "tracking": T.letterSpacing = { tight: -0.3, normal: 0, wide: 0, wider: 0, widest: 0 }[v] ?? 0; return true;
+    case "font": if (v === "mono") T.fontFamily = "monospace"; else if (WEIGHT[v]) T.fontWeight = WEIGHT[v]; else if (v === "sans") T.fontFamily = undefined; else return false; return true;
     case "text": {
       if (/^(left|center|right)$/.test(v)) { T.textAlign = v; return true; }
       if (FONT[v]) { [T.fontSize, T.lineHeight] = FONT[v]; return true; }
-      if (/^\[[\d.]+(px|rem)\]$/.test(v)) { T.fontSize = length(v, e); T.lineHeight = undefined; T.leading = 1.5; return true; }
+      if (/^\[[\d.]+(px|rem)\]$/.test(v)) { T.fontSize = Math.max(13, Number(length(v, e))); T.lineHeight = undefined; T.leading = 1.5; return true; }
       // Nền vàng/xanh ở giao diện sáng luôn đi với chữ trắng
       if (o.fixedText) return color(v, e.light) !== null;
       const col = (e.light && lightText(v)) || color(v, e.light);
@@ -365,6 +376,8 @@ function one(c: string, o: Out, e: Env): boolean {
       const lit = e.light ? lightBg(v) : null;
       if (lit?.text === "#FFFFFF") [T.color, o.fixedText] = [lit.text, true];
       else if (lit?.text) T.color ??= lit.text;
+      // Ô tối nằm trong thẻ: nền màn hình cũng màu đó nên phải nổi lên một bậc
+      if (/^\[#(171020|140e19|0d0912)\]$/i.test(v)) o.sunk = true;
       return set("backgroundColor", lit ? lit.bg : color(v, e.light));
     }
     case "bg-gradient-to": o.dir = v; return true;
@@ -429,7 +442,10 @@ export function resolve(className: string, e: Env): Resolved {
   });
   list.sort((a, b) => a.rank - b.rank);
   for (const { cls } of list) if (!IGNORED.test(cls) && !one(cls, o, e) && !IGNORED.test(cls)) unknownClasses.add(cls);
-  if (o.dir && (o.from || o.to)) {
+  if (o.sunk && !/(^|\s)(relative|fixed|absolute|inset-0|h-full|min-h-0|h-\[)/.test(className)) o.box.backgroundColor = e.light ? "#ffffff" : "#2A1B37";
+  // Màu phẳng thay cho chuyển màu; chỉ giữ lớp phủ đen để chữ trên hình còn đọc được
+  if (o.dir && o.from && !/^#000000/.test(o.from)) o.box.backgroundColor = /^#f5d48a/i.test(o.from) ? "#CFA55B" : o.from;
+  else if (o.dir && (o.from || o.to)) {
     const stops = [o.from ?? "transparent", ...(o.via ? [o.via] : []), o.to ?? (o.from ? alpha(o.from.slice(0, 7), 0) : "transparent")];
     // `transparent` là đen trong suốt: đổi sang chính màu bên cạnh để không bị xám
     const near = stops.find((s) => s !== "transparent") ?? "#000000";
@@ -461,12 +477,14 @@ export function inline(style: Style | undefined, e: Env): { box: Style; text: St
     if (k === "display") none = v === "none";
     else if (k === "gridTemplateColumns") cols = tracks(String(v), e);
     else if (k === "background" || k === "backgroundImage") {
+      if (typeof v === "string" && v.includes("linear-gradient(135deg")) continue; // ô nền sau icon
       if (typeof v === "string" && v.includes("gradient(")) box.experimental_backgroundImage = v.replace(/var\(--color-([a-z-]+)\)/g, (_, c: string) => palette(e.light)[c] ?? "#888");
       else box.backgroundColor = v;
     } else if (k === "border" && typeof v === "string") {
       const b = /^([\d.]+)px (\w+) (.+)$/.exec(v);
       if (b) Object.assign(box, { borderWidth: Number(b[1]), borderStyle: b[2], borderColor: b[3] });
-    } else if (k === "inset") Object.assign(box, { top: v, left: v, right: v, bottom: v });
+    } else if (k === "boxShadow") continue;
+    else if (k === "inset") Object.assign(box, { top: v, left: v, right: v, bottom: v });
     else if (k === "paddingInline") box.paddingHorizontal = v;
     else if (k === "transformOrigin" || k === "transform") box[k] = v;
     else if (TEXT_KEYS.has(k)) text[k] = k === "fontWeight" ? String(v) : v;
