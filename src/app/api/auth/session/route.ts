@@ -1,13 +1,9 @@
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isSameOrigin, sessionCookieName, sessionCookieOptions, verifyToken } from "@/lib/auth";
-import { ensureProfile, SignupsClosedError } from "@/lib/progress";
-import { LANG_COOKIE, getLang } from "@/i18n/server";
+import { SignupsClosedError } from "@/lib/progress";
 import { isSessionRevoked } from "@/lib/revoked";
-import { sql } from "@/lib/db";
-import { sendMail } from "@/lib/mailer";
-import { buildWelcomeEmail } from "@/lib/email-templates";
+import { appleTwin, openProfile, setSession } from "@/lib/sign-in";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -20,34 +16,21 @@ export async function POST(req: Request) {
   if (!rl.ok) return rateLimitResponse(rl.retryAfterSec);
   const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "bad_request" }, { status: 400 });
-  const user = await verifyToken(parsed.data.token);
-  if (!user || (await isSessionRevoked(user.id, user.issuedAt))) return NextResponse.json({ error: "invalid_token" }, { status: 401 });
-  let created = false;
-  let savedLang: string | null = null;
+  let token = parsed.data.token;
+  let user = await verifyToken(token);
+  if (!user) return NextResponse.json({ error: "invalid_token" }, { status: 401 });
+  const twin = await appleTwin(user).catch(() => null);
+  if (twin) ({ user, token } = twin);
+  if (await isSessionRevoked(user.id, user.issuedAt)) return NextResponse.json({ error: "invalid_token" }, { status: 401 });
+  let opened: Awaited<ReturnType<typeof openProfile>> = { created: false, savedLang: null };
   try {
-    const existing = await sql()<{ user_id: string }[]>`SELECT user_id FROM profiles WHERE user_id = ${user.id} LIMIT 1`;
-    const isNew = existing.length === 0;
-    const profile = await ensureProfile(user.id, user.email, user.name);
-    created = isNew;
-    // Người mới: ghi lại ngôn ngữ đang xem để email sau này gửi đúng thứ tiếng
-    const lang = await getLang();
-    if (isNew) await sql()`UPDATE profiles SET locale = ${lang} WHERE user_id = ${user.id} AND locale IS NULL`;
-    else if (profile?.locale === "vi" || profile?.locale === "en") savedLang = profile.locale;
-    if (isNew && user.email) {
-      void sendMail(
-        buildWelcomeEmail({ to: user.email, name: profile?.display_name || user.name, en: lang === "en" }),
-        { template: "welcome" },
-      );
-    }
+    opened = await openProfile(user);
   } catch (e) {
     if (e instanceof SignupsClosedError) return NextResponse.json({ error: "signups_closed" }, { status: 403 });
     console.error("[auth] tạo profile lỗi:", e instanceof Error ? e.message : e);
   }
-  const res = NextResponse.json({ ok: true, created });
-  res.cookies.set(sessionCookieName(), parsed.data.token, sessionCookieOptions(user.expiresAt));
-  // Máy chưa chọn ngôn ngữ thì theo lựa chọn đã lưu trong hồ sơ
-  if (savedLang && !(await cookies()).has(LANG_COOKIE)) res.cookies.set(LANG_COOKIE, savedLang, { path: "/", maxAge: 31536000, sameSite: "lax" });
-  res.headers.set("Cache-Control", "no-store");
+  const res = NextResponse.json({ ok: true, created: opened.created });
+  await setSession(res, token, user.expiresAt, opened.savedLang);
   return res;
 }
 

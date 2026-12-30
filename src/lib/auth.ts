@@ -1,5 +1,5 @@
 import "server-only";
-import { errors, jwtVerify } from "jose";
+import { errors, jwtVerify, SignJWT } from "jose";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { isStaffAdmin } from "./access";
@@ -56,6 +56,19 @@ export async function verifyToken(token: string | undefined | null): Promise<Ses
     if (e instanceof errors.JOSEError) return null;
     throw e;
   }
+}
+
+/** Phiên do chính Violit cấp cho người đăng nhập bằng Apple: cùng loại với phiên của VibeAuth nên mọi nơi khác dùng như nhau. */
+export async function issueToken(user: Pick<SessionUser, "id" | "email" | "name">): Promise<string> {
+  const c = cfg();
+  return new SignJWT({ ...(user.email && { email: user.email }), ...(user.name && { name: user.name }) })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(user.id)
+    .setIssuer(c.issuer)
+    .setAudience(c.audience)
+    .setIssuedAt()
+    .setExpirationTime(`${MAX_SESSION_SECONDS}s`)
+    .sign(c.key);
 }
 
 /** Ứng dụng điện thoại gửi phiên trong tiêu đề Authorization thay cho cookie. Trang khác không tự gắn được tiêu đề này. */

@@ -34,7 +34,7 @@ export default function Login() {
         <button type="button" className="btn btn-gold mt-8 w-full" disabled={busy} onClick={() => void login()}>
           {busy ? t("c.loading") : en ? "Sign in or create an account" : "Đăng nhập hoặc tạo tài khoản"}
         </button>
-        <p className="mt-3 text-center text-sm text-muted">{en ? "Your browser opens so you can use Google or your email." : "Trình duyệt sẽ mở ra để bạn dùng Google hoặc email."}</p>
+        <p className="mt-3 text-center text-sm text-muted">{en ? "Your browser opens so you can sign in." : "Trình duyệt sẽ mở ra để bạn đăng nhập."}</p>
         {failed && (
           <p role="alert" className="mt-3 text-center text-sm text-rose">
             {en ? "Could not sign in. Please try again." : "Chưa đăng nhập được. Hãy thử lại."}

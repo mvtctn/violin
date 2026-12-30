@@ -505,6 +505,9 @@ export function ProfileForm({
 
         {tab === "data" && (
           <div className="space-y-6">
+            <a href="/quyen-rieng-tu" target="_blank" rel="noopener" className="inline-flex min-h-11 items-center text-sm text-gold underline underline-offset-4">
+              {t("pf.policy")}
+            </a>
             <div className="rounded-2xl bg-night p-4">
               <div className="text-sm font-semibold">{t("pf.exportBtn")}</div>
               <p className="mt-1 text-xs text-muted">{t("pf.exportDesc")}</p>
