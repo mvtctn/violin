@@ -53,7 +53,7 @@ export function ScheduleView({ profile, items, hist, sessions, lang, t }: Props)
                     {s.d} · {KIND[s.kind] ?? s.kind}
                     {s.note ? <span className="text-muted"> – {s.note}</span> : null}
                   </span>
-                  <span className="text-gold">{s.minutes}′</span>
+                  <span className="shrink-0 whitespace-nowrap text-gold">{s.minutes}′</span>
                 </li>
               ))}
             </ul>

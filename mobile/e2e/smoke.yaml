@@ -9,34 +9,41 @@ appId: app.vigebit.violin
 - takeScreenshot: 01-login
 - tapOn: "Sign in or create an account"
 # Hộp hỏi của iOS trước khi mở trang đăng nhập
-- tapOn: { text: "Continue", optional: true }
-- extendedWaitUntil: { visible: "Ensemble", timeout: 30000 }
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - extendedWaitUntil: { visible: "Continue", timeout: 90000 }
+      - tapOn: "Continue"
+- extendedWaitUntil: { visible: "Ensemble", timeout: 60000 }
 - waitForAnimationToEnd
 - takeScreenshot: 02-dashboard
 - tapOn: "Learn"
 - waitForAnimationToEnd
+- extendedWaitUntil: { visible: "Getting to Know the Violin", timeout: 20000 }
 - takeScreenshot: 03-learn
 - tapOn: "Practice"
 - waitForAnimationToEnd
+- extendedWaitUntil: { visible: "Metronome.*", timeout: 20000 }
 - takeScreenshot: 04-practice
 - tapOn: "Ensemble"
 - waitForAnimationToEnd
-- assertVisible: "Play.*"
+- assertVisible: "Play"
 - takeScreenshot: 05-ensemble
-- tapOn: "Play.*"
-- extendedWaitUntil: { visible: "Pause.*", timeout: 30000 }
+# Phải khớp đúng chữ "Play": "Play.*" trúng cả thanh "Playback timeline"
+- tapOn: "Play"
+- extendedWaitUntil: { visible: "Pause", timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 06-ensemble-playing
-- tapOn: "Pause.*"
-- runFlow: { file: open.yaml, env: { P: tuner } }
-- runFlow: { file: open.yaml, env: { P: hero } }
-- runFlow: { file: open.yaml, env: { P: intonation } }
-- runFlow: { file: open.yaml, env: { P: sheet } }
-- runFlow: { file: open.yaml, env: { P: arrange } }
-- runFlow: { file: open.yaml, env: { P: awards } }
-- runFlow: { file: open.yaml, env: { P: leaderboard } }
-- runFlow: { file: open.yaml, env: { P: schedule } }
-- runFlow: { file: open.yaml, env: { P: profile } }
-- runFlow: { file: open.yaml, env: { P: posture } }
-- runFlow: { file: open.yaml, env: { P: learn/l1-parts } }
-- runFlow: { file: open.yaml, env: { P: practice/techniques } }
+- tapOn: "Pause"
+- runFlow: { file: open.yaml, env: { P: tuner, T: "Tuner" } }
+- runFlow: { file: open.yaml, env: { P: hero, T: "Violin Hero" } }
+- runFlow: { file: open.yaml, env: { P: intonation, T: "Intonation" } }
+- runFlow: { file: open.yaml, env: { P: sheet, T: "Sheet music" } }
+- runFlow: { file: open.yaml, env: { P: arrange, T: "Arrange" } }
+- runFlow: { file: open.yaml, env: { P: awards, T: "Awards" } }
+- runFlow: { file: open.yaml, env: { P: leaderboard, T: "Leaderboard" } }
+- runFlow: { file: open.yaml, env: { P: schedule, T: "Schedule" } }
+- runFlow: { file: open.yaml, env: { P: profile, T: "Profile" } }
+- runFlow: { file: open.yaml, env: { P: posture, T: "Posture" } }
+- runFlow: { file: open.yaml, env: { P: learn/l1-parts, T: "Parts of the Violin" } }
+- runFlow: { file: open.yaml, env: { P: practice/techniques, T: "Techniques" } }

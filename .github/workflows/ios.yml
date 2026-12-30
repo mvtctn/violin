@@ -2,10 +2,13 @@ name: iOS
 # Dựng ứng dụng iPhone, iPad trên máy Mac của GitHub, chạy thử trên máy ảo và chụp ảnh. Không cần tài khoản Apple Developer.
 on:
   workflow_dispatch:
+    inputs:
+      from_run: { description: "Chỉ chạy thử, dùng bản đã dựng ở lượt chạy này (để trống: dựng mới)", default: "" }
   pull_request:
     paths: ["mobile/**", ".github/workflows/ios.yml"]
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
@@ -14,6 +17,7 @@ env:
   MAESTRO_CLI_NO_ANALYTICS: "1"
 jobs:
   build:
+    if: ${{ !inputs.from_run }}
     runs-on: macos-latest
     timeout-minutes: 75
     defaults: { run: { working-directory: mobile } }
@@ -41,6 +45,7 @@ jobs:
         with: { name: xcodebuild-log, path: mobile/xcodebuild.log, retention-days: 7, if-no-files-found: ignore }
   # Tệp cài lên iPhone, iPad thật, nối với trang web thật. Chưa ký: Sideloadly hoặc AltStore ký bằng Apple ID của người cài
   ipa:
+    if: ${{ !inputs.from_run }}
     runs-on: macos-latest
     timeout-minutes: 75
     defaults: { run: { working-directory: mobile } }
@@ -68,6 +73,7 @@ jobs:
         with: { name: violit-iphone-ipa, path: mobile/Violit-unsigned.ipa, retention-days: 14 }
   run:
     needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.from_run) }}
     runs-on: macos-latest
     timeout-minutes: 45
     strategy:
@@ -81,7 +87,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: actions/download-artifact@v4
-        with: { name: violit-simulator, path: mobile }
+        with: { name: violit-simulator, path: mobile, run-id: "${{ inputs.from_run || github.run_id }}", github-token: "${{ github.token }}" }
       - name: Install Maestro
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
