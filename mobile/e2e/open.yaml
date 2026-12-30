@@ -9,6 +9,6 @@ appId: app.vigebit.violin
     commands:
       - openLink: "violit:///${P}"
       - tapOn: { text: "Open", optional: true }
-- extendedWaitUntil: { visible: "${T}", timeout: 20000 }
+- extendedWaitUntil: { visible: "${T}", timeout: 120000 }
 - assertNotVisible: "Sign in or create an account"
 - takeScreenshot: "p-${P.replaceAll('/', '-')}"

@@ -1,40 +1,42 @@
 # Đăng nhập, mở từng màn hình và chụp ảnh. Chạy: maestro test e2e/smoke.yaml
+# Thời gian chờ để dài vì máy của GitHub có lúc rất chậm; màn hình hiện ra là đi tiếp ngay
 appId: app.vigebit.violin
 ---
 - launchApp:
     clearState: true
     clearKeychain: true
     permissions: { all: allow }
-- extendedWaitUntil: { visible: "Sign in or create an account", timeout: 60000 }
+- extendedWaitUntil: { visible: "Sign in or create an account", timeout: 240000 }
 - takeScreenshot: 01-login
 - tapOn: "Sign in or create an account"
 # Hộp hỏi của iOS trước khi mở trang đăng nhập
 - runFlow:
     when: { platform: iOS }
     commands:
-      - extendedWaitUntil: { visible: "Continue", timeout: 90000 }
+      - extendedWaitUntil: { visible: "Continue", timeout: 240000 }
       - tapOn: "Continue"
-- extendedWaitUntil: { visible: "Ensemble", timeout: 60000 }
+- extendedWaitUntil: { visible: "Ensemble", timeout: 240000 }
 - waitForAnimationToEnd
 - takeScreenshot: 02-dashboard
 - tapOn: "Learn"
 - waitForAnimationToEnd
-- extendedWaitUntil: { visible: "Getting to Know the Violin", timeout: 20000 }
+- extendedWaitUntil: { visible: "Getting to Know the Violin", timeout: 120000 }
 - takeScreenshot: 03-learn
 - tapOn: "Practice"
 - waitForAnimationToEnd
-- extendedWaitUntil: { visible: "Metronome.*", timeout: 20000 }
+- extendedWaitUntil: { visible: "Metronome.*", timeout: 120000 }
 - takeScreenshot: 04-practice
 - tapOn: "Ensemble"
 - waitForAnimationToEnd
-- assertVisible: "Play"
+- extendedWaitUntil: { visible: "Play", timeout: 120000 }
 - takeScreenshot: 05-ensemble
 # Phải khớp đúng chữ "Play": "Play.*" trúng cả thanh "Playback timeline"
 - tapOn: "Play"
-- extendedWaitUntil: { visible: "Pause", timeout: 30000 }
+- extendedWaitUntil: { visible: "Pause", timeout: 120000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 06-ensemble-playing
-- tapOn: "Pause"
+# Máy chậm thì bài (26 giây) có thể đã hết trước khi bấm tới
+- tapOn: { text: "Pause", optional: true }
 - runFlow: { file: open.yaml, env: { P: tuner, T: "Tuner" } }
 - runFlow: { file: open.yaml, env: { P: hero, T: "Violin Hero" } }
 - runFlow: { file: open.yaml, env: { P: intonation, T: "Intonation" } }

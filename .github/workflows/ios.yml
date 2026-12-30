@@ -75,7 +75,7 @@ jobs:
     needs: build
     if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.from_run) }}
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix: { device: [iPhone, iPad] }
@@ -105,7 +105,16 @@ jobs:
         env: { MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000" }
         run: |
           mkdir -p shots && cd shots
-          maestro --device "$SIM" test --debug-output ../maestro-debug ../e2e/smoke.yaml
+          # Trên máy của GitHub, Maestro hay mất kết nối với máy giả lập. Chỉ trường hợp đó mới chạy lại; màn hình sai hay ứng dụng văng vẫn báo lỗi ngay
+          for try in 1 2 3; do
+            maestro --device "$SIM" test --debug-output "../maestro-debug/$try" ../e2e/smoke.yaml && exit 0
+            ls ~/Library/Logs/DiagnosticReports/Violit*.ips 2>/dev/null && exit 1
+            grep -rqs --include=maestro.log "^maestro.DeviceUnreachableException" "../maestro-debug/$try" || exit 1
+            echo "::warning::Maestro lost the simulator (attempt $try)"
+            xcrun simctl shutdown "$SIM" || true
+            xcrun simctl boot "$SIM" && xcrun simctl bootstatus "$SIM" -b
+          done
+          exit 1
       - name: Collect crash reports
         if: always()
         run: |
