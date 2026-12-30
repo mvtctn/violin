@@ -12,6 +12,7 @@ module.exports = {
   owner: "vigebitinc",
   version: "2.0.2",
   scheme: "violit",
+  platforms: ["ios", "android"], // không có bản web: thiếu dòng này thì lệnh publish-update báo lỗi
   // Bản cập nhật chỉ tới các máy có cùng `version`. Thêm thư viện hệ thống hay quyền mới thì phải tăng `version` và phát hành bản cài mới
   runtimeVersion: { policy: "appVersion" },
   updates: {
