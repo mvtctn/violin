@@ -10,6 +10,7 @@ import { Icon } from "../art/Icons";
 import { EnsembleSeekBar } from "./EnsembleSeekBar";
 import type { LockedFeature } from "../SignInDialog";
 import { MicSettings } from "./MicSettings";
+import { StylePanel } from "./StylePanel";
 import { barsText, noteMark, RunReport } from "./RunReport";
 import { ScoreSheet } from "./ScoreSheet";
 import { useFollowPlayhead } from "./useFollowPlayhead";
@@ -575,7 +576,7 @@ export function EnsemblePlayer({
                 }}
                 className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-left font-medium text-cream"
               >
-                <span>{lang === "en" ? "Room, reverb, and click" : "Phòng vang, độ vang, gõ nhịp"}</span>
+                <span>{lang === "en" ? "Technique, room, and click" : "Kỹ thuật, phòng vang, gõ nhịp"}</span>
                 <Icon name="lock" className="h-3.5 w-3.5 shrink-0 text-gold" />
               </button>
             ) : (
@@ -633,6 +634,8 @@ export function EnsemblePlayer({
               />
               <b className="w-9 text-right tabular-nums">{pa.revMix}%</b>
             </label>
+
+            <StylePanel style={pa.style} onChange={pa.changeStyle} />
 
             <label className="flex cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
               <span>{t("pa.click")}</span>

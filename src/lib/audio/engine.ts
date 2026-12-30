@@ -8,6 +8,7 @@
  */
 import { chordMidis, midiToFreq, noteToMidi, parseSeq } from "@/lib/music";
 import { Bank, decodeSingle, loadReal, realNotes, type NoteEnd, type RealInst, type Takes } from "./bank";
+import { express, getStyle, type Art, type Expr, type StringPart } from "./expression";
 import { getA4 } from "./tuning";
 import type { Song } from "@/content/songs";
 import { keepNotes, samplesFor } from "./sample-notes";
@@ -26,9 +27,14 @@ let reverbIn: GainNode;
 let convNode: ConvolverNode;
 let sampler: Sampler | null = null;
 
-type SfKey = "violin" | "viola" | "cello" | "acoustic_grand_piano" | "harpsichord";
+type TechKey = `${StringPart}-${Exclude<Art, "arco">}`;
+type SfKey = StringPart | TechKey | "acoustic_grand_piano" | "harpsichord";
 type SfEntry = { sf: Bank; bus: GainNode; /** Nốt có trong bộ mẫu */ available: number[] };
 const sfBank: Partial<Record<SfKey, SfEntry>> = {};
+/** Mọi kỹ thuật của một nhạc cụ đi chung một đường ra, nên tắt bè hay chỉnh to nhỏ chỉ cần một chỗ. */
+const partBus: Partial<Record<SfKey, GainNode>> = {};
+/** "violin-pizz" -> "violin" */
+const baseKey = (key: SfKey) => key.split("-")[0] as Exclude<SfKey, TechKey>;
 
 export type SampleState = "idle" | "loading" | "ready" | "fallback";
 /** Phòng đang nghe đã dùng đúng bản ghi độ vang thật. */
@@ -147,11 +153,11 @@ function bytesOf(b64: string): ArrayBuffer {
 }
 
 /** Nhạc cụ có bản thu thật; harpsichord vẫn dùng bộ FluidR3. */
-const REAL_KEY: Partial<Record<SfKey, RealInst>> = { violin: "violin", viola: "viola", cello: "cello", acoustic_grand_piano: "piano" };
+const realKey = (key: SfKey): RealInst | undefined => (key === "harpsichord" ? undefined : key === "acoustic_grand_piano" ? "piano" : key);
 
 /** Các nốt có mẫu của một nhạc cụ và cách nạp từng nốt. */
 async function noteSource(c: AudioContext, key: SfKey): Promise<{ available: number[]; load: (midi: number) => Promise<Takes> }> {
-  const inst = REAL_KEY[key];
+  const inst = realKey(key);
   const mono = smallDevice();
   if (inst) return { available: realNotes(inst), load: (m) => loadReal(c, inst, m, mono) };
   const pack = await loadPack(key);
@@ -172,7 +178,7 @@ type Tone = readonly [cut: number, tame: number, shelf?: number];
 const SOFT: Tone = [6800, -3];
 
 /** `gain` cân độ to các bè; `boost` đưa mức thu của từng bộ mẫu về cùng cỡ; `tone` = [tần số cắt cao, dB giảm ở vùng chói]. */
-const SF_SPECS: Record<SfKey, { pan: number; gain: number; reverb: number; boost: number; tone: Tone }> = {
+const SF_SPECS: Record<Exclude<SfKey, TechKey>, { pan: number; gain: number; reverb: number; boost: number; tone: Tone }> = {
   // Vang nhiều thì nốt trước ngân dưới nốt sau, hai nốt kề nhau cọ vào nhau
   violin: { pan: -0.25, gain: 0.85, reverb: 0.8, boost: 1.1, tone: [5600, -3, -5] },
   acoustic_grand_piano: { pan: 0, gain: 0.72, reverb: 0.75, boost: 0.6, tone: [15000, 0] },
@@ -188,8 +194,16 @@ const pianoKey = (song: Song): SfKey => (song.piano === "harpsichord" ? "harpsic
 
 /** Những nốt mà một bài dùng tới. */
 export function songNeeds(song: Song, tl = buildTimeline(song, song.bpm, 0)): SampleNeeds {
+  express(tl, song, getStyle());
   const midis = (part: { midi: number }[]) => [...new Set(part.map((n) => n.midi))];
-  return { violin: midis(tl.violin), viola: midis(tl.viola), cello: midis(tl.cello), [pianoKey(song)]: midis(tl.piano) };
+  const needs: SampleNeeds = { violin: midis(tl.violin), viola: midis(tl.viola), cello: midis(tl.cello), [pianoKey(song)]: midis(tl.piano) };
+  for (const part of ["violin", "viola", "cello"] as const) {
+    for (const art of ["pizz", "spic", "trem"] as const) {
+      const used = midis(tl[part].filter((n) => n.x?.art === art));
+      if (used.length) needs[`${part}-${art}`] = used;
+    }
+  }
+  return needs;
 }
 
 /** Nhạc cụ này đã có đủ mẫu cho các nốt trong `midis` chưa. */
@@ -208,7 +222,7 @@ function ensureNotes(c: AudioContext, key: SfKey, midis: number[]): Promise<void
     const need = samplesFor(available, midis);
     const notes = new Map<number, Takes>();
     // Bộ thu thật có hai bản cho mỗi nốt nên giữ ít nốt hơn
-    const limit = smallDevice() ? (REAL_KEY[key] ? 16 : 30) : 88;
+    const limit = smallDevice() ? (realKey(key) ? 16 : 30) : 88;
     for (const n of keepNotes([...(old?.sf.notes.keys() ?? [])], need, limit)) {
       const hit = old?.sf.notes.get(n);
       if (hit) notes.set(n, hit);
@@ -227,13 +241,14 @@ function ensureNotes(c: AudioContext, key: SfKey, midis: number[]): Promise<void
       );
     }
     if (!notes.size) throw new Error(`Không giải mã được ${key}`);
-    const spec = SF_SPECS[key];
-    const bus = old?.bus ?? makeBus(spec.gain, spec.pan, undefined, spec.reverb, spec.tone);
+    const spec = SF_SPECS[baseKey(key)];
+    const bus = (partBus[baseKey(key)] ??= makeBus(spec.gain, spec.pan, undefined, spec.reverb, spec.tone));
     const boost = c.createGain();
     boost.gain.value = spec.boost;
     boost.connect(bus);
     // Bỏ nốt hỏng khỏi danh sách để không giải mã lại mãi
-    const next: SfEntry = { sf: new Bank(c, boost, !!REAL_KEY[key] && key !== "acoustic_grand_piano", notes), bus, available: available.filter((n) => notes.has(n) || !need.includes(n)) };
+    const short = key.endsWith("-pizz") || key.endsWith("-spic");
+    const next: SfEntry = { sf: new Bank(c, boost, !!realKey(key) && !short && key !== "acoustic_grand_piano", notes, short), bus, available: available.filter((n) => notes.has(n) || !need.includes(n)) };
     // Bài đang phát giữ sẵn mục này, nên đổi ruột chứ không thay mục mới; tiếng đang ngân vẫn ngân hết
     if (old) Object.assign(old, next);
     else sfBank[key] = next;
@@ -687,8 +702,8 @@ export function click(dest: AudioNode, t: number, accent = false, track?: Tracke
 /* ---------------- Dòng thời gian ---------------- */
 
 /** `ring` = thời gian vang thật khi nốt nối (tie) sang nốt sau; `tied` = phần nối, không đánh lại. */
-export type TimedNote = { t: number; dur: number; note: string; midi: number; index: number; ring?: number; tied?: boolean; /** Lực kéo 1-127 */ vel?: number; /** Kéo liền hơi từ nốt trước */ slur?: boolean; /** Cách rời nốt */ end?: NoteEnd };
-export type TimedPart = { t: number; dur: number; midi: number; vel?: number };
+export type TimedNote = { t: number; dur: number; note: string; midi: number; index: number; ring?: number; tied?: boolean; /** Lực kéo 1-127 */ vel?: number; /** Kéo liền hơi từ nốt trước */ slur?: boolean; /** Cách rời nốt */ end?: NoteEnd; /** Cách diễn tấu */ x?: Expr };
+export type TimedPart = { t: number; dur: number; midi: number; vel?: number; /** Cách diễn tấu, chỉ có ở bè đàn dây */ x?: Expr };
 export type Timeline = {
   spb: number;
   violin: TimedNote[];
@@ -955,6 +970,19 @@ export class Ensemble {
       return e;
     };
 
+    /** Phát một nốt đàn dây bằng bộ bản thu của kỹ thuật đã chọn; bộ đó chưa tải xong thì kéo vĩ như thường. */
+    const playString = (part: StringPart, arco: SfEntry, n: TimedNote | TimedPart, win: { nt: number; dur: number }, vel: number, extra: { slur?: boolean; end?: NoteEnd } = {}) => {
+      const art = n.x?.art ?? "arco";
+      const entry = art === "arco" ? undefined : sfBank[`${part}-${art}`];
+      const ready = entry && covers(entry, [n.midi]) ? entry : null;
+      const short = art === "pizz" || art === "spic";
+      // Tua vào giữa nốt gảy thì tiếng gảy đã qua rồi
+      if (short && ready && n.t < clampedStart) return;
+      const opts = { note: n.midi, detune: detune(), time: win.nt, velocity: n.vel ?? vel, x: n.x };
+      const stop = ready ? ready.sf.start({ ...opts, duration: win.dur }) : arco.sf.start({ ...opts, duration: short ? Math.min(win.dur, 0.16) : win.dur, ...extra });
+      this.nodes.push({ end: win.nt + Math.max(win.dur, 0.6) + 0.8, stop: (t) => stop(t) });
+    };
+
     const keySfName = pianoKey(song);
     const keySynth = song.piano === "harpsichord" ? harpsichord : piano;
 
@@ -1015,8 +1043,7 @@ export class Ensemble {
         const win = n.tied ? null : clampNote(n.t, n.ring ?? n.dur, 1);
         if (win) {
           if (sfViolin) {
-            const stop = sfViolin.sf.start({ note: n.midi, detune: detune(), time: win.nt, duration: win.dur, velocity: n.vel ?? 88, slur: n.slur && n.t >= clampedStart, end: n.end });
-            this.nodes.push({ end: win.nt + win.dur + 0.8, stop: (t) => stop(t) });
+            playString("violin", sfViolin, n, win, 88, { slur: n.slur && n.t >= clampedStart, end: n.end });
           } else {
             const tracked: Tracked[] = [];
             violin(buses.violin, pitchOf(n.midi), win.nt, win.dur, { track: tracked });
@@ -1032,8 +1059,7 @@ export class Ensemble {
         const win = clampNote(n.t, n.dur, 0.96);
         if (win) {
           if (sfViola) {
-            const stop = sfViola.sf.start({ note: n.midi, detune: detune(), time: win.nt, duration: win.dur, velocity: n.vel ?? 65 });
-            this.nodes.push({ end: win.nt + win.dur + 0.8, stop: (t) => stop(t) });
+            playString("viola", sfViola, n, win, 65);
           } else {
             const tracked: Tracked[] = [];
             viola(buses.viola, pitchOf(n.midi), win.nt, win.dur, { track: tracked, gain: 0.68 });
@@ -1049,8 +1075,7 @@ export class Ensemble {
         const win = clampNote(n.t, n.dur, 0.95);
         if (win) {
           if (sfCello) {
-            const stop = sfCello.sf.start({ note: n.midi, detune: detune(), time: win.nt, duration: win.dur, velocity: n.vel ?? 78 });
-            this.nodes.push({ end: win.nt + win.dur + 0.8, stop: (t) => stop(t) });
+            playString("cello", sfCello, n, win, 78);
           } else {
             const tracked: Tracked[] = [];
             cello(buses.cello, pitchOf(n.midi), win.nt, win.dur, { track: tracked, gain: 0.8 });
@@ -1175,6 +1200,13 @@ export class Ensemble {
     const barDur = this.currentSong.beatsPerBar * this.timeline.spb;
     if (barDur <= 0) return 1;
     return Math.min(this.currentSong.measures.length, Math.max(1, Math.floor(Math.max(0, sec) / barDur) + 1));
+  }
+
+  /** Đổi cách diễn tấu: áp dụng cho các nốt chưa phát, không làm đứt nhạc. */
+  restyle() {
+    if (!this.currentSong || !this.timeline) return;
+    const needs = songNeeds(this.currentSong, this.timeline);
+    if (this.currentUseSamples) void preloadSamples(needs).catch(() => undefined);
   }
 
   setMix(mix: Mix) {

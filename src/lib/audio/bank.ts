@@ -1,5 +1,6 @@
 /** Bộ phát mẫu đàn, dùng chung cho web, ứng dụng và phần xuất tệp WAV. */
 import { attackCut, trimmed } from "./attack";
+import { CURVE_RATE, curves, type Expr } from "./expression";
 import real, { REV } from "./real-samples";
 import { nearestNote } from "./sample-notes";
 
@@ -12,7 +13,7 @@ export type RealInst = keyof typeof real;
 const REAL = real as unknown as Record<RealInst, Record<string, number[]>>;
 
 /** Các nốt có bản thu thật của một nhạc cụ. */
-export const realNotes = (inst: RealInst): number[] => Object.keys(REAL[inst]).filter((k) => k.endsWith("f")).map((k) => parseInt(k, 10));
+export const realNotes = (inst: RealInst): number[] => [...new Set(Object.keys(REAL[inst]).map((k) => parseInt(k, 10)))];
 
 /** Gộp về mono: máy ít RAM, hoặc bản thu vốn hai bên giống nhau. */
 export function sidesOf(raw: AudioBuffer, mono: boolean): Float32Array[] {
@@ -39,6 +40,7 @@ export async function decodeSingle(c: BaseAudioContext, bytes: ArrayBuffer, mono
 }
 
 async function loadTake(c: BaseAudioContext, inst: RealInst, midi: number, layer: "p" | "f", mono: boolean): Promise<Take> {
+  if (!REAL[inst][`${midi}${layer}`]) throw new Error(`Không có bản thu ${inst} ${midi}${layer}`);
   const url = `/samples/real/${inst}/${midi}${layer}.mp3?v=${REV}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Không tải được ${url}`);
@@ -85,38 +87,52 @@ const ENDS: Record<NoteEnd | "bow", readonly [number, number, number]> = {
   breath: [0.96, 0, 0.14],
 };
 
-export type NoteOpts = { note: number; detune?: number; time: number; duration: number; velocity: number; /** Nối liền từ nốt trước */ slur?: boolean; end?: NoteEnd };
+export type NoteOpts = { note: number; detune?: number; time: number; duration: number; velocity: number; /** Nối liền từ nốt trước */ slur?: boolean; end?: NoteEnd; /** Cách diễn tấu */ x?: Expr };
+
+/** Nốt gảy ngân ít nhất ngần này (giây), dù trên bản nhạc nó ngắn hơn. */
+const RING = 0.55;
+/** Cân độ to của từng kỹ thuật với tiếng kéo vĩ. */
+const LEVEL = { arco: 1, pizz: 0.88, spic: 0.8, trem: 0.7 } as const;
 
 export class Bank {
   private c: BaseAudioContext;
   private dest: AudioNode;
   private bowed: boolean;
+  /** Tiếng ngắn (gảy, nảy vĩ): p và f là hai lượt thu, chơi xen kẽ. */
+  private short: boolean;
+  private turn = 0;
   /** Có thể nạp thêm nốt trong lúc đang phát. */
   readonly notes: Map<number, Takes>;
 
-  constructor(c: BaseAudioContext, dest: AudioNode, bowed: boolean, notes: Map<number, Takes> = new Map()) {
+  constructor(c: BaseAudioContext, dest: AudioNode, bowed: boolean, notes: Map<number, Takes> = new Map(), short = false) {
     this.c = c;
     this.dest = dest;
     this.bowed = bowed;
     this.notes = notes;
+    this.short = short;
   }
 
   /** Xếp lịch một nốt; hàm trả về dùng để dừng sớm. */
-  start({ note, detune = 0, time, duration, velocity, slur = false, end }: NoteOpts): (t?: number) => void {
+  start({ note, detune = 0, time, duration, velocity, slur = false, end, x }: NoteOpts): (t?: number) => void {
     const near = nearestNote([...this.notes.keys()], note);
     if (near === null) return () => undefined;
-    const take = this.notes.get(near)![velocity >= (this.bowed ? LOUD_BOWED : LOUD) ? "f" : "p"];
+    const take = this.notes.get(near)![(this.short ? this.turn++ % 2 : velocity >= (this.bowed ? LOUD_BOWED : LOUD)) ? "f" : "p"];
     const { c } = this;
     const t = Math.max(c.currentTime, time);
     const src = c.createBufferSource();
     src.buffer = take.buffer;
-    src.playbackRate.value = 2 ** ((note - near + (detune - take.cents) / 100) / 12);
+    const rate = 2 ** ((note - near + (detune - take.cents) / 100) / 12);
+    // Đuôi nốt còn ngân sau khi nhả vĩ, nên đường cao độ phải dài hơn nốt
+    const bend = this.bowed && x ? curves(x, duration, 1.2, rate, slur) : null;
+    // Đặt cả giá trị lẫn đường cong cùng một lúc thì trình duyệt báo lỗi chồng lịch
+    if (bend) src.playbackRate.setValueCurveAtTime(bend.rate, t, (bend.rate.length - 1) / CURVE_RATE);
+    else src.playbackRate.value = rate;
     if (take.loop) {
       src.loop = true;
       [src.loopStart, src.loopEnd] = take.loop;
     }
     const g = c.createGain();
-    const amp = (velocity / 127) ** 1.7;
+    const amp = (velocity / 127) ** 1.7 * (x?.mute ? 0.8 : 1) * (x?.harm ? 0.85 : 1) * LEVEL[x?.art ?? "arco"];
     if (this.bowed) {
       const rise = Math.min(slur ? SLUR_IN : BOW_IN, duration / 3);
       g.gain.setValueAtTime(0, t);
@@ -141,6 +157,20 @@ export class Bank {
         chain.push(sw);
       }
     }
+    if (bend?.gain) {
+      const wave = c.createGain();
+      wave.gain.setValueCurveAtTime(bend.gain, t, (bend.gain.length - 1) / CURVE_RATE);
+      chain.push(wave);
+    }
+    // Bồi âm gần như chỉ còn âm gốc; miếng hãm chặn bớt rung của ngựa đàn nên tiếng mờ và ấm
+    const dull = x?.harm ? 440 * 2 ** ((note - 69) / 12) * 1.6 : x?.mute ? 1900 : 0;
+    if (dull) {
+      const cut = c.createBiquadFilter();
+      cut.type = "lowpass";
+      cut.Q.value = 0;
+      cut.frequency.value = dull;
+      chain.push(cut);
+    }
     chain.push(g);
     chain.reduce((a, b) => (a.connect(b), b));
     g.connect(this.dest);
@@ -163,7 +193,8 @@ export class Bank {
       // Không khép vùng cao lúc nhả: màu tiếng đổi nhanh ở cuối nốt nghe như bị vặn
       src.stop(s + tau * 8);
     };
-    stop(t + (this.bowed ? duration * keep + (duration > 0.2 ? over : 0) : duration));
+    if (this.short) stop(t + Math.max(RING, duration));
+    else stop(t + (this.bowed ? duration * keep + (duration > 0.2 ? over : 0) : duration));
     return stop;
   }
 }
