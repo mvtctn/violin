@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Linking } from "react-native";
-import { ThemedViolitMark } from "@/components/art/ThemedLogo";
 import { useLang } from "@/lib/i18n-client";
 import { appVersion, contentDate, updateNow, type UpdateResult } from "../lib/updates";
 
@@ -33,27 +32,20 @@ export function AboutApp() {
         ? en ? "You have the latest version." : "Bạn đang dùng bản mới nhất."
         : null;
   return (
-    <section className="card p-4">
-      <div className="flex items-center gap-3">
-        <ThemedViolitMark className="h-10 w-10" />
-        <div className="min-w-0 flex-1">
-          <div className="font-semibold">Violit {appVersion}</div>
-          {date && (
-            <div className="text-xs text-muted">
-              {en ? "Updated" : "Cập nhật"} {date.toLocaleDateString(en ? "en-US" : "vi-VN")}
-            </div>
-          )}
-        </div>
-      </div>
-      <h3 className="mt-4 text-sm font-semibold">{en ? "What's new" : "Có gì mới"}</h3>
-      <ul className="mt-1.5 space-y-1 text-sm text-muted">
+    <section className="mt-9">
+      <h2 className="font-display text-2xl">
+        {en ? "Version" : "Phiên bản"} {appVersion}
+      </h2>
+      {date && (
+        <p className="text-sm text-muted">
+          {en ? "Updated" : "Cập nhật"} {date.toLocaleDateString(en ? "en-US" : "vi-VN")}
+        </p>
+      )}
+      <div className="mt-2 space-y-1.5 text-sm text-muted">
         {NEWS.map((n) => (
-          <li key={n[1]} className="flex gap-2">
-            <span>•</span>
-            <span className="min-w-0 flex-1">{n[en ? 1 : 0]}</span>
-          </li>
+          <p key={n[1]}>{n[en ? 1 : 0]}.</p>
         ))}
-      </ul>
+      </div>
       <div className="mt-4 flex">
         <button type="button" disabled={busy} className="btn btn-gold" onClick={() => void run()}>
           {st === "checking" ? (en ? "Checking…" : "Đang kiểm tra…") : st === "downloading" ? (en ? "Downloading…" : "Đang tải…") : apk ? (en ? `Download ${apk.version}` : `Tải bản ${apk.version}`) : en ? "Check for updates" : "Kiểm tra cập nhật"}

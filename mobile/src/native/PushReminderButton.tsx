@@ -29,7 +29,7 @@ export function PushReminderButton() {
       ) : (
         <button
           type="button"
-          className="btn btn-gold ml-8 text-sm"
+          className="btn btn-ghost ml-8 text-sm"
           onClick={() => (denied ? void Linking.openSettings() : void startReminders(data?.schedule ?? [], en).then((ok) => (setOn(ok), setDenied(!ok))))}
         >
           {denied ? (en ? "Open settings" : "Mở Cài đặt") : t("push.enable")}

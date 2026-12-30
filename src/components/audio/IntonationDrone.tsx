@@ -200,7 +200,7 @@ export function IntonationDrone({ compact, onActiveChange, presetRootMidi }: { c
           />
           <span>{t("dr.fifth")}</span>
         </label>
-        <div className="flex overflow-hidden rounded-full border border-white/10 bg-white/[0.03]">
+        <div className="flex overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
           <button
             type="button"
             onClick={() => {

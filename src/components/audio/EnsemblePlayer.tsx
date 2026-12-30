@@ -406,7 +406,7 @@ export function EnsemblePlayer({
   );
 
   return (
-    <div className="card relative flex h-auto max-h-[700px] min-h-0 flex-col overflow-hidden max-xl:shrink max-md:h-full xl:h-full xl:max-h-none">
+    <div className="card stage-card relative flex h-auto max-h-[700px] min-h-0 flex-col overflow-hidden max-xl:shrink max-md:h-full xl:h-full xl:max-h-none">
       {/* Row 1: Tiêu đề bản nhạc rõ ràng; nút điều khiển nằm hàng dưới trên mobile/tablet/Surface */}
       <div className="relative flex shrink-0 flex-col gap-2 border-b border-white/8 bg-white/[0.025] px-3 py-2.5 sm:px-4 tablet-fit:flex-row tablet-fit:items-center xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0 flex-1">
@@ -865,7 +865,7 @@ export function EnsemblePlayer({
             {/* Gợi ý xoay ngang cho điện thoại dọc */}
             {!hideRotateHint && (
               <div data-app-roomy className="mt-1 flex shrink-0 items-center justify-between px-1 text-[10px] text-muted md:hidden [@media(max-height:799px)]:hidden">
-                <span>{lang === "en" ? "Rotate to landscape for an even larger fingerboard." : "Xoay ngang để xem cần đàn lớn hơn."}</span>
+                <span>{lang === "en" ? "Rotate for a larger fingerboard." : "Xoay ngang để xem cần đàn lớn hơn."}</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -876,7 +876,7 @@ export function EnsemblePlayer({
                       /* ignore */
                     }
                   }}
-                  className="px-2 text-[#EED9A4] underline"
+                  className="shrink-0 px-2 whitespace-nowrap text-[#EED9A4] underline"
                 >
                   {t("e.close")}
                 </button>
@@ -899,7 +899,7 @@ export function EnsemblePlayer({
               type="button"
               onClick={onOpenMobileList}
               aria-label={t("e.playlist")}
-              className="inline-flex h-11 items-center gap-1.5 rounded-full border border-white/12 bg-white/5 px-3 text-xs font-medium text-cream md:hidden"
+              className="inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-white/12 bg-white/5 px-3 text-xs font-medium text-cream md:hidden"
             >
               <Icon name="list" className="h-4 w-4" />
               <span className="hidden xs:inline">{t("e.playlist")}</span>

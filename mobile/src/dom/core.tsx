@@ -1,15 +1,15 @@
 import { Children, createContext, isValidElement, memo, useContext, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
-import { Platform, Pressable, ScrollView, Text, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
+import { PixelRatio, Platform, Pressable, ScrollView, Text, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
 import { Fragment } from "react/jsx-runtime";
 import { Dialog, Portal } from "./portal";
 import { DarkStage, useLight } from "./theme";
-import { inline, palette, resolve, type Env, type Resolved, type Style, type Track } from "./tw";
+import { BTN_RADIUS, inline, palette, resolve, type Env, type Resolved, type Style, type Track } from "./tw";
 
 export type Props = Record<string, unknown> & { className?: string; style?: Style; children?: ReactNode; ref?: Ref<unknown> };
 
 /** Những gì con cần biết về cha: hướng xếp, kiểu chữ kế thừa, đang nằm trong đoạn chữ hay không. */
-export type Ctx = { dir: "block" | "row" | "col"; text: Style; inText: boolean; item?: Style; pair?: boolean };
-export const Parent = createContext<Ctx>({ dir: "block", text: { fontSize: 15, leading: 1.6, fontWeight: "400" }, inText: false });
+export type Ctx = { dir: "block" | "row" | "col"; text: Style; inText: boolean; item?: Style; pair?: boolean; cell?: boolean };
+export const Parent = createContext<Ctx>({ dir: "block", text: { fontSize: 16, leading: 1.56, fontWeight: "400" }, inText: false });
 export const FormCtx = createContext<(() => void) | null>(null);
 /** Nhãn bao quanh ô nhập: chạm vào nhãn như chạm vào ô. */
 export const LabelCtx = createContext<{ current: (() => void) | null } | null>(null);
@@ -31,7 +31,8 @@ const MAX_FONT = 1.2;
 const FAMILY: Record<string, string> = { "400": "BeVietnamPro_400Regular", "500": "BeVietnamPro_500Medium", "600": "BeVietnamPro_600SemiBold", "700": "BeVietnamPro_700Bold" };
 export function nativeText(t: Style, light: boolean): Style {
   const { leading, fontWeight, fontFamily, lineHeight, ...rest } = t;
-  const size = (t.fontSize as number) ?? 15;
+  const size = (t.fontSize as number) ?? 16;
+  const serif = fontFamily === "display" && size >= 20;
   const w = String(fontWeight ?? "400");
   const near = w === "bold" || Number(w) >= 700 ? "700" : Number(w) >= 600 ? "600" : Number(w) >= 500 ? "500" : "400";
   const lh = typeof lineHeight === "number" ? (lineHeight <= 4 ? lineHeight * size : lineHeight) : size * ((leading as number) ?? 1.6);
@@ -41,7 +42,7 @@ export function nativeText(t: Style, light: boolean): Style {
     fontSize: size,
     // Dấu tiếng Việt cao: dòng quá sát sẽ bị cắt mất dấu
     lineHeight: Math.round(Math.max(lh, size * 1.22)),
-    ...(fontFamily === "monospace" ? { fontFamily: MONO, fontWeight: near } : { fontFamily: FAMILY[near] }),
+    ...(fontFamily === "monospace" ? { fontFamily: MONO, fontWeight: near } : serif ? { fontFamily: size >= 30 ? "PlayfairDisplay_700Bold" : "PlayfairDisplay_600SemiBold", fontVariant: ["lining-nums", ...((t.fontVariant as string[]) ?? [])] } : { fontFamily: FAMILY[near === "700" ? "600" : near] }),
   };
 }
 
@@ -141,12 +142,14 @@ export function a11y(p: Props, tag: string): Style {
 
 const INNER = ["flexDirection", "flexWrap", "alignItems", "justifyContent", "gap", "rowGap", "columnGap", "padding", "paddingHorizontal", "paddingVertical", "paddingTop", "paddingBottom", "paddingLeft", "paddingRight"];
 const BASE: Record<string, string> = {
-  h1: "text-2xl font-bold", h2: "text-xl font-bold", h3: "font-bold", h4: "font-bold", b: "font-bold", strong: "font-bold", em: "italic", i: "italic",
+  h1: "text-2xl font-bold font-display", h2: "text-xl font-bold font-display", h3: "font-bold", h4: "font-bold", b: "font-bold", strong: "font-bold", em: "italic", i: "italic",
   code: "font-mono", kbd: "font-mono", th: "font-bold", small: "text-xs",
 };
 const INHERIT_SIZE = new Set(["h3", "h4", "th"]);
 
 export type BoxProps = { tag: string; p: Props; press?: (e: ReturnType<typeof event>) => void };
+
+export const hairline = (light: boolean) => (light ? "#1F17271f" : "#F6EDDF1f");
 
 function gridRows(kids: ReactNode[], cols: Track[], box: Style, env: Env) {
   const gx = (box.columnGap ?? box.gap ?? 0) as number;
@@ -179,7 +182,7 @@ function gridRows(kids: ReactNode[], cols: Track[], box: Style, env: Env) {
               const max = "auto" in t[0] ? t[0].max : undefined;
               const style: Style = fr ? { flexGrow: fr, flexShrink: 1, flexBasis: (c.span - 1) * gx, minWidth: 0 } : px ? { width: px + (c.span - 1) * gx } : { flexShrink: max ? 1 : 0, maxWidth: max, flexGrow: max ? 1 : 0 };
               return (
-                <Item key={(isValidElement(c.node) && c.node.key) || k} style={style} item={box.alignItems ? undefined : { flexGrow: 1 }}>
+                <Item key={(isValidElement(c.node) && c.node.key) || k} cell style={style} item={box.alignItems ? undefined : { flexGrow: 1 }}>
                   {c.node}
                 </Item>
               );
@@ -192,9 +195,9 @@ function gridRows(kids: ReactNode[], cols: Track[], box: Style, env: Env) {
   );
 }
 
-function Item({ children, style, item }: { children: ReactNode; style: Style; item?: Style }) {
+function Item({ children, style, item, cell }: { children: ReactNode; style: Style; item?: Style; cell?: boolean }) {
   const up = useContext(Parent);
-  const ctx = useMemo<Ctx>(() => ({ dir: "col", text: up.text, inText: false, item }), [up.text, item]);
+  const ctx = useMemo<Ctx>(() => ({ dir: "col", text: up.text, inText: false, item, cell }), [up.text, item, cell]);
   return (
     <Parent.Provider value={ctx}>
       <View style={style}>{isText(children) ? <Str>{children}</Str> : children}</View>
@@ -216,6 +219,14 @@ export function Str({ children, lines, style }: { children: ReactNode; lines?: n
   );
 }
 
+/** Khung `card` chỉ để gom nhóm thì bỏ, dùng khoảng trống thay thế; hàng có nội dung nằm ngang thì ngăn bằng đường kẻ. */
+function frameless(cls: string, tappable: boolean, inGrid: boolean): "section" | "row" | null {
+  if (!/(^|\s)card(\s|$)/.test(cls) || /(^|\s)!?(relative|absolute|fixed|overflow-|border-|bg-|shadow-|max-w-)|animate-pop/.test(cls)) return null;
+  const row = /(^|\s)flex(\s|$)/.test(cls) && !/(^|\s)flex-(wrap|col)(\s|$)/.test(cls) && /(^|\s)(items-|gap-)/.test(cls);
+  if (row) return inGrid ? null : "row";
+  return tappable ? null : "section";
+}
+
 function Box({ tag, p, press }: BoxProps) {
   const up = useContext(Parent);
   const stage = Boolean(p["data-dark-stage"]);
@@ -235,11 +246,19 @@ function Box({ tag, p, press }: BoxProps) {
     const flex = display === "flex" || display === "inline-flex";
     const dir = flex ? (String(r.box.flexDirection ?? "row").startsWith("row") ? "row" : "col") : display === "grid" ? "col" : "block";
     const own: Style = { ...(stage && { color: "#F6EDDF" }), ...r.text, ...st?.text };
+    // Thẻ chuyển: chữ và gạch chân, không tô nền
+    if (p.role === "tab") Object.assign(own, { color: p["aria-selected"] ? palette(env.light).cream : palette(env.light).muted, fontWeight: p["aria-selected"] ? "600" : "500" });
+    if (/^h[1-4]$/.test(tag)) {
+      // Tiêu đề nhóm: một cỡ duy nhất, màu chữ chính
+      const size = Number(own.fontSize ?? 0);
+      if (own.fontFamily === "display" && size >= 18 && size < 34) Object.assign(own, tag === "h1" || tag === "h2" ? { fontSize: 24, lineHeight: 32 } : { fontSize: 20, lineHeight: 28 });
+      if (own.color === palette(env.light).gold) delete own.color;
+    }
     // Đổi cỡ chữ mà không nói giãn dòng thì dùng tỉ lệ mặc định, không giữ số đo của cha
     const base = own.fontSize !== undefined && own.lineHeight === undefined ? { ...up.text, lineHeight: undefined, leading: own.leading ?? 1.5 } : own.leading !== undefined ? { ...up.text, lineHeight: undefined } : up.text;
     const btn = tag === "button" && own.textAlign === undefined ? { textAlign: "center" } : null;
     return { dir, text: Object.keys(own).length || btn ? { ...base, ...btn, ...own } : up.text, inText: false, pair };
-  }, [pair, up.text, r, display, tag, JSON.stringify(st?.text ?? null)]);
+  }, [pair, up.text, r, display, tag, env.light, p.role, p["aria-selected"], JSON.stringify(st?.text ?? null)]);
 
   // data-web-only: phần chỉ có ích trên web, như nút quay lại đã có sẵn ở thanh đầu trang của ứng dụng
   if (display === "none" || st?.none || r.srOnly || p["data-web-only"] !== undefined || (p["data-app-roomy"] !== undefined && env.h < 800)) return null;
@@ -253,6 +272,8 @@ function Box({ tag, p, press }: BoxProps) {
     if ((typeof k === "string" || typeof k === "number") && typeof joined[last] === "string") joined[last] = (joined[last] as string) + k;
     else joined.push(typeof k === "number" ? String(k) : k);
   }
+  // Chữ trên nút không kèm mũi tên
+  if (press) joined.forEach((k, i) => typeof k === "string" && (joined[i] = k.replace(/^\s*[←→]\s+(?=\S)/, "").replace(/(\S)\s+→\s*$/, "$1")));
   // Khoảng trắng đứng riêng giữa các phần tử của flex/grid thì bỏ, như trình duyệt
   const kids = joined.filter((k) => !(k === " " && joined.length > 1 && display !== "inline" && ctx.dir !== "block"));
   const onlyInline = kids.length > 0 && kids.every(isInline);
@@ -275,6 +296,23 @@ function Box({ tag, p, press }: BoxProps) {
   }
 
   const box: Style = { ...r.box, ...st?.box };
+  // Phòng hòa tấu lấp đầy khoảng giữa thanh đầu và thanh dưới
+  if (/(^|\s)stage-card(\s|$)/.test(cls)) delete box.maxHeight;
+  if (p.role === "tab") {
+    for (const k of Object.keys(box)) if (/^(background|border)/.test(k)) delete box[k];
+    if (box.flexDirection === "column") for (const k of ["paddingHorizontal", "paddingLeft", "paddingRight"]) delete box[k];
+    Object.assign(box, { minHeight: 48, borderBottomWidth: 2, borderColor: p["aria-selected"] ? palette(env.light).cream : "transparent" });
+  } else if (p.role === "tablist") {
+    for (const k of Object.keys(box)) if (/^(background|border|padding)/.test(k)) delete box[k];
+  }
+  // Mọi nút có chữ dùng chung một góc bo; chỉ nút biểu tượng tròn (rộng bằng cao) giữ dạng tròn
+  if (press && Number(box.borderRadius) > BTN_RADIUS && Number(box.paddingHorizontal ?? box.paddingLeft ?? 0) > 0 && ![box.width, box.minWidth].some((w) => w !== undefined && (w === box.height || w === box.minHeight))) box.borderRadius = BTN_RADIUS;
+  const bare = frameless(cls, Boolean(press), Boolean(up.cell));
+  if (bare) {
+    for (const k of Object.keys(box)) if (/^(padding|background|border)/.test(k)) delete box[k];
+    if (bare === "section") box.paddingVertical = 10;
+    else Object.assign(box, { paddingVertical: 14, minHeight: 56, borderBottomWidth: 1, borderBottomColor: hairline(env.light) });
+  }
   if (box.borderColor && box.borderWidth === undefined && ["Top", "Bottom", "Left", "Right"].every((s) => box[`border${s}Width`] === undefined)) delete box.borderColor;
   else if (!box.borderColor && (box.borderWidth || box.borderTopWidth || box.borderBottomWidth)) box.borderColor = env.light ? "#1f172721" : "#ffffff26";
   // width/height: auto là mặc định
@@ -284,7 +322,7 @@ function Box({ tag, p, press }: BoxProps) {
   if (flex) box.flexDirection ??= "row";
   const cols = display === "grid" ? (st?.cols ?? r.cols) : undefined;
   // .btn-row > .btn trong globals.css: từ hai nút trở lên thì chia đều chiều ngang, một nút thì vừa chữ
-  if (up.pair && /(^|\s)btn(\s|$)/.test(cls)) Object.assign(box, { flexGrow: 1, flexShrink: 1, flexBasis: 140, paddingHorizontal: Math.min(12, Number(box.paddingHorizontal ?? 12)) });
+  if (up.pair && /(^|\s)btn(\s|$)/.test(cls)) Object.assign(box, { flexGrow: 1, flexShrink: 1, flexBasis: 140 * Math.min(MAX_FONT, Math.max(1, PixelRatio.getFontScale())), paddingHorizontal: Math.min(12, Number(box.paddingHorizontal ?? 12)) });
 
   if (up.dir === "row") {
     box.flexShrink ??= typeof box.width === "number" || box.minWidth ? 0 : 1;

@@ -166,6 +166,7 @@ function Field({ p, multi }: { p: Props; multi?: boolean }) {
   if (r.display === "none" || r.srOnly) return null;
   const t = nativeText({ ...text, leading: undefined }, env.light);
   delete t.lineHeight;
+  if (t.fontSize === undefined) t.fontSize = 16;
   const num = type === "number" || p.inputMode === "numeric" || p.inputMode === "decimal";
   return (
     <TextInput
@@ -332,10 +333,10 @@ function FileField({ p }: { p: Props }) {
   if (r.display === "none" || r.srOnly) return null;
   return (
     <Pressable onPress={() => void pick()} disabled={Boolean(p.disabled)} accessibilityRole="button" style={[box as object, { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }]}>
-      <View style={{ backgroundColor: palette(env.light).gold, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8 }}>
-        <Text style={nativeText({ ...text, color: "#171020", fontWeight: "600", fontSize: 12 }, env.light)}>{String(p["data-pick"] ?? (getLang() === "en" ? "Choose file" : "Chọn tệp"))}</Text>
+      <View style={{ backgroundColor: palette(env.light).gold, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 }}>
+        <Text style={nativeText({ ...text, color: "#171020", fontWeight: "600", fontSize: 14 }, env.light)}>{String(p["data-pick"] ?? (getLang() === "en" ? "Choose file" : "Chọn tệp"))}</Text>
       </View>
-      <Text numberOfLines={1} style={[nativeText({ ...text, fontSize: 12 }, env.light), { flexShrink: 1 }]}>{name}</Text>
+      <Text numberOfLines={1} style={[nativeText({ ...text, fontSize: 14 }, env.light), { flexShrink: 1 }]}>{name}</Text>
     </Pressable>
   );
 }
