@@ -23,6 +23,7 @@ appId: app.vigebit.violin
 - takeScreenshot: 03-learn
 - tapOn: "Practice"
 - waitForAnimationToEnd
+- extendedWaitUntil: { visible: "Metronome.*", timeout: 20000 }
 - takeScreenshot: 04-practice
 - tapOn: "Ensemble"
 - waitForAnimationToEnd
