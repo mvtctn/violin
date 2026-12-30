@@ -212,6 +212,7 @@ const ALIGN: Record<string, string> = { start: "flex-start", end: "flex-end", ce
 
 /** Lớp dựng sẵn trong globals.css */
 const NAMED: Record<string, (light: boolean) => { box?: Style; text?: Style; display?: Resolved["display"] }> = {
+  "origin-left": () => ({ box: { transformOrigin: "0% 50%" } }), // thanh tiến trình kéo giãn từ mép trái
   card: (l) => ({ box: { backgroundColor: l ? "#fffdf9" : "#ffffff0a", borderWidth: 1, borderColor: l ? "#1f17271a" : "#ffffff14", borderRadius: 18 } }),
   btn: () => ({
     box: { alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 999, paddingVertical: 10, paddingHorizontal: 18, maxWidth: "100%" },
@@ -398,7 +399,7 @@ function one(c: string, o: Out, e: Env): boolean {
 
 /** Lớp cố ý bỏ qua: chỉ có nghĩa trên trình duyệt hoặc là hiệu ứng trang trí. */
 export const IGNORED =
-  /^(cursor|transition|duration|ease|animate|backdrop|shadow|outline|select|touch|overscroll|accent|origin|will|scroll|thin-scroll|eq-bar|is-playing|break|whitespace-(?!nowrap)|group|peer|list|overflow-x-hidden|vibrate|float-note|string-vib|woodgrain|fold|px-safe|mb-safe|isolate|appearance|resize|align|clear|caret|contents|\[content|\[contain|fill-box|bow|decoration|underline-offset|mix-blend|snap|antialiased|not-|table|row-span|normal-nums|lining|no-underline|inline-table)/;
+  /^(cursor|transition|duration|ease|animate|backdrop|shadow|outline|select|touch|overscroll|accent|origin-(?!left$)|will|scroll|thin-scroll|eq-bar|is-playing|break|whitespace-(?!nowrap)|group|peer|list|overflow-x-hidden|vibrate|float-note|string-vib|woodgrain|fold|px-safe|mb-safe|isolate|appearance|resize|align|clear|caret|contents|\[content|\[contain|fill-box|bow|decoration|underline-offset|mix-blend|snap|antialiased|not-|table|row-span|normal-nums|lining|no-underline|inline-table)/;
 
 const DIR: Record<string, string> = { r: "to right", l: "to left", t: "to top", b: "to bottom", br: "to bottom right", bl: "to bottom left", tr: "to top right", tl: "to top left" };
 const cache = new Map<string, Resolved>();
