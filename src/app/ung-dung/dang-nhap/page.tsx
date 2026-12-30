@@ -21,16 +21,18 @@ export default async function AppLoginPage({ searchParams }: Props) {
   if (valid && !user) redirect(`/login?next=${back}`);
   return (
     <main className="grid min-h-screen place-items-center p-6">
-      <div className="card w-full max-w-md p-6 text-center">
+      <div className="card w-full max-w-sm p-6 text-center">
         <ThemedViolitLockup variant="stacked" className="mx-auto h-28 w-auto" />
         {valid && user ? (
           <>
-            <h1 className="mt-4 font-display text-2xl font-bold">{en ? "Sign in to the Violit app" : "Đăng nhập vào ứng dụng Violit"}</h1>
+            <h1 className="mt-4 font-display text-xl font-bold text-balance">{en ? "Sign in to the Violit app" : "Đăng nhập vào ứng dụng Violit"}</h1>
             <p className="mt-2 text-sm text-muted">{en ? "The app on this phone will use this account:" : "Ứng dụng trên điện thoại này sẽ dùng tài khoản:"}</p>
-            <p className="mt-1 font-semibold break-words">{displayName(user)}</p>
-            {user.email && <p className="text-sm break-words text-muted">{user.email}</p>}
+            <p className="mt-3 rounded-xl bg-white/5 px-4 py-3">
+              <span className="block font-semibold break-words">{displayName(user)}</span>
+              {user.email && <span className="block text-sm break-words text-muted">{user.email}</span>}
+            </p>
             <ConfirmApp challenge={challenge} state={state} en={en} />
-            <Link href={`/login?logged_out=1&next=${back}`} className="btn btn-ghost mt-3 w-full">
+            <Link href={`/login?logged_out=1&next=${back}`} className="btn btn-ghost mt-2.5 min-h-12 w-full">
               {en ? "Use another account" : "Dùng tài khoản khác"}
             </Link>
           </>

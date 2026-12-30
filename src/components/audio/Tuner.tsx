@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "@/components/art/Icons";
 import { useEffect, useRef, useState } from "react";
 import { referenceTone } from "@/lib/audio/engine";
 import { Mic } from "@/lib/audio/pitch";
@@ -117,28 +118,28 @@ export function Tuner() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
-      <div className="card p-6">
-        <div className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap">
-          <button onClick={() => setMode("auto")} className={`chip col-span-4 justify-center !py-2 sm:!px-4 ${mode === "auto" ? "!bg-gold !text-ink" : ""}`}>
+      <div className="card p-5 sm:p-6">
+        <div className="grid grid-cols-5 gap-2 sm:flex sm:flex-wrap">
+          <button onClick={() => setMode("auto")} className={`chip min-w-0 justify-center whitespace-nowrap !rounded-xl !px-1 !py-2.5 sm:!px-4 ${mode === "auto" ? "!bg-gold !text-ink" : ""}`}>
             {t("tu.auto")}
           </button>
           {STRINGS.map((st, i) => (
-            <button key={st.id} onClick={() => setMode(i)} className={`chip min-w-0 justify-center whitespace-nowrap !px-1 !py-2 sm:!px-4 ${mode === i ? "!text-ink" : ""}`} style={mode === i ? { background: st.color } : { borderColor: st.color + "66" }}>
+            <button key={st.id} onClick={() => setMode(i)} aria-label={`${stringLabel(i, lang)} ${st.note}`} className={`chip min-w-0 justify-center whitespace-nowrap !rounded-xl !px-1 !py-2.5 sm:!px-4 ${mode === i ? "!text-ink" : ""}`} style={mode === i ? { background: st.color } : { borderColor: st.color + "66" }}>
               {tuned[i] && "✓ "}
-              {stringLabel(i, lang)} ({st.note})
+              {stringLabel(i, lang)}
             </button>
           ))}
         </div>
 
-        <div className="mt-6 flex flex-col items-center">
-          <div className="font-display text-7xl" style={{ color: s?.color ?? "#e2b45b" }}>
+        <div className="mt-5 flex flex-col items-center text-center">
+          <div className="font-display text-6xl font-bold" style={{ color: s?.color ?? "#e2b45b" }}>
             {strIdx != null ? stringLabel(strIdx, lang) : "–"}
           </div>
-          <div className="text-muted">
+          <div className="text-sm text-muted">
             {s ? t("tu.string", { n: s.note, hz: (440 * Math.pow(2, (noteToMidi(s.note) - 69) / 12) * (a4 / 440)).toFixed(1) }) : t("tu.noSound")}
           </div>
           <Gauge cents={cents} active={on} tolerance={5} size={380} />
-          <div className={`text-lg font-semibold ${cents != null && Math.abs(cents) <= 5 ? "text-teal" : "text-cream"}`}>{on ? status : t("tu.enableHint")}</div>
+          <div className={`text-base font-semibold ${cents != null && Math.abs(cents) <= 5 ? "text-teal" : "text-cream"}`}>{on ? status : t("tu.enableHint")}</div>
           <div className="mt-1 text-sm text-muted">
             {heard && freq ? `${t("tu.heard")}: ${noteName(heard.note, lang)} ${heard.note} · ${freq.toFixed(1)} Hz · ${cents != null ? (cents > 0 ? "+" : "") + cents + " " + t("x.cent") : ""}` : "\u00a0"}
           </div>
@@ -151,19 +152,19 @@ export function Tuner() {
           <polyline fill="none" stroke="#e2b45b" strokeWidth="2" points={history.map((v, i) => (v == null ? "" : `${i * 4},${40 - (v / 50) * 36}`)).filter(Boolean).join(" ")} />
         </svg>
 
-        <div className="mt-5 flex flex-wrap items-center gap-3">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           {on ? (
             <button onClick={stop} className="btn btn-ghost">
-              {t("tu.disable")}
+              <Icon name="stop" className="h-4 w-4" /> {t("tu.disable")}
             </button>
           ) : (
             <button onClick={start} className="btn btn-gold">
-              {t("tu.enable")}
+              <Icon name="mic" className="h-4 w-4" /> {t("tu.enable")}
             </button>
           )}
           <label className="flex items-center gap-2 text-sm text-muted">
             {t("tu.a4")}
-            <NumberField min={A4_MIN} max={A4_MAX} value={a4} onChange={(v) => { saveA4(v); setA4(getA4()); }} className="input !w-20 !py-1" />
+            <NumberField min={A4_MIN} max={A4_MAX} value={a4} onChange={(v) => { saveA4(v); setA4(getA4()); }} className="input !w-16 !px-2 !py-1 text-center" />
             Hz
           </label>
         </div>
@@ -172,7 +173,7 @@ export function Tuner() {
 
       <div className="space-y-4">
         <div className="card p-5">
-          <h3 className="font-display text-xl">{t("tu.refTitle")}</h3>
+          <h3 className="font-display text-lg font-bold">{t("tu.refTitle")}</h3>
           <p className="mb-3 text-sm text-muted">{t("tu.refDesc")}</p>
           <div className="grid grid-cols-2 gap-2">
             {STRINGS.map((st, i) => (
@@ -182,11 +183,13 @@ export function Tuner() {
                   stopRef.current();
                   stopRef.current = referenceTone(st.note, 3);
                 }}
-                className="rounded-xl p-3 text-left transition hover:scale-[1.03]"
+                className="flex min-h-12 items-center justify-between rounded-xl px-3.5 py-2 text-left transition hover:scale-[1.03]"
                 style={{ background: st.color + "26", border: `1px solid ${st.color}66` }}
               >
-                <div className="font-display text-2xl">{stringLabel(i, lang)}</div>
-                <div className="text-xs text-muted">{st.note} 🔊</div>
+                <span className="font-display text-lg font-bold">
+                  {stringLabel(i, lang)} <span className="text-xs font-normal text-muted">{st.note}</span>
+                </span>
+                <Icon name="volume" className="h-4 w-4 text-muted" />
               </button>
             ))}
           </div>

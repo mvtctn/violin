@@ -26,10 +26,10 @@ const TX = {
     click: "Bật máy đếm nhịp (nên đeo tai nghe)",
     meter: "Loại nhịp",
     auto: "Tự nhận",
-    record: "Bắt đầu thu",
+    record: "Thu âm",
     stop: "Dừng và phối bè",
     cancel: "Hủy",
-    upload: "Chọn tệp âm thanh",
+    upload: "Chọn tệp",
     countIn: "Chuẩn bị",
     listening: "Đang chép nhạc",
     saved: "Bản phối đã lưu",
@@ -105,13 +105,13 @@ const TX = {
     how: "Sing “la la”, whistle or play one note at a time, up to 90 seconds. The quieter the room, the better.",
     fileHint: "An mp3, m4a or wav file up to 25 MB. For a long piece you choose the part to write down. Backing quieter than the melody is fine, though a few notes may need fixing.",
     privacy: "Audio is processed on your device and never uploaded. Saving stores only the notes.",
-    click: "Use a metronome (headphones recommended)",
+    click: "Metronome (use headphones)",
     meter: "Time signature",
     auto: "Detect",
-    record: "Start recording",
+    record: "Record",
     stop: "Stop and arrange",
     cancel: "Cancel",
-    upload: "Choose an audio file",
+    upload: "Choose file",
     countIn: "Get ready",
     listening: "Writing down the notes",
     saved: "Saved arrangements",
@@ -559,7 +559,7 @@ export function ArrangeStudio({ initialSaved }: { initialSaved: SavedArrangement
                   </label>
                 )}
               </div>
-              <div className="btn-row flex flex-wrap gap-3">
+              <div className="btn-row flex flex-wrap gap-2">
                 <button
                   type="button"
                   className="btn btn-gold"

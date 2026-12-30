@@ -123,10 +123,10 @@ export function WelcomeWizard({
         </div>
       </div>
 
-      <div className="rounded-3xl border border-white/10 bg-[#2A1B37] p-6 sm:p-8">
+      <div className="card p-5 sm:p-8">
         {step === 1 && (
           <div className="space-y-5">
-            <h1 className="font-display text-3xl font-bold text-[#F6EDDF]">{t("ob.title1")}</h1>
+            <h1 className="font-display text-xl font-bold text-[#F6EDDF] sm:text-3xl">{t("ob.title1")}</h1>
             <div className="grid gap-4 sm:grid-cols-2">
               {(["student", "teacher"] as const).map((r) => {
                 const on = role === r;
@@ -306,19 +306,19 @@ export function WelcomeWizard({
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
               {nextUrl && nextUrl.startsWith("/") ? (
-                <button type="button" onClick={() => router.replace(nextUrl)} className="rounded-full bg-[#CFA55B] px-6 py-2.5 text-sm font-bold text-[#171020]">
+                <button type="button" onClick={() => router.replace(nextUrl)} className="rounded-xl bg-[#CFA55B] px-5 py-3 text-sm font-semibold text-[#171020]">
                   {t("ob.next")} →
                 </button>
               ) : role === "teacher" && !isMinor ? (
-                <button type="button" onClick={() => router.replace("/teach/apply")} className="rounded-full bg-[#CFA55B] px-6 py-2.5 text-sm font-bold text-[#171020]">
+                <button type="button" onClick={() => router.replace("/teach/apply")} className="rounded-xl bg-[#CFA55B] px-5 py-3 text-sm font-semibold text-[#171020]">
                   {lang === "en" ? "Go to Teacher Application" : "Nộp đơn giáo viên"}
                 </button>
               ) : (
                 <>
-                  <button type="button" onClick={() => router.replace("/learn")} className="rounded-full bg-[#CFA55B] px-6 py-2.5 text-sm font-bold text-[#171020]">
+                  <button type="button" onClick={() => router.replace("/learn")} className="rounded-xl bg-[#CFA55B] px-5 py-3 text-sm font-semibold text-[#171020]">
                     {t("ob.startLesson")}
                   </button>
-                  <button type="button" onClick={() => router.replace("/classes")} className="rounded-full border border-white/20 px-6 py-2.5 text-sm font-semibold text-[#F6EDDF]">
+                  <button type="button" onClick={() => router.replace("/classes")} className="rounded-xl border border-white/20 px-5 py-3 text-sm font-semibold text-[#F6EDDF]">
                     {t("ob.enterCode")}
                   </button>
                 </>
@@ -335,7 +335,7 @@ export function WelcomeWizard({
               type="button"
               onClick={() => setStep((s) => Math.max(1, s - 1))}
               disabled={step === 1}
-              className="rounded-full border border-white/15 px-5 py-2 text-sm text-cream disabled:opacity-35"
+              className="rounded-xl border border-white/15 px-5 py-2.5 text-sm text-cream disabled:opacity-35"
             >
               {t("ob.back")}
             </button>
@@ -343,7 +343,7 @@ export function WelcomeWizard({
               <button
                 type="button"
                 onClick={() => setStep((s) => s + 1)}
-                className="rounded-full bg-[#CFA55B] px-6 py-2 text-sm font-bold text-[#171020]"
+                className="rounded-xl bg-[#CFA55B] px-5 py-3 text-sm font-semibold text-[#171020]"
               >
                 {t("ob.next")} →
               </button>
@@ -352,7 +352,7 @@ export function WelcomeWizard({
                 type="button"
                 disabled={busy}
                 onClick={() => void finishOnboarding(false)}
-                className="rounded-full bg-[#CFA55B] px-6 py-2 text-sm font-bold text-[#171020] disabled:opacity-50"
+                className="rounded-xl bg-[#CFA55B] px-5 py-3 text-sm font-semibold text-[#171020] disabled:opacity-50"
               >
                 {busy ? t("c.saving") : t("ob.finish")}
               </button>

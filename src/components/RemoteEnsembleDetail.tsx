@@ -210,7 +210,7 @@ export function RemoteEnsembleDetail({ projectId }: { projectId: string }) {
       )}
 
       {tab === "comments" && (
-        <div className="space-y-3 rounded-3xl border border-white/10 bg-[#2A1B37] p-5">
+        <div className="space-y-3 card p-5">
           <div className="flex flex-wrap gap-2">
             <input type="number" min={0} value={commentAtSec} onChange={(e) => setCommentAtSec(Number(e.target.value) || 0)} className="input w-24 bg-[#171020] text-xs" placeholder="sec" />
             <input value={commentBody} onChange={(e) => setCommentBody(e.target.value)} placeholder={en ? "Add timestamped comment..." : "Thêm bình luận theo thời điểm..."} className="input flex-1 bg-[#171020] text-xs" />
@@ -226,7 +226,7 @@ export function RemoteEnsembleDetail({ projectId }: { projectId: string }) {
                 setCommentBody("");
                 await load();
               }}
-              className="rounded-full bg-[#CFA55B] px-4 py-1.5 text-xs font-bold text-[#171020]"
+              className="rounded-xl bg-[#CFA55B] px-4 py-2.5 text-xs font-semibold text-[#171020]"
             >
               {en ? "Post" : "Gửi"}
             </button>
@@ -259,13 +259,13 @@ export function RemoteEnsembleDetail({ projectId }: { projectId: string }) {
       )}
 
       {tab === "export" && (
-        <div className="space-y-4 rounded-3xl border border-white/10 bg-[#2A1B37] p-5">
+        <div className="space-y-4 card p-5">
           <div className="flex flex-wrap items-center gap-3">
             <select value={exportBit} onChange={(e) => setExportBit(Number(e.target.value) as 16 | 24)} className="input w-auto bg-[#171020] text-xs">
               <option value={16}>WAV 16-bit / 48 kHz</option>
               <option value={24}>WAV 24-bit / 48 kHz</option>
             </select>
-            <button type="button" disabled={exporting} onClick={() => void exportMix(null, `${proj.title}-mix`)} className="rounded-full bg-[#CFA55B] px-5 py-2 text-xs font-bold text-[#171020]">
+            <button type="button" disabled={exporting} onClick={() => void exportMix(null, `${proj.title}-mix`)} className="rounded-xl bg-[#CFA55B] px-5 py-2.5 text-xs font-semibold text-[#171020]">
               {exporting ? (en ? "Rendering..." : "Đang xuất...") : en ? "Export Full Mix" : "Xuất bản trộn"}
             </button>
           </div>
@@ -290,7 +290,7 @@ export function RemoteEnsembleDetail({ projectId }: { projectId: string }) {
       )}
 
       {tab === "settings" && (
-        <div className="space-y-4 rounded-3xl border border-white/10 bg-[#2A1B37] p-5 text-xs">
+        <div className="space-y-4 card p-5 text-xs">
           <div className="text-muted tabular-nums">
             {en ? "Project storage:" : "Dung lượng dự án:"} <b className="text-[#EED9A4]">{usedMb} / {maxMb} MB</b>
           </div>
@@ -318,7 +318,7 @@ export function RemoteEnsembleDetail({ projectId }: { projectId: string }) {
                   setNewPartLabel("");
                   await load();
                 }}
-                className="rounded-full bg-[#CFA55B] px-4 py-1.5 font-bold text-[#171020]"
+                className="rounded-xl bg-[#CFA55B] px-4 py-2.5 font-semibold text-[#171020]"
               >
                 + {en ? "Add Part" : "Thêm bè"}
               </button>

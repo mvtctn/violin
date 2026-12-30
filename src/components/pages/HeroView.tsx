@@ -10,7 +10,7 @@ export function HeroView({ songs, initial, t }: { songs: SongInfo[]; initial: So
         <PageTitle>
           {t("hr.title1")} <span className="text-gradient">{t("hr.title2")}</span>
         </PageTitle>
-        <p className="mt-2 max-w-2xl text-muted">{t("hr.intro")}</p>
+        <p className="mt-1.5 max-w-2xl text-sm text-muted sm:text-base">{t("hr.intro")}</p>
       </div>
       {initial && <ViolinHero songs={songs} initial={initial} />}
     </div>

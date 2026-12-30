@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "@/components/art/Icons";
 import { useEffect, useRef, useState } from "react";
 import { playSpec } from "@/lib/audio/engine";
 import { parseSeq } from "@/lib/music";
@@ -64,7 +65,7 @@ export function ListenBlock({
           {caption && <p className="text-sm text-muted">{caption}</p>}
         </div>
         <button onClick={play} className="btn btn-gold">
-          {t("c.listenSample")}
+          <Icon name="play" className="h-4 w-4" /> {t("c.listenSample")}
         </button>
       </div>
       <div className="mt-4 overflow-x-auto">

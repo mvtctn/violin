@@ -345,7 +345,7 @@ export function IconTile({ emoji, color = "#e2b45b", size = "md" }: { emoji: str
   const box = size === "lg" ? "h-16 w-16 rounded-2xl" : size === "sm" ? "h-9 w-9 rounded-xl" : "h-12 w-12 rounded-2xl";
   const ic = size === "lg" ? "h-8 w-8" : size === "sm" ? "h-5 w-5" : "h-6 w-6";
   return (
-    <span className={`grid shrink-0 place-items-center ${box}`} style={{ background: `linear-gradient(135deg, ${color}40, ${color}14)`, color, boxShadow: `inset 0 0 0 1px ${color}55, 0 8px 20px -10px ${color}` }}>
+    <span className={`grid shrink-0 place-items-center ${box}`} style={{ background: `linear-gradient(135deg, ${color}40, ${color}14)`, color, boxShadow: `inset 0 0 0 1px ${color}40` }}>
       <Icon name={EMOJI_ICON[emoji] ?? "note"} className={ic} />
     </span>
   );

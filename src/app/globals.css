@@ -102,7 +102,7 @@ h2, h3, h4 {
 .card {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.025));
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 1.25rem;
+  border-radius: 1rem;
   box-shadow: 0 10px 40px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   isolation: isolate;
 }
@@ -123,8 +123,8 @@ h2, h3, h4 {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 999px;
-  padding: 0.65rem 1.35rem;
+  border-radius: 0.75rem;
+  padding: 0.7rem 1.25rem;
   font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.35;
@@ -141,11 +141,8 @@ h2, h3, h4 {
     font-size: 0.875rem;
   }
   .btn {
-    padding: 0.55rem 1rem;
+    padding: 0.65rem 1rem;
     font-size: 0.875rem;
-  }
-  .card {
-    border-radius: 1rem;
   }
 }
 
@@ -165,6 +162,11 @@ h2, h3, h4 {
     flex: 1 1 9.5rem;
     min-width: fit-content;
     padding-inline: 0.75rem;
+  }
+  /* Một nút thì rộng vừa chữ, không kéo dài hết màn hình */
+  .btn-row > .btn:only-child {
+    flex: 0 1 auto;
+    padding-inline: 1.25rem;
   }
 }
 .btn:disabled {
@@ -225,7 +227,7 @@ h2, h3, h4 {
 }
 .input {
   width: 100%;
-  border-radius: 0.9rem;
+  border-radius: 0.75rem;
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(0, 0, 0, 0.25);
   padding: 0.7rem 1rem;

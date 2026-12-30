@@ -6,7 +6,7 @@ import { TechniqueLab } from "@/components/audio/TechniqueLab";
 export function TechniquesView({ t }: { t: TFn }) {
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div data-web-only className="flex flex-wrap items-center justify-between gap-2">
         <Link href="/practice" className="text-xs font-semibold text-[#CFA55B] hover:underline">
           ← {t("nav.practice")}
         </Link>

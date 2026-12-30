@@ -10,7 +10,7 @@ export function SheetView({ songs, initial, t }: { songs: SongInfo[]; initial: S
         <PageTitle>
           {t("sh.page1")} <span className="text-gradient">{t("sh.page2")}</span>
         </PageTitle>
-        <p className="mt-2 max-w-2xl text-muted">{t("sh.intro")}</p>
+        <p className="mt-1.5 max-w-2xl text-sm text-muted sm:text-base">{t("sh.intro")}</p>
       </div>
       {initial && <InteractiveSheet songs={songs} initial={initial} />}
     </div>

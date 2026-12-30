@@ -280,7 +280,7 @@ export function InteractiveSheet({ initial, songs, publicMode = false, guest = f
   return (
     <div className="touch-area space-y-6">
       {locked && <SignInDialog feature={locked} next={`/ban-nhac/${baseSong.id}`} onClose={closeLocked} />}
-      <div className="card space-y-4 p-5">
+      <div className="card space-y-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-3">
           <select
             value={songId}
@@ -293,21 +293,23 @@ export function InteractiveSheet({ initial, songs, publicMode = false, guest = f
                 setLoopB(Math.max(0, next.measures.length - 1));
               });
             }}
-            className="input max-w-xs"
+            className="input sm:max-w-xs"
           >
             {options}
           </select>
+          <div className="btn-row flex gap-2 sm:!w-auto">
           <button type="button" onClick={() => {
               if (playing) return stopAll();
               // Bản nhạc người dùng tự tải lên không có trong kho: không gửi tên hay mã
               track("play_sheet", publicMode ? { song_id: baseSong.id } : {});
               void startPlay();
             }} disabled={loading} className={`btn ${playing ? "btn-ghost" : "btn-gold"}`}>
-            {playing ? t("c.stop") : t("sh.play")}
+            <Icon name={playing ? "stop" : "play"} className="h-4 w-4" /> {playing ? t("c.stop") : t("sh.play")}
           </button>
-          <button type="button" onClick={guest ? () => setLocked("xml") : downloadXml} className="btn btn-ghost text-xs">
+          <button type="button" onClick={guest ? () => setLocked("xml") : downloadXml} className="btn btn-ghost">
             <Icon name={guest ? "lock" : "sheet"} className="h-4 w-4" /> MusicXML
           </button>
+          </div>
           {(loading || failed) && <span role="status" className="text-xs text-muted">{loading ? t("c.loading") : t("c.errGeneric")}</span>}
           {countingIn && (
             <span className="rounded-full bg-gold/20 px-3 py-1 text-xs font-semibold text-gold animate-pulse">
@@ -333,80 +335,85 @@ export function InteractiveSheet({ initial, songs, publicMode = false, guest = f
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 text-sm">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-muted">{t("sh.bars")}:</span>
-            <NumberField
-              min={1}
-              max={baseSong.measures.length}
-              value={loopA + 1}
-              aria-label={en ? "First bar" : "Từ ô"}
-              onChange={(v) => {
-                setLoopA(v - 1);
-                if (loopB < v - 1) setLoopB(v - 1);
-              }}
-              className="input !w-20 !py-1"
-            />
-            <span>–</span>
-            <NumberField
-              min={loopA + 1}
-              max={baseSong.measures.length}
-              value={loopB + 1}
-              aria-label={en ? "Last bar" : "Đến ô"}
-              onChange={(v) => setLoopB(v - 1)}
-              className="input !w-20 !py-1"
-            />
-            <button
-              type="button"
-              onClick={() => {
-                setLoopA(0);
-                setLoopB(Math.max(0, baseSong.measures.length - 1));
-              }}
-              className="rounded-lg border border-white/15 px-2 py-1 text-xs hover:border-gold/50 hover:text-gold"
-            >
-              {en ? "Full song" : "Cả bài"}
-            </button>
+        <div className="space-y-3 rounded-xl bg-black/25 p-3 text-sm">
+          <div className="grid gap-x-8 gap-y-2.5 lg:grid-cols-3">
+            <div className="flex min-h-10 items-center gap-2">
+              <span className="w-24 shrink-0 text-muted">{t("sh.bars")}</span>
+              <NumberField
+                min={1}
+                max={baseSong.measures.length}
+                value={loopA + 1}
+                aria-label={en ? "First bar" : "Từ ô"}
+                onChange={(v) => {
+                  setLoopA(v - 1);
+                  if (loopB < v - 1) setLoopB(v - 1);
+                }}
+                className="input !w-14 !px-2 !py-1 text-center"
+              />
+              <span className="text-muted">–</span>
+              <NumberField
+                min={loopA + 1}
+                max={baseSong.measures.length}
+                value={loopB + 1}
+                aria-label={en ? "Last bar" : "Đến ô"}
+                onChange={(v) => setLoopB(v - 1)}
+                className="input !w-14 !px-2 !py-1 text-center"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setLoopA(0);
+                  setLoopB(Math.max(0, baseSong.measures.length - 1));
+                }}
+                className="ml-auto min-h-10 shrink-0 px-1 text-sm font-semibold text-gold hover:underline"
+              >
+                {en ? "All" : "Cả bài"}
+              </button>
+            </div>
+            <label className="flex min-h-10 items-center gap-2">
+              <span className="w-24 shrink-0 text-muted">{t("pa.tempo")}</span>
+              <input type="range" min={50} max={125} value={tempoPct} onChange={(e) => setTempoPct(Number(e.target.value))} className="min-w-0 flex-1 accent-[#e2b45b]" />
+              <b className="w-12 text-right tabular-nums">{tempoPct}%</b>
+            </label>
+            {!guest && (
+              <label className="flex min-h-10 items-center gap-2">
+                <span className="w-24 shrink-0 text-muted">{t("sh.transpose")}</span>
+                <NumberField min={-12} max={12} value={transpose} onChange={setTranspose} className="input !w-14 !px-2 !py-1 text-center" />
+                <span className="text-xs text-muted">{en ? "semitones" : "bán cung"}</span>
+              </label>
+            )}
           </div>
-          <label className="flex cursor-pointer items-center gap-1.5">
-            <input type="checkbox" checked={loopRepeat} onChange={(e) => setLoopRepeat(e.target.checked)} className="accent-[#e2b45b]" />
-            <span>{en ? "Loop" : "Lặp lại"}</span>
-          </label>
-          <label className="flex cursor-pointer items-center gap-1.5">
-            <input type="checkbox" checked={countIn} onChange={(e) => setCountIn(e.target.checked)} className="accent-[#e2b45b]" />
-            <span>{en ? "Count-in" : "Đếm vào"}</span>
-          </label>
-          <label className="flex items-center gap-2">
-            <span className="text-muted">{t("pa.tempo")}:</span>
-            <input type="range" min={50} max={125} value={tempoPct} onChange={(e) => setTempoPct(Number(e.target.value))} className="w-24 accent-[#e2b45b]" />
-            <b>{tempoPct}%</b>
-          </label>
-          {!guest && <label className="flex items-center gap-2">
-            <span className="text-muted">{t("sh.transpose")}:</span>
-            <NumberField min={-12} max={12} value={transpose} onChange={setTranspose} className="input !w-16 !py-1" />
-          </label>}
-          <label className="flex cursor-pointer items-center gap-1.5">
-            <input type="checkbox" checked={showFingers} onChange={(e) => setShowFingers(e.target.checked)} className="accent-[#e2b45b]" />
-            <span>{t("sh.fingers")}</span>
-          </label>
-          {guest ? (
-            <>
-              {(["transpose", "mic"] as const).map((f) => (
-                <button key={f} type="button" onClick={() => setLocked(f)} className="inline-flex min-h-10 items-center gap-1.5 text-muted hover:text-gold md:min-h-0">
-                  <Icon name="lock" className="h-3.5 w-3.5 text-gold" />
+          <div className="grid grid-cols-2 gap-x-4 gap-y-1 border-t border-white/10 pt-2.5 lg:grid-cols-4">
+            <label className="flex min-h-9 cursor-pointer items-center gap-2">
+              <input type="checkbox" checked={loopRepeat} onChange={(e) => setLoopRepeat(e.target.checked)} className="accent-[#e2b45b]" />
+              <span className="min-w-0">{en ? "Loop" : "Lặp lại"}</span>
+            </label>
+            <label className="flex min-h-9 cursor-pointer items-center gap-2">
+              <input type="checkbox" checked={countIn} onChange={(e) => setCountIn(e.target.checked)} className="accent-[#e2b45b]" />
+              <span className="min-w-0">{en ? "Count-in" : "Đếm vào"}</span>
+            </label>
+            <label className="flex min-h-9 cursor-pointer items-center gap-2">
+              <input type="checkbox" checked={showFingers} onChange={(e) => setShowFingers(e.target.checked)} className="accent-[#e2b45b]" />
+              <span className="min-w-0">{t("sh.fingers")}</span>
+            </label>
+            {guest ? null : (
+            <label className="flex min-h-9 cursor-pointer items-center gap-2">
+              <input type="checkbox" checked={followMic} onChange={(e) => setFollowMic(e.target.checked)} className="accent-[#5fb3a1]" />
+              <span className="min-w-0">{t("sh.followMic")}</span>
+            </label>
+            )}
+            {guest &&
+              (["transpose", "mic"] as const).map((f) => (
+                <button key={f} type="button" onClick={() => setLocked(f)} className="inline-flex min-h-9 items-center gap-1.5 text-left text-muted hover:text-gold">
+                  <Icon name="lock" className="h-3.5 w-3.5 shrink-0 text-gold" />
                   {t(f === "mic" ? "sh.followMic" : "sh.transpose")}
                 </button>
               ))}
-            </>
-          ) : (
-          <label className="flex cursor-pointer items-center gap-1.5">
-            <input type="checkbox" checked={followMic} onChange={(e) => setFollowMic(e.target.checked)} className="accent-[#5fb3a1]" />
-            <span>{t("sh.followMic")}</span>
-          </label>
-          )}
+          </div>
         </div>
 
-        <details className="rounded-2xl border border-gold/25 bg-gold/5 px-4 py-3 text-sm leading-relaxed">
-          <summary className="cursor-pointer font-semibold text-gold">{en ? "How to use this sheet" : "Cách dùng bản nhạc này"}</summary>
+        <details className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm leading-relaxed">
+          <summary className="cursor-pointer font-semibold">{en ? "How to use this sheet" : "Cách dùng bản nhạc này"}</summary>
           <ul className="mt-2 grid gap-2 text-muted sm:grid-cols-2">
             <li>
               • <b className="text-cream">{en ? "Bar Range & Loop" : "Chọn đoạn & Lặp"}:</b>{" "}

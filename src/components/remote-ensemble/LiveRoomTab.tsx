@@ -572,7 +572,7 @@ export function LiveRoomTab({
       <TakeQueuePanel queue={queue} />
 
       {!session ? (
-        <div className="space-y-3 rounded-3xl border border-white/10 bg-[#2A1B37] p-6 text-center">
+        <div className="space-y-3 card p-6 text-center">
           <h3 className="font-display text-2xl font-bold text-[#F6EDDF]">
             {en ? "No active live room" : "Chưa có phòng Live nào đang mở"}
           </h3>
@@ -582,7 +582,7 @@ export function LiveRoomTab({
                 <option value="jam">{en ? "Jam room (max 4 players + 12 listeners)" : "Phòng tập (4 người chơi + 12 người nghe)"}</option>
                 <option value="recital">{en ? "Live Recital (1 player + 12 listeners)" : "Biểu diễn trực tiếp (1 người chơi + 12 người nghe)"}</option>
               </select>
-              <button type="button" onClick={() => void startRoom()} className="rounded-full bg-[#CFA55B] px-6 py-2 text-xs font-bold text-[#171020]">
+              <button type="button" onClick={() => void startRoom()} className="rounded-xl bg-[#CFA55B] px-5 py-3 text-xs font-semibold text-[#171020]">
                 {en ? "Open Live Room" : "Mở phòng Live"}
               </button>
             </div>
@@ -591,7 +591,7 @@ export function LiveRoomTab({
           )}
         </div>
       ) : (
-        <div className="space-y-4 rounded-3xl border border-white/10 bg-[#2A1B37] p-5">
+        <div className="space-y-4 card p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="rounded-full bg-[#5FB3A1] px-2.5 py-0.5 text-[10px] font-bold text-[#171020]">
@@ -607,10 +607,10 @@ export function LiveRoomTab({
             <div className="flex flex-wrap gap-2">
               {!joined && (
                 <>
-                  <button type="button" onClick={() => void joinRoom("performer")} className="rounded-full bg-[#CFA55B] px-4 py-1.5 text-xs font-bold text-[#171020]">
+                  <button type="button" onClick={() => void joinRoom("performer")} className="rounded-xl bg-[#CFA55B] px-4 py-2.5 text-xs font-semibold text-[#171020]">
                     {en ? "Join as Performer" : "Vào chơi"}
                   </button>
-                  <button type="button" onClick={() => void joinRoom("listener")} className="rounded-full border border-white/20 px-4 py-1.5 text-xs">
+                  <button type="button" onClick={() => void joinRoom("listener")} className="rounded-xl border border-white/20 px-4 py-2.5 text-xs">
                     {en ? "Listen" : "Vào nghe"}
                   </button>
                 </>

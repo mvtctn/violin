@@ -103,7 +103,7 @@ export function DashboardHub(props: DashboardHubProps) {
               key={c.key}
               type="button"
               onClick={() => setOpenModal(c.key)}
-              className="card group flex w-full min-w-0 items-start gap-3 overflow-hidden p-3.5 text-left transition hover:-translate-y-0.5 hover:border-gold/50 sm:gap-3.5 sm:p-4"
+              className="card group flex w-full min-w-0 items-center gap-3 overflow-hidden p-3.5 text-left transition hover:-translate-y-0.5 hover:border-gold/50 sm:gap-3.5 sm:p-4"
             >
               <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl border ${c.accent}`}>
                 <Icon name={c.icon} className="h-5 w-5" />
@@ -131,7 +131,7 @@ export function DashboardHub(props: DashboardHubProps) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between gap-3 border-b border-white/10 pb-3">
-              <h3 className="font-display text-xl font-bold text-gold">
+              <h3 className="font-display text-lg font-bold">
                 {cards.find((c) => c.key === openModal)?.title}
               </h3>
               <button
@@ -140,7 +140,7 @@ export function DashboardHub(props: DashboardHubProps) {
                 aria-label="Close"
                 className="grid h-8 w-8 place-items-center rounded-full border border-white/15 text-sm hover:border-gold/50 hover:text-gold"
               >
-                ✕
+                <Icon name="x" className="h-4 w-4" />
               </button>
             </div>
 

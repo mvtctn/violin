@@ -8,7 +8,7 @@ import { inline, palette, resolve, type Env, type Resolved, type Style, type Tra
 export type Props = Record<string, unknown> & { className?: string; style?: Style; children?: ReactNode; ref?: Ref<unknown> };
 
 /** Những gì con cần biết về cha: hướng xếp, kiểu chữ kế thừa, đang nằm trong đoạn chữ hay không. */
-export type Ctx = { dir: "block" | "row" | "col"; text: Style; inText: boolean; item?: Style };
+export type Ctx = { dir: "block" | "row" | "col"; text: Style; inText: boolean; item?: Style; pair?: boolean };
 export const Parent = createContext<Ctx>({ dir: "block", text: { fontSize: 15, leading: 1.6, fontWeight: "400" }, inText: false });
 export const FormCtx = createContext<(() => void) | null>(null);
 /** Nhãn bao quanh ô nhập: chạm vào nhãn như chạm vào ô. */
@@ -230,6 +230,7 @@ function Box({ tag, p, press }: BoxProps) {
   const isInl = INLINE.has(tag) || tag === "button" || tag === "label";
   const display = r.display === "block" && isInl && !/(^|\s|:)block(\s|$)/.test(cls) ? "inline" : r.display;
 
+  const pair = /(^|\s)btn-row(\s|$)/.test(cls) && flat(p.children).filter((k) => isValidElement(k) && /(^|\s)btn(\s|$)/.test(String((k.props as Props).className ?? ""))).length > 1;
   const ctx = useMemo<Ctx>(() => {
     const flex = display === "flex" || display === "inline-flex";
     const dir = flex ? (String(r.box.flexDirection ?? "row").startsWith("row") ? "row" : "col") : display === "grid" ? "col" : "block";
@@ -237,10 +238,11 @@ function Box({ tag, p, press }: BoxProps) {
     // Đổi cỡ chữ mà không nói giãn dòng thì dùng tỉ lệ mặc định, không giữ số đo của cha
     const base = own.fontSize !== undefined && own.lineHeight === undefined ? { ...up.text, lineHeight: undefined, leading: own.leading ?? 1.5 } : own.leading !== undefined ? { ...up.text, lineHeight: undefined } : up.text;
     const btn = tag === "button" && own.textAlign === undefined ? { textAlign: "center" } : null;
-    return { dir, text: Object.keys(own).length || btn ? { ...base, ...btn, ...own } : up.text, inText: false };
-  }, [up.text, r, display, tag, JSON.stringify(st?.text ?? null)]);
+    return { dir, text: Object.keys(own).length || btn ? { ...base, ...btn, ...own } : up.text, inText: false, pair };
+  }, [pair, up.text, r, display, tag, JSON.stringify(st?.text ?? null)]);
 
-  if (display === "none" || st?.none || r.srOnly || (p["data-app-roomy"] !== undefined && env.h < 800)) return null;
+  // data-web-only: phần chỉ có ích trên web, như nút quay lại đã có sẵn ở thanh đầu trang của ứng dụng
+  if (display === "none" || st?.none || r.srOnly || p["data-web-only"] !== undefined || (p["data-app-roomy"] !== undefined && env.h < 800)) return null;
 
   const raw = live !== null ? [live] : flat(p.children);
   const parts = raw.map(tidy);
@@ -281,6 +283,8 @@ function Box({ tag, p, press }: BoxProps) {
   const flex = display === "flex" || display === "inline-flex";
   if (flex) box.flexDirection ??= "row";
   const cols = display === "grid" ? (st?.cols ?? r.cols) : undefined;
+  // .btn-row > .btn trong globals.css: từ hai nút trở lên thì chia đều chiều ngang, một nút thì vừa chữ
+  if (up.pair && /(^|\s)btn(\s|$)/.test(cls)) Object.assign(box, { flexGrow: 1, flexShrink: 1, flexBasis: 140, paddingHorizontal: Math.min(12, Number(box.paddingHorizontal ?? 12)) });
 
   if (up.dir === "row") {
     box.flexShrink ??= typeof box.width === "number" || box.minWidth ? 0 : 1;
@@ -303,14 +307,19 @@ function Box({ tag, p, press }: BoxProps) {
   let body: ReactNode;
   let single = false;
 
-  if (cols && cols.length > 1) body = gridRows(kids, cols, box, env);
+  if (cols && cols.length > 1) {
+    body = gridRows(kids, cols, { ...box }, env);
+    // gridRows đã tự cách các hàng: để nguyên gap thì khoảng cách bị cộng hai lần
+    delete box.gap;
+    delete box.rowGap;
+  }
   else if (onlyInline && (!flex || kids.length === 1)) {
     single = !flex && !onPress && !hasBox(box) && !p.onPointerDown;
     if (display === "grid" || flex) single = false;
     body = kids;
   } else if (r.divide) {
     body = kids.map((k, i) => (
-      <Item key={(isValidElement(k) && k.key) || i} style={i < kids.length - 1 ? { borderBottomWidth: 1, borderBottomColor: r.divide } : {}}>
+      <Item key={(isValidElement(k) && k.key) || i} style={i < kids.length - 1 ? { borderBottomWidth: 1, borderBottomColor: env.light && /^#ffffff/i.test(r.divide!) ? "#1f172721" : r.divide } : {}}>
         {k}
       </Item>
     ));
@@ -325,7 +334,7 @@ function Box({ tag, p, press }: BoxProps) {
         </Item>
       );
     });
-  } else if (flex || display === "grid") body = kids.map((k, i) => (isText(k) ? <Str key={`s${i}`} lines={lines}>{k}</Str> : k));
+  } else if (flex || display === "grid") body = kids.map((k, i) => (isText(k) ? <Str key={`s${i}`} lines={lines}>{flex && typeof k === "string" ? k.trim() : k}</Str> : k));
   else {
     // Khối thường: các đoạn chữ liền nhau gộp thành một dòng chữ
     const inlineRow = kids.length > 1 && kids.every((k) => isInline(k) || isInlineBox(k) === true || (isInlineBox(k) === undefined && kids.some(isText))) && !onlyInline;

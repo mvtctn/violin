@@ -127,7 +127,7 @@ function DemoReplay({ demo }: { demo: DemoId }) {
   return (
     <div className="mb-5">
       <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="btn btn-ghost">
-        {t(open ? "l.hideDemo" : "l.showDemo")}
+        {!open && <Icon name="play" className="h-4 w-4" />} {t(open ? "l.hideDemo" : "l.showDemo")}
       </button>
       {open && (
         <div className="mt-4">
@@ -178,8 +178,8 @@ export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLab
   // Trang học thử đã có tiêu đề chính riêng
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-center gap-3">
-        <Link href={guestMode ? "/giao-trinh" : "/learn"} className="inline-flex min-h-10 items-center text-muted hover:text-cream">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Link data-web-only href={guestMode ? "/giao-trinh" : "/learn"} className="inline-flex min-h-10 items-center text-muted hover:text-cream">
           {t("l.path")}
         </Link>
         <span className="chip" style={{ background: levelColor + "30" }}>
@@ -187,11 +187,11 @@ export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLab
         </span>
         {alreadyDone && <span className="chip !bg-teal/25">{t("l.completed")}</span>}
       </div>
-      <div className="mb-6 flex items-center gap-4">
-        <IconTile emoji={lesson.icon} color={levelColor} size="lg" />
+      <div className="mb-5 flex items-center gap-3.5">
+        <IconTile emoji={lesson.icon} color={levelColor} />
         <div className="min-w-0 flex-1">
           <PageTitle as={guestMode ? "h2" : "h1"} className="font-display text-3xl font-bold sm:text-4xl">{lesson.title}</PageTitle>
-          <p className="text-muted">
+          <p className="text-sm text-muted sm:text-base">
             {lesson.summary} · {t("l.minutes", { n: lesson.minutes })}
           </p>
         </div>
@@ -200,7 +200,7 @@ export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLab
       {/* Thanh tiến trình các bước */}
       <div className="mb-6 flex gap-1.5">
         {Array.from({ length: total }).map((_, k) => (
-          <button key={k} onClick={() => setI(k)} className="h-2 flex-1 rounded-full transition" style={{ background: k <= i ? levelColor : "#ffffff18" }} aria-label={t("l.step", { n: k + 1 })} />
+          <button key={k} onClick={() => setI(k)} className="h-2 flex-1 rounded-full bg-white/10 transition" style={k <= i ? { background: levelColor } : undefined} aria-label={t("l.step", { n: k + 1 })} />
         ))}
       </div>
 
@@ -268,7 +268,7 @@ export function LessonPlayer({ lesson, levelTitle, levelColor, nextHref, nextLab
         )}
       </div>
 
-      <div className="btn-row mt-6 flex justify-between">
+      <div className="btn-row mt-6 flex justify-between gap-2">
         <button onClick={() => setI(Math.max(0, i - 1))} disabled={i === 0} className="btn btn-ghost">
           {t("c.back")}
         </button>

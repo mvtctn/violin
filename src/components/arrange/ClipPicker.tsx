@@ -95,7 +95,7 @@ export function ClipPicker({ clip, blob, en, onPick, onCancel }: { clip: Clip; b
         className="hidden"
       />
       <div className="btn-row flex flex-wrap gap-3">
-        <button type="button" className="btn btn-gold w-full sm:w-auto" onClick={() => onPick(start)}>
+        <button type="button" className="btn btn-gold" onClick={() => onPick(start)}>
           {x.go}
         </button>
         <button type="button" className="btn btn-ghost flex-1 sm:flex-none" onClick={toggle}>

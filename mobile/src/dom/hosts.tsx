@@ -2,7 +2,9 @@ import * as DocumentPicker from "expo-document-picker";
 import { File as FsFile } from "expo-file-system";
 import { isValidElement, useCallback, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Image, Linking, Modal, Pressable, ScrollView, Text, TextInput, View, type GestureResponderEvent } from "react-native";
+import Svg, { Path } from "react-native-svg";
 import { SITE } from "../config";
+import { getLang } from "../shims/i18n-client";
 import { getToken } from "../lib/session-token";
 import { event, flat, FormCtx, Host, LabelCtx, nativeText, Parent, useEnv, type Props } from "./core";
 import { hosts } from "./registry";
@@ -331,7 +333,7 @@ function FileField({ p }: { p: Props }) {
   return (
     <Pressable onPress={() => void pick()} disabled={Boolean(p.disabled)} accessibilityRole="button" style={[box as object, { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }]}>
       <View style={{ backgroundColor: palette(env.light).gold, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8 }}>
-        <Text style={nativeText({ ...text, color: "#171020", fontWeight: "600", fontSize: 12 }, env.light)}>{String(p["data-pick"] ?? "Chọn tệp / Choose file")}</Text>
+        <Text style={nativeText({ ...text, color: "#171020", fontWeight: "600", fontSize: 12 }, env.light)}>{String(p["data-pick"] ?? (getLang() === "en" ? "Choose file" : "Chọn tệp"))}</Text>
       </View>
       <Text numberOfLines={1} style={[nativeText({ ...text, fontSize: 12 }, env.light), { flexShrink: 1 }]}>{name}</Text>
     </Pressable>
@@ -378,8 +380,10 @@ put("select", (p) => {
   return (
     <>
       <Pressable onPress={() => setOpen(true)} disabled={Boolean(p.disabled)} accessibilityRole="combobox" accessibilityLabel={p["aria-label"] as string} accessibilityValue={{ text: cur?.label }} hitSlop={6} style={[{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 36, opacity: p.disabled ? 0.45 : 1 }, box as object]}>
-        <Text numberOfLines={1} style={[t as object, { flexShrink: 1 }]}>{cur?.label ?? ""}</Text>
-        <Text style={{ color: c.muted, fontSize: 12 }}>▾</Text>
+        <Text numberOfLines={1} style={[t as object, { flexShrink: 1, textAlign: "left" }]}>{cur?.label ?? ""}</Text>
+        <Svg width={14} height={14} viewBox="0 0 24 24">
+          <Path d="M6 9l6 6 6-6" stroke={c.muted} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: "#000000a6", justifyContent: "center", padding: 24 }}>

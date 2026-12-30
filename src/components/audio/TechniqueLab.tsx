@@ -215,20 +215,19 @@ export function TechniqueLab() {
   }
 
   return (
-    <div className="card p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="flex items-center gap-2 font-display text-2xl">
-            <Icon name="sparkle" className="h-5 w-5 text-gold" />
+    <div className="card p-4 sm:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-display text-lg font-bold sm:text-2xl">
             {en ? "Advanced techniques" : "Kỹ thuật nâng cao"}
           </h2>
           <p className="mt-1 text-sm text-muted">
             {en
-              ? "Essential bowing and left-hand drills (vibrato, tremolo, trill, spiccato, harmonics, shifting) — always unlocked."
-              : "Các bài tập tay vĩ & tay trái thiết yếu (rung ngón, tremolo, láy rền, spiccato, bồi âm, chuyển thế) — mở sẵn để tập mỗi ngày."}
+              ? "Bowing and left-hand drills"
+              : "Bài tập tay vĩ và tay trái"}
           </p>
         </div>
-        <span className="chip">
+        <span className="chip shrink-0">
           {done.length}/{TECHNIQUES.length} {en ? "practised" : "đã tập"}
         </span>
       </div>
@@ -252,8 +251,8 @@ export function TechniqueLab() {
       <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_1.25fr]">
         <div className="space-y-4">
           <div>
-            <div className="text-xs font-semibold tracking-widest text-gold uppercase">{tech.level[lang]} · {tech.bpm} BPM</div>
-            <h3 className="mt-1 font-display text-2xl">{tech.name[lang]}</h3>
+            <div className="text-xs font-semibold text-gold">{tech.level[lang]} · {tech.bpm} BPM</div>
+            <h3 className="mt-0.5 font-display text-xl font-bold sm:text-2xl">{tech.name[lang]}</h3>
             <p className="mt-1 text-sm text-cream/85">{tech.goal[lang]}</p>
           </div>
           <ol className="space-y-2 text-sm">
@@ -264,18 +263,18 @@ export function TechniqueLab() {
               </li>
             ))}
           </ol>
-          <div className="btn-row flex flex-wrap items-center gap-3">
+          <div className="btn-row flex flex-wrap items-center gap-2">
             <button onClick={() => playSpec(tech.spec, tech.bpm)} className="btn btn-gold">
-              {en ? "▶ Hear technique demo" : "▶ Nghe mẫu kỹ thuật"}
+              <Icon name="play" className="h-4 w-4" /> {en ? "Listen" : "Nghe mẫu"}
             </button>
             <button onClick={markPracticed} className="btn btn-ghost">
-              {en ? "✓ Log 5 min (+10 XP)" : "✓ Đánh dấu đã tập 5′ (+10 XP)"}
+              <Icon name="check" className="h-4 w-4" /> {en ? "Log 5 min" : "Đã tập 5 phút"}
             </button>
           </div>
           {msg && <p className="text-sm text-teal">{msg}</p>}
         </div>
 
-        <div className="min-w-0 space-y-3 rounded-2xl bg-black/25 p-4">
+        <div className="min-w-0 space-y-3 rounded-2xl bg-black/25 p-3 sm:p-4">
           <TechniqueAnim tech={tech.id} />
           <div className="overflow-x-auto">
             <Staff events={events} className="h-24" />

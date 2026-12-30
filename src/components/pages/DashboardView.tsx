@@ -85,7 +85,7 @@ export function DashboardView({ st, name, today, hist, sched, hasAnySchedule, re
         <ViolinSvg className="pointer-events-none absolute -top-10 -right-6 h-64 rotate-[25deg] opacity-20 sm:opacity-45" />
         <div className="relative max-w-2xl">
           <p className="text-xs text-muted">{greet},</p>
-          <h1 className="font-display text-3xl font-bold sm:text-4xl">{name}</h1>
+          <h1 className="font-display text-2xl font-bold sm:text-4xl">{name}</h1>
           <p className="mt-1.5 text-sm text-cream/85">
             {t("d.rank")}: <b className="text-gold">{rank.title}</b>
             {rank.next && (
@@ -97,14 +97,20 @@ export function DashboardView({ st, name, today, hist, sched, hasAnySchedule, re
           </p>
           <div className="mt-2.5 h-2 max-w-md overflow-hidden rounded-full bg-white/10">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-gold to-rose"
+              className="h-full rounded-full bg-gold"
               style={{ width: `${rank.next ? ((p.xp - rank.from) / (rank.to - rank.from)) * 100 : 100}%` }}
             />
           </div>
-          <div className="mt-4 flex flex-wrap items-center gap-2.5">
+          {nx && (
+            <p className="mt-4 text-sm text-muted">
+              {t("d.upNext")}: <span className="font-semibold text-cream">{nxTitle}</span>
+            </p>
+          )}
+          <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
             {nx ? (
-              <Link href={nextHref ?? "/learn"} className="btn btn-gold !py-2.5 text-sm">
-                {nx.kind === "lesson" ? t("d.continue", { t: nxTitle }) : t("d.takeTest", { t: nxTitle })}
+              <Link href={nextHref ?? "/learn"} className="btn btn-gold">
+                <Icon name={nx.kind === "lesson" ? "play" : "flag"} className="h-4 w-4" />
+                {nx.kind === "lesson" ? t("d.continue") : t("d.takeTest")}
               </Link>
             ) : (
               <p className="text-sm font-semibold text-teal">{t("d.allDone")}</p>
@@ -161,10 +167,10 @@ export function DashboardView({ st, name, today, hist, sched, hasAnySchedule, re
           <div key={c.l} className="card flex min-w-0 items-center gap-3 overflow-hidden p-3.5 sm:p-4">
             <Icon name={c.icon} className={`h-5 w-5 shrink-0 ${c.color}`} />
             <div className="min-w-0">
-              <div className="truncate font-display text-xl font-bold sm:text-2xl">{c.v}</div>
+              <div className="truncate font-display text-lg font-bold sm:text-2xl">{c.v}</div>
               <div className="truncate text-xs text-muted">
                 {c.l}
-                {c.s ? ` · ${c.s}` : ""}
+                {c.s && <span className="hidden sm:inline"> · {c.s}</span>}
               </div>
             </div>
           </div>

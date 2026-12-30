@@ -67,7 +67,7 @@ export function Screen({ children, name, title: own, tab = TABS.includes(name), 
   return (
     <Focused.Provider value={focused}>
       <View style={{ flex: 1, paddingTop: top }}>
-        <View style={{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: 8, borderBottomWidth: 1, borderColor: light ? "#0000001a" : "#ffffff1a", ...pad, paddingLeft: (tab ? 14 : 4) + left }}>
+        <View style={{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: tab ? 8 : 2, borderBottomWidth: 1, borderColor: light ? "#0000001a" : "#ffffff1a", ...pad, paddingLeft: (tab ? 14 : 4) + left }}>
           {!tab ? (
             <>
               <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/dashboard"))} accessibilityRole="button" accessibilityLabel="←" hitSlop={6} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
@@ -96,7 +96,7 @@ export function Screen({ children, name, title: own, tab = TABS.includes(name), 
             ref={scroll}
             keyboardShouldPersistTaps="handled"
             automaticallyAdjustKeyboardInsets
-            contentContainerStyle={{ ...pad, paddingTop: 20, paddingBottom: bottom + (tab ? 0 : safe), maxWidth: 1100, width: "100%", alignSelf: "center" }}
+            contentContainerStyle={{ ...pad, paddingTop: 16, paddingBottom: bottom + (tab ? 0 : safe), maxWidth: 1100, width: "100%", alignSelf: "center" }}
             refreshControl={
               keep ? (
                 <RefreshControl
@@ -148,12 +148,12 @@ function Account({ title }: { title: string }) {
   const tight = width / fontScale < ((running || secs > 0) && path !== "/practice" ? 460 : 330);
   return (
     <div className="flex flex-1 items-center justify-between gap-2">
-      <ThemedViolitMark className="h-8 w-8" />
+      <ThemedViolitMark className="-mr-1 h-7 w-7" />
       <BarTitle>{title}</BarTitle>
       <div className="flex min-w-0 items-center gap-1.5 text-xs">
         <HeaderTimerPill />
         {p && !tight && (
-          <Link href="/awards" className="inline-flex min-h-10 items-center gap-2.5 rounded-full border border-white/10 bg-white/5 px-3 font-semibold">
+          <Link href="/awards" className="inline-flex min-h-9 items-center gap-2.5 rounded-full border border-white/10 bg-white/5 px-3 font-semibold">
             <span className="inline-flex items-center gap-1 text-gold">
               <Icon name="star" className="h-3.5 w-3.5" /> {p.xp}
             </span>
@@ -162,7 +162,7 @@ function Account({ title }: { title: string }) {
             </span>
           </Link>
         )}
-        <Link href="/profile" aria-label={en ? "Profile" : "Hồ sơ"} className="grid h-10 w-10 place-items-center overflow-hidden rounded-full border border-gold/35 bg-gold/10">
+        <Link href="/profile" aria-label={en ? "Profile" : "Hồ sơ"} className="grid h-9 w-9 place-items-center overflow-hidden rounded-full border border-gold/35 bg-gold/10">
           {p?.avatar_data ? <AvatarImage value={p.avatar_data} /> : <span className="text-sm font-bold text-gold">{name.slice(0, 1).toUpperCase() || "♪"}</span>}
         </Link>
       </div>
@@ -186,7 +186,7 @@ export function Waiting({ error, retry }: { error?: string | null; retry?: () =>
     <div className="card mt-6 p-6 text-center">
       <p className="text-muted">{(WHY[error] ?? ["Chưa tải được dữ liệu.", "Could not load the data."])[en ? 1 : 0]}</p>
       {retry && (
-        <button type="button" className="btn btn-gold mt-4 w-full" onClick={retry}>
+        <button type="button" className="btn btn-gold mt-4" onClick={retry}>
           {en ? "Try again" : "Thử lại"}
         </button>
       )}

@@ -105,7 +105,7 @@ export function TestRunner({ levelId, title, color, questions, nextHref, nextLab
         <h2 className="mt-2 font-display text-2xl">{q.q}</h2>
         {q.audio && (
           <button onClick={() => playSpec(q.audio!, 80)} className="btn btn-ghost mt-4">
-            {t("t.listenClip")}
+            <Icon name="play" className="h-4 w-4" /> {t("t.listenClip")}
           </button>
         )}
         <div className="mt-5 grid gap-2 sm:grid-cols-2">
@@ -124,7 +124,7 @@ export function TestRunner({ levelId, title, color, questions, nextHref, nextLab
           ))}
         </div>
       </div>
-      <div className="btn-row mt-6 flex items-center justify-between">
+      <div className="btn-row mt-6 flex items-center justify-between gap-2">
         <button onClick={() => setI(Math.max(0, i - 1))} disabled={i === 0} className="btn btn-ghost">
           {t("c.back")}
         </button>

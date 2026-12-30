@@ -62,17 +62,17 @@ export function RemoteEnsembleClient({ songs }: { songs: { id: string; title: st
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-2">
         <div className="card space-y-3 p-5">
-          <h2 className="font-display text-lg font-bold text-gold">{t("re.createTitle")}</h2>
+          <h2 className="font-display text-lg font-bold">{t("re.createTitle")}</h2>
           <select value={songId} onChange={(e) => setSongId(e.target.value)} className="input">
             {songs.map((s) => (
               <option key={s.id} value={s.id}>{s.title}</option>
             ))}
           </select>
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("re.titlePh")} className="input" />
-          <button type="button" onClick={create} className="btn btn-gold !py-2 text-sm">{t("re.createBtn")}</button>
+          <button type="button" onClick={create} className="btn btn-gold">{t("re.createBtn")}</button>
         </div>
         <div className="card space-y-3 p-5">
-          <h2 className="font-display text-lg font-bold text-teal">{t("re.joinTitle")}</h2>
+          <h2 className="font-display text-lg font-bold">{t("re.joinTitle")}</h2>
           <input value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} placeholder={t("cl.codePh")} className="input font-mono uppercase" />
           <select value={part} onChange={(e) => setPart(e.target.value as typeof part)} className="input">
             <option value="violin1">Violin 1</option>
@@ -80,7 +80,7 @@ export function RemoteEnsembleClient({ songs }: { songs: { id: string; title: st
             <option value="viola">Viola</option>
             <option value="cello">Cello</option>
           </select>
-          <button type="button" onClick={join} className="btn btn-ghost !py-2 text-sm">{t("re.joinBtn")}</button>
+          <button type="button" onClick={join} className="btn btn-ghost">{t("re.joinBtn")}</button>
         </div>
       </div>
 

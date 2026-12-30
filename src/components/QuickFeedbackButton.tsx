@@ -45,10 +45,9 @@ export function QuickFeedbackButton() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-cream/85 transition hover:border-gold/50 hover:text-gold"
+        className="btn btn-ghost"
       >
-        <Icon name="sparkle" className="h-3.5 w-3.5 text-gold" />
-        {en ? "Quick feedback" : "Góp ý nhanh"}
+        {en ? "Feedback" : "Góp ý"}
       </button>
 
       {open && (
@@ -63,7 +62,7 @@ export function QuickFeedbackButton() {
                 {en ? "Send quick feedback (30s)" : "Góp ý nhanh cho Violit (30s)"}
               </h3>
               <button type="button" onClick={() => setOpen(false)} className="text-sm text-muted hover:text-cream" aria-label="Close">
-                ✕
+                <Icon name="x" className="h-4 w-4" />
               </button>
             </div>
             <p className="text-xs text-muted">

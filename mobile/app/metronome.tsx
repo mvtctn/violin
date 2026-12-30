@@ -5,7 +5,9 @@ import { Screen } from "~/ui/Screen";
 export default function Metronome() {
   return (
     <Screen name="metronome">
-      <PracticeMetronome />
+      <div className="card p-4">
+        <PracticeMetronome />
+      </div>
     </Screen>
   );
 }

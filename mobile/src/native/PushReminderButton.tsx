@@ -13,7 +13,7 @@ export function PushReminderButton() {
   const [on, setOn] = useState(remindersOn);
   const [denied, setDenied] = useState(false);
   return (
-    <div className="card flex flex-wrap items-center justify-between gap-4 p-4">
+    <div className="card flex flex-wrap items-center gap-3 p-4">
       <div className="flex w-full items-start gap-3">
         <Icon name="bell" className="mt-0.5 h-5 w-5 shrink-0 text-gold" />
         <div className="min-w-0 flex-1">
@@ -23,13 +23,13 @@ export function PushReminderButton() {
         </div>
       </div>
       {on ? (
-        <button type="button" className="btn btn-ghost w-full !py-2 text-sm" onClick={() => void stopReminders().then(() => setOn(false))}>
+        <button type="button" className="btn btn-ghost ml-8 text-sm" onClick={() => void stopReminders().then(() => setOn(false))}>
           {t("push.disable")}
         </button>
       ) : (
         <button
           type="button"
-          className="btn btn-gold w-full !py-2 text-sm"
+          className="btn btn-gold ml-8 text-sm"
           onClick={() => (denied ? void Linking.openSettings() : void startReminders(data?.schedule ?? [], en).then((ok) => (setOn(ok), setDenied(!ok))))}
         >
           {denied ? (en ? "Open settings" : "Mở Cài đặt") : t("push.enable")}
