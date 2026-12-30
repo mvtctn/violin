@@ -18,6 +18,7 @@ import {
   type SampleState,
 } from "@/lib/audio/engine";
 import { advise, barNotes, skillScores, weakBars, type Advice, type BarNote, type BarRange } from "@/lib/audio/advice";
+import { DEFAULT_STYLE, getStyle, setStyle, type Style } from "@/lib/audio/expression";
 import { gradeNote, gradeRun, skippedAfterSeek, type Grade, type GradeLevel, type NoteResult, type PitchSample } from "@/lib/audio/grade";
 import { Mic } from "@/lib/audio/pitch";
 import { createPlayhead } from "@/lib/audio/playhead";
@@ -129,6 +130,7 @@ export function usePlayAlong({
   const [useSamples, setUseSamples] = useState(true);
   const [room, setRoom] = useState<RoomId>(() => getReverbRoom());
   const [revMix, setRevMix] = useState<number>(() => Math.round(getReverbMix() * 100));
+  const [style, setStyleState] = useState<Style>(DEFAULT_STYLE);
   const [volume, setVolumeState] = useState<number>(() => Math.round(getMasterVolume() * 100));
 
   const ens = useRef<Ensemble | null>(null);
@@ -177,6 +179,7 @@ export function usePlayAlong({
 
   useEffect(() => {
     setLevelState(getLevel());
+    setStyleState(getStyle());
     try {
       const savedRoom = localStorage.getItem("violit-reverb-room") as RoomId | null;
       if (savedRoom === "practice" || savedRoom === "hall" || savedRoom === "cathedral") {
@@ -574,6 +577,12 @@ export function usePlayAlong({
     }
   }, []);
 
+  const changeStyle = useCallback((patch: Partial<Style>) => {
+    setStyle({ ...getStyle(), ...patch });
+    setStyleState(getStyle());
+    ens.current?.restyle();
+  }, []);
+
   const changeVolume = useCallback(
     (v: number) => {
       const c = Math.max(0, Math.min(100, Math.round(v)));
@@ -657,6 +666,8 @@ export function usePlayAlong({
     changeRoom,
     revMix,
     changeRevMix,
+    style,
+    changeStyle,
     volume,
     changeVolume,
     bowTip: t(bowTipKey),

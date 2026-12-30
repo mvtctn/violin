@@ -2,7 +2,7 @@
 /**
  * Dựng mẫu đàn thu thật cho phần hòa tấu, ghi vào public/samples/real/ và hai bảng liệt kê dùng trong mã.
  *   violin, viola, cello: VSCO 2 Community Edition (CC0)     piano: Salamander Grand Piano V3, Alexander Holm (CC-BY 3.0)
- * Mỗi nốt có bản nhẹ (p) và mạnh (f). Bản gốc (khoảng 300 MB) tải về .cache/raw-samples, không đưa lên git.
+ * Mỗi nốt có bản nhẹ (p) và mạnh (f); với kỹ thuật gảy và nảy vĩ thì p, f là hai lượt thu. Bản gốc (khoảng 300 MB) tải về .cache/raw-samples, không đưa lên git.
  *
  * Cần ffmpeg: đặt biến FFMPEG trỏ tới tệp chạy. Dùng: node scripts/build-samples.mjs [thư mục bản gốc]
  */
@@ -28,6 +28,16 @@ const SETS = [
   { inst: "violin", repo: "sgossner/VSCO-2-CE", dir: "Strings/Solo Violin/Arco Vib/", re: /_([A-G]#?\d)_([pf])\.wav$/, up: 0, soft: "p", clean: true, skip: ["A3"] },
   { inst: "viola", repo: "sgossner/VSCO-2-CE", dir: "Strings/Viola Section/susvib/", re: /_([A-G]#?\d)_v([12])_1\.wav$/, up: 12, soft: "1" },
   { inst: "cello", repo: "sgossner/VSCO-2-CE", dir: "Strings/Cello Section/susvib/", re: /_([A-G]#?\d)_v([13])_1\.wav$/, up: 12, soft: "1" },
+  // Kỹ thuật tay phải. pizz: gảy, spic: nảy vĩ (mỗi thứ hai lượt thu, chơi xen kẽ cho nốt lặp lại khỏi giống hệt nhau), trem: rung vĩ
+  ...[
+    ["violin", "Solo Violin/Pizz/", /_([A-G]#?\d)_f_RR([12])\.wav$/, 0, "Solo Violin/spic/", /_([A-G]#?\d)_v2_rr([12])\.wav$/, 12, "Solo Violin/Trem/", /_([A-G]#?\d)_v1_rr(1)\.wav$/, 12],
+    ["viola", "Viola Section/pizz/", /_([A-G]#?\d)_v2_rr([12])\.wav$/, 12, "Viola Section/spic/", /_([A-G]#?\d)_v2_rr([12])\.wav$/, 12, "Viola Section/trem/", /_([A-G]#?\d)_v1_rr(1)\.wav$/, 12],
+    ["cello", "Cello Section/pizzT/", /_([A-G]#?\d)_v2_RR([12])\.wav$/, 12, "Cello Section/spic/", /_([A-G]#?\d)_v2_RR([12])\.wav$/, 12, "Cello Section/trem/", /_([A-G]#?\d)_v1_(1)\.wav$/, 12],
+  ].flatMap(([inst, pd, pr, pu, sd, sr, su, td, tr, tu]) => [
+    { inst: `${inst}-pizz`, art: "pizz", repo: "sgossner/VSCO-2-CE", dir: `Strings/${pd}`, re: pr, up: pu, soft: "1" },
+    { inst: `${inst}-spic`, art: "spic", repo: "sgossner/VSCO-2-CE", dir: `Strings/${sd}`, re: sr, up: su, soft: "1" },
+    { inst: `${inst}-trem`, art: "trem", repo: "sgossner/VSCO-2-CE", dir: `Strings/${td}`, re: tr, up: tu, soft: "1", every: 2 },
+  ]),
   { inst: "piano", repo: "sfzinstruments/SalamanderGrandPiano", dir: "Samples/", re: /\/((?:A|C|D#|F#)[1-7])v(5|10)\.flac$/, up: 0, soft: "5" },
 ];
 
@@ -44,8 +54,13 @@ async function sources() {
     trees[s.repo] ??= (await (await fetch(`https://api.github.com/repos/${s.repo}/git/trees/HEAD?recursive=1`)).json()).tree;
     for (const f of trees[s.repo]) {
       const m = f.path.startsWith(s.dir) && s.re.exec(f.path);
-      if (m && !s.skip?.includes(m[1])) jobs.push({ inst: s.inst, midi: midiOf(m[1]) + s.up, layer: m[2] === s.soft ? "p" : "f", clean: s.clean, file: join(RAW, s.inst, basename(f.path)), url: `https://raw.githubusercontent.com/${s.repo}/HEAD/${f.path.split("/").map(encodeURIComponent).join("/")}`, size: f.size });
+      if (m && !s.skip?.includes(m[1])) jobs.push({ inst: s.inst, art: s.art, midi: midiOf(m[1]) + s.up, layer: m[2] === s.soft ? "p" : "f", clean: s.clean, file: join(RAW, s.inst, basename(f.path)), url: `https://raw.githubusercontent.com/${s.repo}/HEAD/${f.path.split("/").map(encodeURIComponent).join("/")}`, size: f.size });
     }
+  }
+  // Tiếng rung vĩ dài nên nặng: chỉ giữ cách một nốt lấy một, bộ phát tự đổi cao độ cho nốt ở giữa
+  for (const s of SETS.filter((q) => q.every)) {
+    const mids = [...new Set(jobs.filter((j) => j.inst === s.inst).map((j) => j.midi))].sort((a, b) => a - b).filter((_, i) => i % s.every === 0);
+    for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].inst === s.inst && !mids.includes(jobs[i].midi)) jobs.splice(i, 1);
   }
   await pool(jobs, 8, async (j) => {
     if (existsSync(j.file) && statSync(j.file).size === j.size) return;
@@ -200,6 +215,50 @@ function deRasp(ch, midi) {
   return out;
 }
 
+/**
+ * Người chơi rung ngón sẵn trong bản thu, mỗi nốt một kiểu. Kéo cao độ về một đường thẳng để bộ phát tự rung theo ý mình:
+ * đo chu kỳ từng 5 ms rồi đọc bản thu nhanh hoặc chậm đi đúng chừng đó. Trả về độ rung còn lại đo được (cent).
+ */
+function flatten(ch, midi) {
+  const P0 = SR / (440 * 2 ** ((midi - 69) / 12));
+  const x = ch[0].map((v, i) => (v + ch[1][i]) / 2);
+  const f0 = SR / P0;
+  const y = filter(filter(x, "low", Math.min(9000, Math.max(2200, f0 * 3))), "high", Math.min(120, f0 * 0.6));
+  const M = Math.max(1, Math.round((0.007 * SR) / P0)), W = Math.round(Math.max(P0 * 3, 0.01 * SR)), hop = 240;
+  const n = Math.floor(x.length / hop), lo = Math.floor(P0 * M * 0.965), hi = Math.ceil(P0 * M * 1.035);
+  const raw = Array.from({ length: n }, (_, h) => {
+    const o = Math.round(h * hop - (W + P0 * M) / 2);
+    if (o < 0 || o + W + hi + 1 > x.length) return null;
+    const cc = [];
+    for (let L = lo; L <= hi; L++) {
+      let ab = 0, aa = 0, bb = 0;
+      for (let i = 0; i < W; i++) { const a = y[o + i], b = y[o + i + L]; ab += a * b; aa += a * a; bb += b * b; }
+      cc.push(ab / Math.sqrt(aa * bb + 1e-12));
+    }
+    let k = 0;
+    cc.forEach((v, i) => { if (v > cc[k]) k = i; });
+    if (cc[k] < 0.6 || k === 0 || k === cc.length - 1) return null;
+    return (lo + k + (cc[k - 1] - cc[k + 1]) / (2 * (cc[k - 1] - 2 * cc[k] + cc[k + 1]) || 1)) / M;
+  });
+  const good = raw.filter((v) => v !== null).sort((a, b) => a - b);
+  const mean = good[good.length >> 1] ?? P0;
+  for (let i = 0; i < n; i++) raw[i] ??= raw[i - 1] ?? mean;
+  const med = raw.map((_, i) => { const a = raw.slice(Math.max(0, i - 2), i + 3).sort((p, q) => p - q); return a[a.length >> 1]; });
+  const per = med.map((_, i) => { const a = med.slice(Math.max(0, i - 1), i + 2); return a.reduce((p, q) => p + q, 0) / a.length; });
+  const out = ch.map((z) => new Float32Array(z.length));
+  let u = 0;
+  for (let i = 0; i < x.length && u < x.length - 3; i++) {
+    const k = Math.min(n - 1.001, u / hop), a = Math.floor(k);
+    const j = Math.floor(u), f = u - j;
+    ch.forEach((z, c) => {
+      const [q, b, d, e] = [z[j - 1] ?? 0, z[j], z[j + 1], z[j + 2]];
+      out[c][i] = b + 0.5 * f * (d - q + f * (2 * q - 5 * b + 4 * d - e + f * (3 * (b - d) + e - q)));
+    });
+    u += (per[a] + (per[a + 1] - per[a]) * (k - a)) / mean;
+  }
+  return out;
+}
+
 /** Tạp âm nằm giữa các họa âm ở 1-4 kHz so với chính các họa âm (dB): càng cao thì tiếng càng rè. */
 function rasp([l, r], midi) {
   const x = l.map((v, i) => (v + r[i]) / 2);
@@ -223,7 +282,9 @@ function rasp([l, r], midi) {
 }
 
 /** Chỗ nối cho nốt ngân dài: hai thời điểm mà sóng âm giống nhau nhất, tính cả nhịp rung. */
-function findLoop(x) {
+function findLoop(x, art) {
+  // Rung vĩ ngắn hơn cho nhẹ tệp
+  const [s0, s1, e0, e1] = art === "trem" ? [0.5, 0.9, 2.2, 2.8] : [1.2, 1.9, 3.9, KEEP - 0.25];
   const step = 6; // tìm thô ở 8 kHz
   const n = Math.floor(x.length / step);
   const y = new Float32Array(n);
@@ -235,8 +296,8 @@ function findLoop(x) {
     return ab / Math.sqrt(aa * bb + 1e-12);
   };
   let best = { v: -1, s: 0, e: 0 };
-  for (let s = 1.2; s <= 1.9; s += 0.1)
-    for (let e = Math.round((3.9 * SR) / step); e < ((KEEP - 0.25) * SR) / step; e++) {
+  for (let s = s0; s <= s1; s += 0.1)
+    for (let e = Math.round((e0 * SR) / step); e < (e1 * SR) / step; e++) {
       const v = score(y, Math.round((s * SR) / step), e, W);
       if (v > best.v) best = { v, s: Math.round((s * SR) / step) * step, e: e * step };
     }
@@ -273,6 +334,27 @@ function centsOff(x, midi) {
   return Math.abs(c) <= 30 ? Math.round(c) : 0;
 }
 
+/** Như trên cho tiếng gảy và nảy vĩ: quá ngắn để so chu kỳ, nên dò đỉnh phổ quanh âm gốc và họa âm thứ hai. */
+function centsShort(x, midi) {
+  const from = Math.round(0.04 * SR), N = Math.min(x.length - from, Math.round(0.35 * SR));
+  let best = 0, at = 0;
+  for (let c = -60; c <= 60; c++) {
+    let p = 0;
+    for (const h of [1, 2]) {
+      const w = (2 * Math.PI * 440 * h * 2 ** ((midi - 69 + c / 100) / 12)) / SR;
+      let re = 0, im = 0;
+      for (let i = 0; i < N; i++) {
+        const v = (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N)) * x[from + i];
+        re += v * Math.cos(w * i);
+        im += v * Math.sin(w * i);
+      }
+      p += Math.hypot(re, im);
+    }
+    if (p > best) [best, at] = [p, c];
+  }
+  return Math.abs(at) <= 40 ? at : 0;
+}
+
 /** Giải mã, cắt đúng chỗ vào tiếng. */
 async function prepare(j) {
   const raw = await run(["-i", j.file, "-ac", "2", "-ar", String(SR), "-f", "f32le", "-"]);
@@ -289,6 +371,16 @@ async function prepare(j) {
     const g = j.layer === "p" ? 2.2 : 1.1;
     const F = 0.5 * SR;
     for (const x of ch) for (let i = 0; i < x.length; i++) x[i] *= g * Math.min(1, (x.length - i) / F);
+  } else if (j.art === "pizz" || j.art === "spic") {
+    const env = envelope(ch, 0.01);
+    const peak = Math.max(...env);
+    // Gảy phải vang ngay khi tới nhịp nên cắt sát lúc bật dây; nảy vĩ thì chừa một chút tiếng vĩ chạm
+    const on = Math.max(0, env.findIndex((v) => v > peak * 0.25) / 100 - (j.art === "pizz" ? 0.006 : 0.015));
+    const end = env.findLastIndex((v) => v > peak * 0.02) / 100;
+    const len = Math.min(j.art === "pizz" ? 1.2 : 0.45, end - on);
+    ch = ch.map((x) => x.slice(on * SR, (on + len) * SR));
+    const F = (j.art === "pizz" ? 0.35 : 0.12) * SR;
+    for (const x of ch) for (let i = 0; i < x.length; i++) x[i] *= Math.min(1, (x.length - i) / F);
   } else {
     const quick = envelope(ch, 0.03);
     const body = envelope(ch, 0.4);
@@ -303,10 +395,18 @@ async function prepare(j) {
 async function finish(j) {
   let { ch } = j;
   let meta = [0];
-  if (j.inst !== "piano") {
+  const short = j.art === "pizz" || j.art === "spic";
+  if (short) {
+    const mono = ch[0].map((a, i) => (a + ch[1][i]) / 2);
+    // Tai nghe độ to của tiếng ngắn theo lúc vang nhất
+    const lv = Math.max(...envelope(heard(ch, j.midi), 0.1));
+    const g = (j.art === "pizz" ? 0.1 : 0.085) / lv;
+    for (const x of ch) for (let i = 0; i < x.length; i++) x[i] *= g;
+    meta = [centsShort(mono, j.midi)];
+  } else if (j.inst !== "piano") {
     // Cân lại chỗ to nhỏ thất thường của người chơi, chừa lại một phần cho tự nhiên
     // Hai lượt: lượt đầu kéo cả nốt về một mức, lượt sau làm êm chỗ rung mạnh nhẹ nhanh
-    for (const [win, power] of [[0.25, 0.95], [0.1, 0.7]]) {
+    for (const [win, power] of j.art === "trem" ? [[0.5, 0.95]] : [[0.25, 0.95], [0.1, 0.7]]) {
     const env = envelope(heard(ch, j.midi), win);
     const usual = [...env.slice(10, 450)].sort((a, b) => a - b)[220];
     const gain = Array.from(env, (v) => Math.max(0.3, Math.min(4, usual / v)) ** power);
@@ -321,7 +421,7 @@ async function finish(j) {
     const g = LEVEL / (lv.reduce((a, b) => a + b, 0) / lv.length);
     for (const x of ch) for (let i = 0; i < x.length; i++) x[i] *= g;
     const mono = ch[0].map((a, i) => (a + ch[1][i]) / 2);
-    const { v, s, e } = findLoop(mono);
+    const { v, s, e } = findLoop(mono, j.art);
     const cents = centsOff(mono, j.midi);
     const P = PURE * SR, F = FADE * SR;
     ch = ch.map((x) => {
@@ -354,14 +454,15 @@ async function finish(j) {
     j.rms = plain.reduce((a, b) => a + b, 0) / plain.length;
   }
   // Vào êm vài ms cho khỏi tiếng tách
-  for (const x of ch) for (let i = 0; i < 240; i++) x[i] *= i / 240;
+  const soft = short ? 48 : 240;
+  for (const x of ch) for (let i = 0; i < soft; i++) x[i] *= i / soft;
   j.peak = Math.max(...ch.map((x) => x.reduce((a, b) => Math.max(a, Math.abs(b)), 0)));
   const pcm = new Float32Array(ch[0].length * 2);
   for (let i = 0; i < ch[0].length; i++) { pcm[i * 2] = ch[0][i]; pcm[i * 2 + 1] = ch[1][i]; }
   const tmp = join(RAW, `${j.inst}-${j.midi}${j.layer}.f32`);
   writeFileSync(tmp, Buffer.from(pcm.buffer));
   const out = join(OUT, j.inst, `${j.midi}${j.layer}.mp3`);
-  await run(["-f", "f32le", "-ar", String(SR), "-ac", "2", "-i", tmp, "-ar", "44100", "-c:a", "libmp3lame", "-q:a", "5", out]);
+  await run(["-f", "f32le", "-ar", String(SR), "-ac", "2", "-i", tmp, ...(j.art ? ["-ac", "1"] : []), "-ar", "44100", "-c:a", "libmp3lame", ...(j.art ? ["-b:a", "56k"] : ["-q:a", "5"]), out]);
   rmSync(tmp);
   j.meta = meta;
   delete j.ch;
@@ -376,7 +477,8 @@ for (const j of jobs.filter((q) => q.clean && q.midi < 74)) {
   j.ch = deRasp(j.ch, j.midi);
   console.log(j.inst, `${j.midi}${j.layer}`, `tạp âm ${before.toFixed(1)} -> ${rasp(j.ch, j.midi).toFixed(1)} dB`);
 }
-for (const s of SETS) if (s.inst !== "piano") console.log(s.inst, "màu tiếng còn lệch nhiều nhất (dB):", matchColour(jobs.filter((j) => j.inst === s.inst)));
+for (const j of jobs.filter((q) => q.clean)) j.ch = flatten(j.ch, j.midi);
+for (const s of SETS) if (s.inst !== "piano" && !s.art) console.log(s.inst, "màu tiếng còn lệch nhiều nhất (dB):", matchColour(jobs.filter((j) => j.inst === s.inst)));
 await pool(jobs, 6, finish);
 jobs.sort((a, b) => a.midi - b.midi || a.layer.localeCompare(b.layer));
 

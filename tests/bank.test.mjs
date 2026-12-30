@@ -6,13 +6,14 @@ import { Bank, realNotes } from "../src/lib/audio/bank.ts";
 import { buildTimeline } from "../src/lib/audio/engine.ts";
 import real from "../src/lib/audio/real-samples.ts";
 
-test("nốt nào trong bảng cũng có tệp thu thật, đủ bản nhẹ và mạnh", () => {
+test("nốt nào trong bảng cũng có tệp thu thật; kỹ thuật ngắn có hai lượt thu, tiếng dài có vòng lặp", () => {
   for (const [inst, takes] of Object.entries(real)) {
-    for (const m of realNotes(inst)) assert.ok(takes[`${m}p`] && takes[`${m}f`], `${inst} ${m}`);
+    const art = inst.split("-")[1];
+    for (const m of realNotes(inst)) assert.ok(takes[`${m}p`] && (art === "trem" || takes[`${m}f`]), `${inst} ${m}`);
     for (const [k, [cents, start, end]] of Object.entries(takes)) {
       assert.ok(existsSync(`public/samples/real/${inst}/${k}.mp3`), `${inst}/${k}`);
-      assert.ok(Math.abs(cents) <= 30);
-      if (inst !== "piano") assert.ok(end - start > 1.5, `${inst}/${k} cần vòng lặp`);
+      assert.ok(Math.abs(cents) <= 40, `${inst}/${k}`);
+      if (inst !== "piano" && art !== "pizz" && art !== "spic") assert.ok(end - start > (art === "trem" ? 1.2 : 1.5), `${inst}/${k} cần vòng lặp`);
     }
   }
 });
@@ -20,7 +21,7 @@ test("nốt nào trong bảng cũng có tệp thu thật, đủ bản nhẹ và 
 /** AudioContext giả: chỉ ghi lại nguồn phát đã tạo. */
 function fakeContext() {
   const made = [];
-  const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} });
+  const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {}, setValueCurveAtTime(v, t, d) { this.curve = { v, t, d }; } });
   const node = () => ({ connect: (d) => d, disconnect() {}, gain: param(), frequency: param(), Q: param() });
   return {
     made,

@@ -2,9 +2,9 @@
 
 All bundled audio samples and acoustic impulse responses in `public/samples/` are self-hosted and derived from openly licensed recordings permitting redistribution in web applications:
 
-1. **Violin, Viola, Cello (`real/violin`, `real/viola`, `real/cello`)**
+1. **Violin, Viola, Cello (`real/violin`, `real/viola`, `real/cello`, and their `-pizz`, `-spic`, `-trem` sets)**
    - Source: **VSCO 2 Community Edition (Versilian Studios)** — `https://github.com/sgossner/VSCO-2-CE`
-   - Changes: trimmed, levelled, looped and encoded to MP3 by `scripts/build-samples.mjs`
+   - Changes: trimmed, levelled, pitch-steadied (solo violin), looped and encoded to MP3 by `scripts/build-samples.mjs`
    - License: **CC0 1.0 Universal (Public Domain)**
 
 2. **Grand Piano (`real/piano`)**
