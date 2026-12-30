@@ -18,6 +18,7 @@ import { useApp } from "~/lib/app-state";
 import { refreshAll } from "~/lib/data";
 import { go } from "~/lib/nav";
 import { syncReminders } from "~/lib/reminders";
+import { watchUpdates } from "~/lib/updates";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -36,6 +37,11 @@ function Shell() {
     was.current = signedIn;
     router.replace(signedIn ? "/dashboard" : "/login");
   }, [signedIn]);
+  const en = useRef(lang === "en");
+  useEffect(() => {
+    en.current = lang === "en";
+  }, [lang]);
+  useEffect(() => watchUpdates(() => en.current), []);
   // Lịch tập đổi ở máy nào thì lời nhắc trên điện thoại này cũng đổi theo
   const schedule = JSON.stringify(data?.schedule ?? null);
   useEffect(() => {

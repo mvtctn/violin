@@ -1,16 +1,33 @@
 /** Bản native dùng chung mã ứng dụng và khóa ký với bản TWA cũ (thư mục ../android), nên cài đè lên được. */
+/**
+ * Mã dự án trên expo.dev, nơi chứa các bản cập nhật nội dung. Để trống thì ứng dụng không tìm bản cập nhật.
+ * Bản dựng để thử với máy chủ ở máy này cũng không tìm, kẻo nội dung thật đè lên bản đang thử.
+ */
+const EAS_PROJECT = "bfecb1a3-9647-4e36-a24f-89b331e71908";
+const updating = !!EAS_PROJECT && !process.env.EXPO_PUBLIC_SITE;
+
 module.exports = {
   name: "Violit",
   slug: "violit",
-  version: "2.0.1",
+  owner: "vigebitinc",
+  version: "2.0.2",
   scheme: "violit",
+  // Bản cập nhật chỉ tới các máy có cùng `version`. Thêm thư viện hệ thống hay quyền mới thì phải tăng `version` và phát hành bản cài mới
+  runtimeVersion: { policy: "appVersion" },
+  updates: {
+    enabled: updating,
+    ...(updating ? { url: `https://u.expo.dev/${EAS_PROJECT}`, requestHeaders: { "expo-channel-name": "production" } } : {}),
+    checkAutomatically: "ON_LOAD",
+    fallbackToCacheTimeout: 0, // mở ngay bản đang có, tải bản mới ở nền
+  },
+  ...(EAS_PROJECT ? { extra: { eas: { projectId: EAS_PROJECT } } } : {}),
   orientation: "default",
   icon: "./assets/icon.png",
   userInterfaceStyle: "dark",
   backgroundColor: "#171020",
   ios: {
     bundleIdentifier: "app.vigebit.violin",
-    buildNumber: "3", // tăng thêm 1 mỗi lần phát hành
+    buildNumber: "4", // tăng thêm 1 mỗi lần phát hành
     icon: "./assets/icon-ios.png",
     supportsTablet: true,
     config: { usesNonExemptEncryption: false },
@@ -19,7 +36,7 @@ module.exports = {
   locales: { vi: { ios: { NSCameraUsageDescription: "Violit dùng camera để xem tư thế kéo đàn. Hình ảnh không rời khỏi máy.", NSMicrophoneUsageDescription: "Violit nghe tiếng đàn để đo cao độ và nhịp." } } },
   android: {
     package: "app.vigebit.violin",
-    versionCode: 3, // tăng thêm 1 mỗi lần phát hành
+    versionCode: 4, // tăng thêm 1 mỗi lần phát hành
     adaptiveIcon: { foregroundImage: "./assets/adaptive.png", backgroundColor: "#171020" },
     permissions: ["android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS", "android.permission.CAMERA"],
     blockedPermissions: ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"],
