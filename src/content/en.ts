@@ -60,7 +60,7 @@ export const LESSONS_EN: Record<string, LessonEN> = {
         title: "Your Instrument",
         body: [
           "The violin is the highest-pitched member of the violin family (violin – viola – cello – double bass). Sound is made when the bow hair rubs the string and makes it vibrate; the vibration travels through the bridge into the top of the violin, and the hollow body amplifies it.",
-          "Hover over (or tap) each part in the picture to see its name and what it does.",
+          "Tap each part in the picture to see its name and what it does.",
         ],
       },
       null,

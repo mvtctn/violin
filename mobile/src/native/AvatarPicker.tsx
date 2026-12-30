@@ -42,18 +42,18 @@ export function AvatarPicker({ value, displayName, onChange }: { value: string |
       </div>
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => void pick()} className="min-h-11 rounded-full border border-[#CFA55B]/50 bg-[#CFA55B]/15 px-4 py-2.5 text-xs font-semibold text-[#EED9A4]">
+          <button type="button" onClick={() => void pick()} className="btn btn-ghost !py-2 text-sm">
             {t("pf.uploadAvatar")}
           </button>
           {value && (
-            <button type="button" onClick={() => onChange(null)} className="min-h-11 rounded-full border border-white/15 px-4 py-2.5 text-xs text-muted">
+            <button type="button" onClick={() => onChange(null)} className="btn !px-2 !py-2 text-sm text-muted">
               {t("pf.removeAvatar")}
             </button>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center gap-2">
           {PRESET_AVATARS.map((p) => (
-            <button key={p.id} type="button" onClick={() => onChange(presetAvatarDataUrl(p.id, displayName || "V"))} aria-label={p.label} className="h-10 w-10 rounded-full border border-white/25" style={{ backgroundColor: p.bg }} />
+            <button key={p.id} type="button" onClick={() => onChange(presetAvatarDataUrl(p.id, displayName || "V"))} aria-label={p.label} className="h-8 w-8 rounded-full border border-white/25" style={{ backgroundColor: p.bg }} />
           ))}
         </div>
         {err && <p className="text-xs text-red-300">{err}</p>}

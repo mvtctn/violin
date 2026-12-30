@@ -22,19 +22,19 @@ export default function Login() {
   };
   return (
     <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 24, paddingTop: top + 16, paddingBottom: bottom + 24, maxWidth: 480, width: "100%", alignSelf: "center" }}>
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-between gap-2">
         <ThemeToggle />
         <LangToggle />
       </div>
-      <div className="flex flex-1 flex-col justify-center py-10">
+      <div className="flex flex-1 flex-col items-center justify-center py-8">
         <div className="flex justify-center">
-          <ThemedViolitLockup variant="stacked" className="h-44 w-auto" />
+          <ThemedViolitLockup variant="stacked" className="h-40 w-auto" />
         </div>
-        <p className="mt-8 text-center text-cream/85">{en ? "Learn violin step by step, practise with a tuner and play along with an ensemble." : "Học violin từng bước, tập cùng máy lên dây và hòa tấu với cả nhóm nhạc."}</p>
-        <button type="button" className="btn btn-gold mt-8 w-full" disabled={busy} onClick={() => void login()}>
-          {busy ? t("c.loading") : en ? "Sign in or create an account" : "Đăng nhập hoặc tạo tài khoản"}
+        <p className="mt-6 max-w-xs text-center text-sm text-muted">{en ? "Learn violin step by step and play along with an ensemble." : "Học violin từng bước và hòa tấu cùng dàn nhạc của riêng bạn."}</p>
+        <button type="button" className="btn btn-gold mt-8 min-h-12 w-64" disabled={busy} onClick={() => void login()}>
+          {busy ? t("c.loading") : en ? "Sign in" : "Đăng nhập"}
         </button>
-        <p className="mt-3 text-center text-sm text-muted">{en ? "Your browser opens so you can sign in." : "Trình duyệt sẽ mở ra để bạn đăng nhập."}</p>
+        <p className="mt-3 max-w-xs text-center text-xs text-muted">{en ? "With Google, Apple or email. New here? The same button creates your account." : "Bằng Google, Apple hoặc email. Chưa có tài khoản cũng bấm nút này."}</p>
         {failed && (
           <p role="alert" className="mt-3 text-center text-sm text-rose">
             {en ? "Could not sign in. Please try again." : "Chưa đăng nhập được. Hãy thử lại."}

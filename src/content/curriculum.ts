@@ -50,7 +50,7 @@ export const LEVELS: Level[] = [
             title: "Cây đàn của bạn",
             body: [
               "Violin là nhạc cụ dây cao nhất trong họ vĩ cầm (violin – viola – cello – contrabass). Âm thanh sinh ra khi lông vĩ cọ xát làm dây rung, rung động truyền qua ngựa đàn xuống mặt đàn và được hộp cộng hưởng khuếch đại.",
-              "Hãy di chuột (hoặc chạm) vào từng bộ phận trên hình để xem tên và chức năng.",
+              "Hãy chạm vào từng bộ phận trên hình để xem tên và chức năng.",
             ],
           },
           { kind: "anim", demo: "parts" },

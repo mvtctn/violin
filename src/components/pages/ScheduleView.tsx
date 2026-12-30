@@ -30,20 +30,20 @@ export function ScheduleView({ profile, items, hist, sessions, lang, t }: Props)
         <PageTitle>
           {t("s.title1")} <span className="text-gradient">{t("s.title2")}</span>
         </PageTitle>
-        <p className="mt-2 text-muted">{t("s.intro")}</p>
+        <p className="mt-1.5 text-sm text-muted sm:text-base">{t("s.intro")}</p>
       </div>
       <PushReminderButton />
       <ScheduleEditor initial={items} />
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="card p-6">
+        <div className="card p-5 sm:p-6">
           <h2 className="font-display text-xl">{t("s.last12")}</h2>
           <p className="flex items-center gap-1.5 text-sm text-muted">
             <Icon name="flame" className="h-4 w-4 text-amber" />
-            {t("s.streakLine", { a: profile.streak, b: profile.best_streak, c: profile.daily_goal_min }).replace("🔥 ", "")}
+            {t("s.streakLine", { a: profile.streak, b: profile.best_streak, c: profile.daily_goal_min })}
           </p>
           <Heatmap data={hist} today={vnToday()} goal={profile.daily_goal_min} lang={lang} />
         </div>
-        <div className="card p-6">
+        <div className="card p-5 sm:p-6">
           <h2 className="mb-3 font-display text-xl">{t("s.recent")}</h2>
           {sessions.length ? (
             <ul className="divide-y divide-white/5 text-sm">

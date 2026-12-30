@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "@/components/art/Icons";
 import { useEffect, useRef, useState } from "react";
 import { audio, click, getAudioLatency, makeBus, playSpec, referenceTone } from "@/lib/audio/engine";
 import { Mic } from "@/lib/audio/pitch";
@@ -136,11 +137,11 @@ export function PitchExercise({ notes, tolerance, title, onScore }: { notes: str
       <div className="btn-row flex flex-wrap gap-2">
         {!running && !done && (
           <button onClick={start} className="btn btn-gold">
-            {t("x.startMic")}
+            <Icon name="mic" className="h-4 w-4" /> {t("x.startMic")}
           </button>
         )}
         <button onClick={() => referenceTone(target, 2)} className="btn btn-ghost">
-          {t("x.refNote")}
+          <Icon name="volume" className="h-4 w-4" /> {t("x.refNote")}
         </button>
         {running && (
           <button onClick={() => advance(false)} className="btn btn-ghost">
@@ -195,7 +196,7 @@ export function EarExercise({ pool, rounds, title, onScore }: { pool: string[]; 
       <p className="text-muted">{t("x.qCount", { a: Math.min(round + 1, rounds), b: rounds, c: correct })}</p>
       {!target ? (
         <button onClick={next} className="btn btn-gold">
-          {t("x.startListen")}
+          <Icon name="play" className="h-4 w-4" /> {t("x.startListen")}
         </button>
       ) : (
         <>
@@ -310,7 +311,7 @@ export function RhythmExercise({ bpm, beats, title, bowing, onScore }: { bpm: nu
       <div className="flex flex-wrap items-center gap-3">
         {phase === "idle" || phase === "done" ? (
           <button onClick={go} className="btn btn-gold">
-            ▶ {phase === "done" ? t("x.tryAgain") : t("c.start")}
+            <Icon name="play" className="h-4 w-4" /> {phase === "done" ? t("x.tryAgain") : t("c.start")}
           </button>
         ) : (
           <button type="button" onPointerDown={tap} className="touch-none grid h-28 w-28 place-items-center rounded-full bg-gradient-to-br from-gold to-amber text-xl font-bold text-ink shadow-2xl shadow-gold/40 active:scale-95">
@@ -347,7 +348,7 @@ export function QuizExercise({ questions, onScore }: { questions: MiniQ[]; onSco
       <h4 className="font-display text-2xl">{q.q}</h4>
       {q.audio && (
         <button className="btn btn-ghost" onClick={() => playSpec(q.audio!, 80)}>
-          {t("c.listen")}
+          <Icon name="volume" className="h-4 w-4" /> {t("c.listen")}
         </button>
       )}
       <div className="grid gap-2 sm:grid-cols-2">

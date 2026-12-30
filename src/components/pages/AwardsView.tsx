@@ -11,25 +11,25 @@ export function AwardsView({ st, certsOn, lang, t }: { st: LearnerState; certsOn
   const badges = badgesFor(lang);
   const passedLevels = levelsFor(lang).filter((l) => st.passedTests.has(l.id));
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
         <PageTitle>
           {t("a.title1")} <span className="text-gradient">{t("a.title2")}</span>
         </PageTitle>
-        <p className="mt-2 text-muted">{t("a.count", { a: st.badges.size, b: badges.length, xp: st.profile.xp })}</p>
+        <p className="mt-1.5 text-sm text-muted sm:text-base">{t("a.count", { a: st.badges.size, b: badges.length, xp: st.profile.xp })}</p>
       </div>
 
-      <section className="card p-6">
-        <h2 className="mb-5 font-display text-2xl">{t("a.ranks")}</h2>
-        <div className="relative flex flex-wrap justify-between gap-4">
+      <section className="card p-5 sm:p-6">
+        <h2 className="mb-4 font-display text-lg font-bold sm:text-2xl">{t("a.ranks")}</h2>
+        <div className="relative grid grid-cols-4 gap-x-2 gap-y-4 sm:flex sm:justify-between">
           {ranks.map((r, i) => {
             const reached = i <= rank.index;
             return (
-              <div key={r.title} className="flex w-24 flex-col items-center text-center">
-                <div className={`grid h-14 w-14 place-items-center rounded-full text-xl font-bold transition ${i === rank.index ? "animate-pop bg-gradient-to-br from-gold to-rose text-ink shadow-lg shadow-gold/40" : reached ? "bg-gold/30 text-gold" : "bg-white/5 text-muted"}`}>
+              <div key={r.title} className="flex min-w-0 flex-col items-center text-center sm:w-24">
+                <div className={`grid h-12 w-12 place-items-center rounded-full text-lg font-bold transition ${i === rank.index ? "animate-pop bg-gold text-ink" : reached ? "bg-gold/30 text-gold" : "bg-white/5 text-muted"}`}>
                   {i + 1}
                 </div>
-                <div className={`mt-2 text-xs font-semibold ${reached ? "" : "text-muted"}`}>{r.title}</div>
+                <div className={`mt-1.5 text-[11px] leading-tight font-semibold sm:text-xs ${reached ? "" : "text-muted"}`}>{r.title}</div>
                 <div className="text-[10px] text-muted">{r.xp} XP</div>
               </div>
             );
@@ -57,16 +57,15 @@ export function AwardsView({ st, certsOn, lang, t }: { st: LearnerState; certsOn
         </section>
       )}
 
-      <section className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {badges.map((b) => {
           const at = st.badges.get(b.id);
           return (
-            <div key={b.id} className={`card relative overflow-hidden p-5 text-center transition ${at ? "hover:-translate-y-1" : "opacity-40 grayscale"}`}>
-              {at && <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(226,180,91,.25),transparent_70%)]" />}
-              <div className={`relative mx-auto grid h-20 w-20 place-items-center rounded-full ${at ? "bg-gradient-to-br from-gold/40 to-rose/30 text-gold ring-2 ring-gold/50" : "bg-white/5 text-muted"}`}>
-                <Icon name="trophy" className="h-9 w-9" />
+            <div key={b.id} className={`card relative overflow-hidden p-4 text-center transition ${at ? "hover:-translate-y-1" : "opacity-55 grayscale"}`}>
+              <div className={`relative mx-auto grid h-14 w-14 place-items-center rounded-full ${at ? "bg-gold/20 text-gold" : "bg-white/5 text-muted"}`}>
+                <Icon name="trophy" className="h-7 w-7" />
               </div>
-              <div className="relative mt-3 font-semibold">{b.title}</div>
+              <div className="relative mt-2.5 text-sm font-semibold">{b.title}</div>
               <div className="relative text-xs text-muted">{b.desc}</div>
               {at && <div className="relative mt-2 text-[10px] text-gold">{new Date(at).toLocaleDateString(lang === "en" ? "en-US" : "vi-VN")}</div>}
             </div>

@@ -157,21 +157,21 @@ export function IntonationDrone({ compact, onActiveChange, presetRootMidi }: { c
   }, []);
 
   return (
-    <div className={`card space-y-4 ${compact ? "p-4" : "p-6"}`}>
+    <div className={`card space-y-4 ${compact ? "p-4" : "p-5 sm:p-6"}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 font-display text-xl">
+        <h2 className="flex items-center gap-2 font-display text-lg font-bold">
           <Icon name="wave" className="h-5 w-5 text-teal" /> {t("dr.title")}
         </h2>
         <button
           type="button"
           onClick={() => (playing ? stopDrone() : startDrone())}
-          className={`btn !py-2 text-sm ${playing ? "btn-ghost" : "btn-gold"}`}
+          className={`btn text-sm ${playing ? "btn-ghost" : "btn-gold"}`}
         >
           {playing ? t("c.stop") : t("dr.start")}
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
+      <div className="grid grid-cols-5 gap-2 sm:flex sm:flex-wrap">
         {ROOTS.map((r) => (
           <button
             key={r.name}
@@ -180,7 +180,7 @@ export function IntonationDrone({ compact, onActiveChange, presetRootMidi }: { c
               setRootMidi(r.midi);
               if (playing) startDrone(r.midi, withFifth, just);
             }}
-            className={`chip !px-3 !py-1.5 text-xs ${rootMidi === r.midi ? "!bg-gold !text-ink" : "hover:bg-white/10"}`}
+            className={`chip justify-center !rounded-xl !px-3 !py-2 text-sm ${rootMidi === r.midi ? "!bg-gold !text-ink" : "hover:bg-white/10"}`}
           >
             {r.name}
           </button>

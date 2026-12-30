@@ -124,7 +124,7 @@ export function PracticeStudio({
   }, [recOn, confirmStillPracticing]);
 
   const tabs: { id: TabId; label: string; icon: string; active: boolean }[] = [
-    { id: "metronome", label: t("p.metronome"), icon: "metronome", active: metroOn },
+    { id: "metronome", label: en ? "Metronome" : "Đếm nhịp", icon: "metronome", active: metroOn },
     { id: "drone", label: en ? "Drone" : "Âm nền", icon: "wave", active: droneOn },
     { id: "record", label: en ? "Record" : "Ghi âm", icon: "mic", active: recOn },
     { id: "tuner", label: en ? "Tuner" : "Lên dây", icon: "tuner", active: tunerOn },
@@ -135,7 +135,7 @@ export function PracticeStudio({
   return (
     <div className="touch-area space-y-4 pb-20 md:pb-6">
       {/* Desktop & Tablet sticky session bar */}
-      <header className="hidden rounded-3xl border border-white/10 bg-[#2A1B37] px-5 py-3 md:block">
+      <header className="hidden card px-5 py-3 md:block">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <h1 className="sr-only">{en ? "Practice Studio" : "Phòng tập"}</h1>
@@ -146,7 +146,7 @@ export function PracticeStudio({
             <button
               type="button"
               onClick={() => (timer.running ? timer.pause() : timer.start())}
-              className={`min-h-10 rounded-full px-4 text-xs font-bold ${
+              className={`min-h-10 rounded-xl px-4 text-xs font-semibold ${
                 timer.running ? "border border-white/20 bg-[#171020] text-[#F6EDDF]" : "bg-[#CFA55B] text-[#171020]"
               }`}
             >
@@ -156,9 +156,9 @@ export function PracticeStudio({
               type="button"
               disabled={saving || timer.secs < 60}
               onClick={() => void saveSession()}
-              className="min-h-10 rounded-full bg-[#5FB3A1] px-4 text-xs font-bold text-[#171020] disabled:opacity-40"
+              className="min-h-10 rounded-xl bg-[#5FB3A1] px-4 text-xs font-semibold text-[#171020] disabled:opacity-40"
             >
-              ✓ {t("p.saveSession")}
+              {t("p.saveSession")}
             </button>
             {timer.secs > 0 && (
               <button
@@ -265,9 +265,9 @@ export function PracticeStudio({
       {/* Main workspace grid */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:h-[calc(100dvh-235px)] lg:min-h-[430px] lg:grid-cols-[minmax(0,1fr)_360px]">
         {/* Left: Tabbed tools */}
-        <section className="flex min-h-[420px] flex-col rounded-3xl border border-white/10 bg-[#2A1B37] p-4">
+        <section className="flex min-h-[420px] flex-col card p-4">
           <div className="mb-4 flex items-center justify-between gap-2">
-            <div role="tablist" aria-label={en ? "Practice tools" : "Công cụ luyện tập"} className="thin-scroll flex gap-1.5 overflow-x-auto pb-0.5">
+            <div role="tablist" aria-label={en ? "Practice tools" : "Công cụ luyện tập"} className="grid flex-1 grid-cols-4 gap-1 rounded-xl bg-[#171020] p-1 sm:flex sm:flex-none">
               {tabs.map((tb) => {
                 const selected = tab === tb.id;
                 return (
@@ -280,8 +280,8 @@ export function PracticeStudio({
                       setTab(tb.id);
                       if (tb.id === "tuner") setTunerOpened(true);
                     }}
-                    className={`flex min-h-10 shrink-0 items-center gap-2 rounded-full px-4 text-xs font-semibold transition ${
-                      selected ? "bg-[#CFA55B] font-bold text-[#171020]" : "bg-[#171020] text-[#F6EDDF]/80 hover:bg-white/5"
+                    className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[11px] font-semibold transition sm:min-h-10 sm:flex-row sm:gap-2 sm:px-4 sm:text-xs ${
+                      selected ? "bg-[#CFA55B] font-bold text-[#171020]" : "text-[#F6EDDF]/80 hover:bg-white/5"
                     }`}
                   >
                     <Icon name={tb.icon} className="h-4 w-4" />
@@ -291,15 +291,6 @@ export function PracticeStudio({
                 );
               })}
             </div>
-            {/* Mobile recordings sheet trigger */}
-            <button
-              type="button"
-              onClick={() => setSheetOpen(true)}
-              className="shrink-0 rounded-full border border-[#CFA55B]/45 bg-[#171020] px-3 py-2 text-xs font-bold text-[#EED9A4] md:hidden"
-            >
-              {en ? "Recordings" : "Bản ghi"}
-              {recCount > 0 && ` (${recCount})`}
-            </button>
           </div>
 
           {/* Keep audio tools mounted so metronome + drone play simultaneously across tabs! */}
@@ -339,6 +330,12 @@ export function PracticeStudio({
 
       {/* Bottom quick strip: Today's Practice + Technique Lab card */}
       <div className="grid gap-3 md:grid-cols-[repeat(3,minmax(0,1fr))_1.15fr]">
+        <button type="button" onClick={() => setSheetOpen(true)} className="card flex w-full items-center justify-between gap-3 px-4 py-3 text-left md:hidden">
+          <span className="flex min-w-0 items-center gap-3 text-sm font-semibold">
+            <Icon name="list" className="h-5 w-5 shrink-0 text-gold" /> {en ? "My recordings" : "Bản ghi của tôi"}
+          </span>
+          <span className="chip shrink-0 tabular-nums">{recCount}</span>
+        </button>
         {[
           {
             title: en ? "D Major Scale · 72 BPM" : "Gam Rê trưởng · 72 BPM",
@@ -363,12 +360,12 @@ export function PracticeStudio({
             onClick: () => setTab("record"),
           },
         ].map((card) => (
-          <div key={card.title} className="flex items-center justify-between gap-2 rounded-2xl border border-white/10 bg-[#2A1B37] px-4 py-3">
+          <div key={card.title} className="flex items-center justify-between gap-2 card px-4 py-3">
             <div className="min-w-0">
-              <div className="truncate text-xs font-bold text-[#F6EDDF]">{card.title}</div>
-              <div className="truncate text-[11px] text-muted">{card.sub}</div>
+              <div className="truncate text-sm font-semibold text-[#F6EDDF]">{card.title}</div>
+              <div className="truncate text-xs text-muted">{card.sub}</div>
             </div>
-            <button type="button" onClick={card.onClick} className="shrink-0 rounded-full bg-[#171020] px-3 py-1.5 text-[11px] font-bold text-[#CFA55B] hover:bg-[#CFA55B] hover:text-[#171020]">
+            <button type="button" onClick={card.onClick} className="min-h-9 shrink-0 rounded-lg border border-[#CFA55B]/40 px-3 text-xs font-semibold text-[#CFA55B] hover:bg-[#CFA55B] hover:text-[#171020]">
               {en ? "Start" : "Bắt đầu"}
             </button>
           </div>
@@ -376,13 +373,13 @@ export function PracticeStudio({
 
         <Link
           href="/practice/techniques"
-          className="flex items-center justify-between gap-3 rounded-2xl border border-[#CFA55B]/35 bg-[#2A1B37] px-4 py-3 transition hover:border-[#CFA55B]"
+          className="flex items-center justify-between gap-3 card px-4 py-3 transition hover:border-[#CFA55B]"
         >
           <div className="min-w-0">
-            <div className="truncate text-xs font-bold text-[#EED9A4]">
-              {en ? "Technique Lab →" : "Phòng kỹ thuật →"}
+            <div className="truncate text-sm font-semibold text-[#F6EDDF]">
+              {en ? "Technique Lab" : "Phòng kỹ thuật"}
             </div>
-            <div className="truncate text-[11px] text-muted">
+            <div className="truncate text-xs text-muted">
               Vibrato, tremolo, trill, {en ? "harmonics" : "bồi âm"}
             </div>
           </div>
@@ -412,7 +409,7 @@ export function PracticeStudio({
             aria-label="Save session"
             className="grid h-10 w-10 place-items-center rounded-full bg-[#5FB3A1] text-xs font-bold text-[#171020] disabled:opacity-40"
           >
-            ✓
+            <Icon name="check" className="h-4 w-4" />
           </button>
           <div className="text-[11px] font-bold text-[#F6EDDF] tabular-nums">
             {totalTodayMin}/{dailyGoalMin}m
@@ -455,7 +452,7 @@ export function PracticeStudio({
               {en ? `Elapsed time (${formatMmSs(timer.secs)}) will not be saved.` : `Thời gian đã tập (${formatMmSs(timer.secs)}) sẽ không được lưu.`}
             </p>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setConfirmCancel(false)} className="rounded-full border border-white/15 px-4 py-1.5 text-xs">
+              <button type="button" onClick={() => setConfirmCancel(false)} className="rounded-xl border border-white/15 px-4 py-2.5 text-xs">
                 {en ? "Keep practicing" : "Tiếp tục tập"}
               </button>
               <button
@@ -464,7 +461,7 @@ export function PracticeStudio({
                   timer.reset();
                   setConfirmCancel(false);
                 }}
-                className="rounded-full bg-red-500 px-4 py-1.5 text-xs font-bold text-white"
+                className="rounded-xl bg-red-500 px-4 py-2.5 text-xs font-semibold text-white"
               >
                 {en ? "Discard" : "Huỷ buổi tập"}
               </button>

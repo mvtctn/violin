@@ -39,13 +39,13 @@ export function LeaderboardView({ rows, total, me, myPos, lang, t }: Props) {
         : { ring: "border-amber-700/50 bg-gradient-to-b from-amber-700/20 to-transparent", badge: "bg-amber-600 text-white", icon: "star", scale: "" };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <PageTitle>
             {t("lb.title1")} <span className="text-gradient">{t("lb.title2")}</span>
           </PageTitle>
-          <p className="mt-2 max-w-2xl text-muted">{t("lb.intro")}</p>
+          <p className="mt-1.5 max-w-2xl text-sm text-muted sm:text-base">{t("lb.intro")}</p>
           <p className="mt-1.5 text-xs text-muted">
             {t("lb.privacy")}{" "}
             <Link href="/profile" className="text-gold underline hover:text-amber">
@@ -53,18 +53,18 @@ export function LeaderboardView({ rows, total, me, myPos, lang, t }: Props) {
             </Link>
           </p>
         </div>
-        <Link href="/practice" className="btn btn-gold">
-          {t("nav.practice")} →
+        <Link href="/practice" className="btn btn-gold hidden sm:inline-flex">
+          {t("nav.practice")}
         </Link>
       </div>
 
       {/* Your Standing Banner */}
       {me && myPos && (
-        <div className="card flex flex-wrap items-center justify-between gap-4 border-gold/35 bg-gradient-to-r from-gold/12 via-rose/10 to-transparent p-5">
+        <div className="card flex flex-wrap items-center justify-between gap-4 border-gold/35 p-4 sm:p-5">
           <div className="flex items-center gap-4">
-            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gold font-display text-xl font-bold text-ink">#{myPos}</div>
+            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gold font-display text-lg font-bold text-ink">#{myPos}</div>
             <div>
-              <div className="text-xs font-semibold tracking-wider text-gold uppercase">{t("lb.yourRank")}</div>
+              <div className="text-xs text-muted">{t("lb.yourRank")}</div>
               <div className="font-display text-xl font-bold">
                 {t("lb.rankPos", { n: myPos })} <span className="text-sm font-normal text-muted">· {t("lb.ofTotal", { n: total })}</span>
               </div>
@@ -84,7 +84,7 @@ export function LeaderboardView({ rows, total, me, myPos, lang, t }: Props) {
 
       {/* Top 3 Podium */}
       {top3.length > 0 && (
-        <section className="grid gap-4 pt-2 md:grid-cols-3">
+        <section className="hidden gap-4 pt-2 md:grid md:grid-cols-3">
           {podiumOrder.map((r) => {
             const pos = rows.indexOf(r) + 1;
             const st = podiumStyle(pos);
@@ -133,7 +133,26 @@ export function LeaderboardView({ rows, total, me, myPos, lang, t }: Props) {
         {rows.length === 0 ? (
           <p className="p-8 text-center text-muted">{t("lb.empty")}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Điện thoại: mỗi người một dòng, không phải kéo ngang */}
+          <ul className="divide-y divide-white/5 md:hidden">
+            {rows.map((r, i) => (
+              <li key={i} className={`flex items-center gap-3 px-4 py-3 ${r.isMe ? "bg-gold/10" : ""}`}>
+                <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold ${i === 0 ? "bg-gold text-ink" : i === 1 ? "bg-slate-200 text-stone-900" : i === 2 ? "bg-amber-600 text-white" : "bg-white/5 text-muted"}`}>{i + 1}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="truncate font-semibold">{r.name}</span>
+                    {r.isMe && <span className="shrink-0 rounded-full bg-gold/20 px-2 py-0.5 text-[10px] text-gold">{t("lb.you")}</span>}
+                  </div>
+                  <div className="truncate text-xs text-muted">
+                    {rankForLang(r.xp, lang).title} · {t("d.days", { n: liveStreak(r) })} · {t("d.minutes", { n: r.total_minutes })}
+                  </div>
+                </div>
+                <span className="shrink-0 text-sm font-bold text-gold tabular-nums">{r.xp.toLocaleString()} XP</span>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[640px] border-collapse text-left text-sm">
               <thead className="border-b border-white/10 bg-white/[0.03] text-xs tracking-wider text-muted uppercase">
                 <tr>
@@ -200,6 +219,7 @@ export function LeaderboardView({ rows, total, me, myPos, lang, t }: Props) {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
     </div>

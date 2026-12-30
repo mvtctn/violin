@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "@/components/art/Icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { audio, Ensemble, getAudioLatency, getMasterVolume, makeBus, preloadSamples, setMasterVolume, songNeeds, type Mix } from "@/lib/audio/engine";
 import { createPlayhead } from "@/lib/audio/playhead";
@@ -370,7 +371,7 @@ export function Recorder({
         {state === "rec" && (
           <>
             <button onClick={stop} className="btn btn-ghost">
-              ■ {en ? "Stop" : "Dừng"}
+              <Icon name="stop" className="h-4 w-4" /> {en ? "Stop" : "Dừng"}
             </button>
             <span className="flex items-center gap-2 font-mono text-lg">
               <span className="h-3 w-3 animate-pulse rounded-full bg-red-500" />
@@ -391,14 +392,14 @@ export function Recorder({
                 }}
                 className="btn btn-ghost"
               >
-                {together ? (en ? "■ Stop" : "■ Dừng") : en ? "▶ Listen with the backing" : "▶ Nghe ghép với phần đệm"}
+                <Icon name={together ? "stop" : "play"} className="h-4 w-4" /> {together ? (en ? "Stop" : "Dừng") : en ? "Play with backing" : "Nghe cùng phần đệm"}
               </button>
             )}
             {blob && <RecordingReport blob={blob} audioUrl={url} song={song} />}
             <div className="btn-row flex flex-wrap gap-2">
               <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 80))} className="input max-w-xs" />
               <button onClick={save} disabled={state === "saving"} className="btn btn-gold">
-                {state === "saving" ? en ? "Saving…" : "Đang lưu…" : en ? "💾 Save recording" : "💾 Lưu bản ghi"}
+                {state === "saving" ? en ? "Saving…" : "Đang lưu…" : en ? "Save recording" : "Lưu bản ghi"}
               </button>
               <button
                 onClick={() => {

@@ -7,6 +7,10 @@ const EVERY = 6 * 3600_000;
 const ASKED = "update-asked";
 let last = 0;
 
+export const appVersion = Constants.expoConfig?.version ?? "";
+/** Ngày phát hành của nội dung đang chạy; bản vừa cài chưa cập nhật lần nào cũng có ngày. */
+export const contentDate = (): Date | null => Updates.createdAt;
+
 /** Tải sẵn nội dung mới. Lần mở ứng dụng sau mới dùng, để không cắt ngang lúc người học đang chơi. */
 async function fetchContent() {
   if (!Updates.isEnabled) return;
@@ -14,12 +18,29 @@ async function fetchContent() {
   if (r.isAvailable) await Updates.fetchUpdateAsync();
 }
 
+/** Bản APK mới hơn bản đang cài, hoặc null. iPhone luôn null vì không cài được tệp tải về. */
+async function latestApk() {
+  if (Platform.OS !== "android") return null;
+  const res = await fetch("/api/app/version");
+  if (!res.ok) throw new Error(`version ${res.status}`);
+  return newerApk(await res.json(), appVersion);
+}
+
+export type UpdateResult = { kind: "latest" } | { kind: "apk"; version: string; url: string };
+/** Bấm nút cập nhật: có bản cài mới thì trả về link tải, có nội dung mới thì tải rồi mở lại ứng dụng ngay. */
+export async function updateNow(onDownload: () => void): Promise<UpdateResult> {
+  const [apk, content] = await Promise.all([latestApk(), Updates.isEnabled ? Updates.checkForUpdateAsync() : null]);
+  if (apk) return { kind: "apk", ...apk };
+  if (!content?.isAvailable) return { kind: "latest" };
+  onDownload();
+  await Updates.fetchUpdateAsync();
+  await Updates.reloadAsync();
+  return { kind: "latest" };
+}
+
 /** Android cài ngoài cửa hàng: phần lõi đổi thì phải cài APK mới, nên mời người dùng tải. Mỗi bản chỉ hỏi một lần một ngày. */
 async function offerApk(en: boolean) {
-  if (Platform.OS !== "android") return;
-  const res = await fetch("/api/app/version");
-  if (!res.ok) return;
-  const apk = newerApk(await res.json(), Constants.expoConfig?.version ?? "");
+  const apk = await latestApk();
   if (!apk) return;
   const key = `${apk.version} ${new Date().toDateString()}`;
   if (localStorage.getItem(ASKED) === key) return;

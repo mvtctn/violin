@@ -56,12 +56,12 @@ export function DailyPlanCard({ nextLessonHref, nextLessonTitle, todayMin, daily
   return (
     <section className="card grid gap-6 p-5 sm:p-6 md:grid-cols-[1fr_240px]">
       <div className="min-w-0 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-display text-xl font-bold text-gold sm:text-2xl">{t("dp.title")}</h2>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-lg font-bold sm:text-2xl">{t("dp.title")}</h2>
             <p className="text-sm text-muted">{t("dp.subtitle")}</p>
           </div>
-          <button type="button" className="btn btn-ghost !py-2 text-sm tabular-nums" onClick={toggle}>
+          <button type="button" className="btn btn-ghost shrink-0 tabular-nums" onClick={toggle}>
             <Icon name="clock" className="h-4 w-4" />
             {running ? `${String(Math.floor(secsLeft / 60)).padStart(2, "0")}:${String(secsLeft % 60).padStart(2, "0")}` : t("dp.start")}
           </button>
@@ -75,8 +75,9 @@ export function DailyPlanCard({ nextLessonHref, nextLessonTitle, todayMin, daily
                   running && i === stepIdx ? "border-gold/50 bg-gold/10" : "border-white/10 bg-white/[0.02]"
                 }`}
               >
-                <span className="min-w-0 font-medium">
-                  {i + 1}. {item.label}
+                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-gold/20 text-xs font-bold text-gold">{i + 1}</span>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium sm:text-base">
+                  {item.label}
                 </span>
                 <span className="shrink-0 text-sm text-muted">{t("d.minutes", { n: item.mins })}</span>
               </Link>
@@ -88,12 +89,14 @@ export function DailyPlanCard({ nextLessonHref, nextLessonTitle, todayMin, daily
       <div className="space-y-4 border-t border-white/10 pt-4 md:border-t-0 md:border-l md:pt-0 md:pl-6">
         <div>
           <div className="text-sm text-muted">{t("dp.goal")}</div>
-          <div className="mt-1 font-display text-3xl font-bold tabular-nums">
-            {todayMin}/{dailyGoalMin}
+          <div className="mt-1 flex items-baseline gap-2">
+            <span className="font-display text-2xl font-bold tabular-nums">
+              {todayMin}/{dailyGoalMin}
+            </span>
+            <span className="text-sm text-muted">{t("d.minPractice")}</span>
           </div>
-          <div className="text-sm text-muted">{t("d.minPractice")}</div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
-            <div className="h-full rounded-full bg-gradient-to-r from-gold to-rose" style={{ width: `${goalPct}%` }} />
+            <div className="h-full rounded-full bg-gold" style={{ width: `${goalPct}%` }} />
           </div>
         </div>
         <div>

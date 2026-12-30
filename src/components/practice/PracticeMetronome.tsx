@@ -281,8 +281,8 @@ export function PracticeMetronome({
 
       {/* BPM controls */}
       <div className="flex items-center gap-2">
-        <button type="button" onClick={() => setBpm((b) => Math.max(30, b - 5))} className="min-h-11 rounded-full bg-[#171020] px-3 text-xs font-bold text-[#F6EDDF]">−5</button>
-        <button type="button" onClick={() => setBpm((b) => Math.max(30, b - 1))} className="min-h-11 rounded-full bg-[#171020] px-3 text-xs font-bold text-[#F6EDDF]">−1</button>
+        <button type="button" onClick={() => setBpm((b) => Math.max(30, b - 5))} className="min-h-11 w-11 shrink-0 rounded-xl bg-[#171020] text-sm font-bold text-[#F6EDDF]">−5</button>
+        <button type="button" onClick={() => setBpm((b) => Math.max(30, b - 1))} className="min-h-11 w-11 shrink-0 rounded-xl bg-[#171020] text-sm font-bold text-[#F6EDDF]">−1</button>
         <input
           type="range"
           min={30}
@@ -292,8 +292,8 @@ export function PracticeMetronome({
           onChange={(e) => setBpm(Number(e.target.value))}
           className="flex-1 accent-[#CFA55B]"
         />
-        <button type="button" onClick={() => setBpm((b) => Math.min(240, b + 1))} className="min-h-11 rounded-full bg-[#171020] px-3 text-xs font-bold text-[#F6EDDF]">+1</button>
-        <button type="button" onClick={() => setBpm((b) => Math.min(240, b + 5))} className="min-h-11 rounded-full bg-[#171020] px-3 text-xs font-bold text-[#F6EDDF]">+5</button>
+        <button type="button" onClick={() => setBpm((b) => Math.min(240, b + 1))} className="min-h-11 w-11 shrink-0 rounded-xl bg-[#171020] text-sm font-bold text-[#F6EDDF]">+1</button>
+        <button type="button" onClick={() => setBpm((b) => Math.min(240, b + 5))} className="min-h-11 w-11 shrink-0 rounded-xl bg-[#171020] text-sm font-bold text-[#F6EDDF]">+5</button>
       </div>
 
       {/* Action buttons */}
@@ -301,27 +301,27 @@ export function PracticeMetronome({
         <button
           type="button"
           onClick={on ? stop : start}
-          className={`flex min-h-12 items-center justify-center gap-2 rounded-full text-sm font-bold transition ${
+          className={`flex min-h-12 items-center justify-center gap-2 rounded-xl text-[15px] font-semibold transition ${
             on ? "border border-white/20 bg-[#171020] text-[#F6EDDF]" : "bg-[#CFA55B] text-[#171020]"
           }`}
         >
           <Icon name={on ? "stop" : "play"} className="h-4 w-4" />
-          {(on ? t("c.stop") : t("p.start")).replace(/^▶\s*/, "")}
+          {on ? t("c.stop") : t("p.start")}
         </button>
         <button
           type="button"
           onPointerDown={handleTap}
           onClick={(e) => e.detail === 0 && handleTap()}
-          className="min-h-12 touch-none rounded-full border border-[#CFA55B]/45 bg-[#171020] px-5 text-xs font-bold text-[#EED9A4]"
+          className="min-h-12 touch-none rounded-xl border border-[#CFA55B]/45 bg-[#171020] px-6 text-[15px] font-semibold text-[#EED9A4]"
         >
-          Tap (T)
+          Tap
         </button>
       </div>
 
       {/* Meter & subdivision */}
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <div className="text-[11px] font-semibold text-muted uppercase">{en ? "Meter" : "Nhịp"}</div>
+          <div className="text-xs font-semibold text-muted">{en ? "Meter" : "Nhịp"}</div>
           <div className="flex flex-wrap items-center gap-1.5">
             {([
               [2, 4],
@@ -336,7 +336,7 @@ export function PracticeMetronome({
                   setBeats(b);
                   setUnit(u);
                 }}
-                className={`rounded-full px-3 py-1 text-xs font-semibold ${beats === b && unit === u ? "bg-[#CFA55B] text-[#171020]" : "bg-[#171020] text-muted"}`}
+                className={`min-h-9 rounded-lg px-3 text-xs font-semibold ${beats === b && unit === u ? "bg-[#CFA55B] text-[#171020]" : "bg-[#171020] text-muted"}`}
               >
                 {b}/{u}
               </button>
@@ -347,12 +347,12 @@ export function PracticeMetronome({
               value={beats}
               aria-label="Custom beats"
               onChange={setBeats}
-              className="min-h-10 w-16 rounded-full border border-white/15 bg-[#171020] px-2 py-1 text-center md:min-h-0 text-xs text-[#F6EDDF]"
+              className="!min-h-9 w-12 rounded-lg border border-white/15 bg-[#171020] px-2 py-1 text-center text-xs text-[#F6EDDF]"
             />
           </div>
         </div>
         <div className="space-y-1.5">
-          <div className="text-[11px] font-semibold text-muted uppercase">{en ? "Subdivision" : "Chia phách"}</div>
+          <div className="text-xs font-semibold text-muted">{en ? "Subdivision" : "Chia phách"}</div>
           <div className="flex flex-wrap gap-1.5">
             {([
               [1, en ? "Off" : "Tắt"],
@@ -364,7 +364,7 @@ export function PracticeMetronome({
                 key={sv}
                 type="button"
                 onClick={() => setSubdiv(sv)}
-                className={`rounded-full px-3 py-1 text-xs font-semibold ${subdiv === sv ? "bg-[#5FB3A1] text-[#171020]" : "bg-[#171020] text-muted"}`}
+                className={`min-h-9 rounded-lg px-3 text-xs font-semibold ${subdiv === sv ? "bg-[#CFA55B] text-[#171020]" : "bg-[#171020] text-muted"}`}
               >
                 {lbl}
               </button>
@@ -374,12 +374,12 @@ export function PracticeMetronome({
       </div>
 
       {/* Sound, Accent, Volume */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#171020] px-4 py-2.5 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#171020] p-3 text-xs">
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => setSound("woodblock")} className={`rounded-full px-3 py-1 font-semibold ${sound === "woodblock" ? "bg-[#CFA55B] text-[#171020]" : "text-muted"}`}>
+          <button type="button" onClick={() => setSound("woodblock")} className={`min-h-9 rounded-lg px-3 font-semibold ${sound === "woodblock" ? "bg-[#CFA55B] text-[#171020]" : "text-muted"}`}>
             {en ? "Woodblock" : "Gõ gỗ"}
           </button>
-          <button type="button" onClick={() => setSound("click")} className={`rounded-full px-3 py-1 font-semibold ${sound === "click" ? "bg-[#CFA55B] text-[#171020]" : "text-muted"}`}>
+          <button type="button" onClick={() => setSound("click")} className={`min-h-9 rounded-lg px-3 font-semibold ${sound === "click" ? "bg-[#CFA55B] text-[#171020]" : "text-muted"}`}>
             Click
           </button>
         </div>
@@ -387,9 +387,9 @@ export function PracticeMetronome({
           <input type="checkbox" checked={accent} onChange={(e) => setAccent(e.target.checked)} className="accent-[#5FB3A1]" />
           <span>{en ? "Accent beat 1" : "Nhấn phách 1"}</span>
         </label>
-        <label className="flex items-center gap-2">
-          <span className="text-muted">{en ? "Vol" : "Âm"}</span>
-          <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(e) => setVolume(Number(e.target.value))} className="w-20 accent-[#CFA55B]" />
+        <label className="flex w-full items-center gap-3 sm:w-auto">
+          <span className="text-muted">{en ? "Volume" : "Âm lượng"}</span>
+          <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(e) => setVolume(Number(e.target.value))} className="min-w-0 flex-1 accent-[#CFA55B] sm:w-20 sm:flex-none" />
         </label>
       </div>
 

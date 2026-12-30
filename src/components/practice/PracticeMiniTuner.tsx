@@ -87,7 +87,7 @@ export function PracticeMiniTuner({ onActiveChange }: { onActiveChange?: (on: bo
         <button
           type="button"
           onClick={() => void toggle()}
-          className={`mt-3 min-h-11 rounded-full px-6 text-xs font-bold ${on ? "border border-white/20 text-[#F6EDDF]" : "bg-[#CFA55B] text-[#171020]"}`}
+          className={`mt-3 min-h-11 rounded-xl px-6 text-xs font-semibold ${on ? "border border-white/20 text-[#F6EDDF]" : "bg-[#CFA55B] text-[#171020]"}`}
         >
           {on ? (en ? "Stop mic" : "Tắt micro") : en ? "Start mic" : "Mở micro"}
         </button>

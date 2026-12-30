@@ -213,9 +213,9 @@ const ALIGN: Record<string, string> = { start: "flex-start", end: "flex-end", ce
 /** Lớp dựng sẵn trong globals.css */
 const NAMED: Record<string, (light: boolean) => { box?: Style; text?: Style; display?: Resolved["display"] }> = {
   "origin-left": () => ({ box: { transformOrigin: "0% 50%" } }), // thanh tiến trình kéo giãn từ mép trái
-  card: (l) => ({ box: { backgroundColor: l ? "#fffdf9" : "#ffffff0a", borderWidth: 1, borderColor: l ? "#1f17271a" : "#ffffff14", borderRadius: 18 } }),
+  card: (l) => ({ box: { backgroundColor: l ? "#fffdf9" : "#ffffff0a", borderWidth: 1, borderColor: l ? "#1f17271a" : "#ffffff14", borderRadius: 16 } }),
   btn: () => ({
-    box: { alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 999, paddingVertical: 10, paddingHorizontal: 18, maxWidth: "100%" },
+    box: { alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 18, maxWidth: "100%" },
     text: { fontSize: 15, fontWeight: "600", lineHeight: 20, textAlign: "center" },
     display: "inline-flex",
   }),
@@ -227,7 +227,7 @@ const NAMED: Record<string, (light: boolean) => { box?: Style; text?: Style; dis
     display: "inline-flex",
   }),
   input: (l) => ({
-    box: { width: "100%", borderRadius: 14, borderWidth: 1, borderColor: l ? "#1f17272e" : "#ffffff24", backgroundColor: l ? "#ffffff" : "#00000040", paddingVertical: 10, paddingHorizontal: 16 },
+    box: { width: "100%", borderRadius: 12, borderWidth: 1, borderColor: l ? "#1f17272e" : "#ffffff24", backgroundColor: l ? "#ffffff" : "#00000040", paddingVertical: 10, paddingHorizontal: 14 },
   }),
   "text-gradient": (l) => ({ text: { color: palette(l).gold } }),
   "font-display": () => ({ text: { letterSpacing: -0.2 } }),

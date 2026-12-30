@@ -187,7 +187,7 @@ export function ProfileForm({
   return (
     <div className="space-y-5">
       {/* Header identity card */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-white/10 bg-plum p-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 card p-5">
         <div className="flex items-center gap-4">
           <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-gold bg-night">
             {avatarData ? (
@@ -201,7 +201,7 @@ export function ProfileForm({
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-display text-2xl font-bold text-cream">{displayName || t("pr.title")}</h1>
+              <h1 className="font-display text-xl font-bold text-cream sm:text-2xl">{displayName || t("pr.title")}</h1>
               <span className="rounded-full bg-gold/20 px-2.5 py-0.5 text-[11px] font-semibold text-gold-light">
                 {teacherApproved ? t("nav.roleTeacher") : t("nav.roleStudent")}
               </span>
@@ -215,7 +215,7 @@ export function ProfileForm({
             await signOutEverywhere();
             router.replace("/login?logged_out=1");
           }}
-          className="rounded-full border border-white/15 px-4 py-1.5 text-xs font-medium text-cream hover:bg-white/10"
+          className="btn btn-ghost !px-4 !py-2 text-sm"
         >
           {t("nav.logout")}
         </button>
@@ -240,7 +240,7 @@ export function ProfileForm({
       </div>
 
       {/* Body */}
-      <div className="rounded-3xl border border-white/10 bg-plum p-5 sm:p-6">
+      <div className="card p-5 sm:p-6">
         {tab === "profile" && (
           <div className="space-y-6">
             <AvatarPicker value={avatarData} displayName={displayName} onChange={setAvatarData} />
@@ -254,11 +254,11 @@ export function ProfileForm({
                 [t("lb.colBadges"), badgesCount, "var(--color-rose)"],
                 [t("pf.statCerts"), certsCount, "var(--color-teal)"],
               ].map(([lbl, val, col]) => (
-                <div key={String(lbl)} className="rounded-2xl bg-night p-3 text-center">
+                <div key={String(lbl)} className="rounded-xl bg-night p-3 text-center">
                   <div className="font-display text-xl font-bold tabular-nums" style={{ color: String(col) }}>
                     {val}
                   </div>
-                  <div className="mt-0.5 text-[10px] tracking-wider text-muted uppercase">{lbl}</div>
+                  <div className="mt-0.5 text-xs text-muted">{lbl}</div>
                 </div>
               ))}
             </div>
@@ -324,7 +324,7 @@ export function ProfileForm({
               </div>
             </div>
 
-            <button disabled={busy} onClick={() => void saveAll()} className="rounded-full bg-gold px-6 py-2 text-sm font-bold text-night">
+            <button disabled={busy} onClick={() => void saveAll()} className="rounded-xl bg-gold px-5 py-3 text-sm font-semibold text-night">
               {t("pr.save")}
             </button>
           </div>
@@ -335,7 +335,7 @@ export function ProfileForm({
             {studentClasses.length === 0 ? (
               <div className="py-8 text-center text-sm text-muted">
                 <p>{t("pf.noClasses")}</p>
-                <Link href="/classes" className="mt-3 inline-block rounded-full bg-gold px-5 py-2 text-xs font-bold text-night">
+                <Link href="/classes" className="mt-3 inline-block rounded-xl bg-gold px-5 py-2.5 text-xs font-semibold text-night">
                   {t("ob.enterCode")}
                 </Link>
               </div>
@@ -417,7 +417,7 @@ export function ProfileForm({
               <span className="text-xs text-muted">{t("pf.contactNote")}</span>
               <input value={contactNote} onChange={(e) => setContactNote(e.target.value.slice(0, 240))} className="input mt-1 bg-night" />
             </label>
-            <button disabled={busy} onClick={() => void saveAll()} className="rounded-full bg-gold px-6 py-2 text-sm font-bold text-night">
+            <button disabled={busy} onClick={() => void saveAll()} className="rounded-xl bg-gold px-5 py-3 text-sm font-semibold text-night">
               {t("pr.save")}
             </button>
           </div>
@@ -453,11 +453,11 @@ export function ProfileForm({
               <div className="mb-2 text-sm font-semibold">{t("pf.roleSwitch")}</div>
               <div className="flex flex-wrap gap-2">
                 {!teacherApproved ? (
-                  <Link href="/teach/apply" className="rounded-full bg-gold px-4 py-1.5 text-xs font-bold text-night">
+                  <Link href="/teach/apply" className="rounded-xl bg-gold px-4 py-2.5 text-xs font-semibold text-night">
                     {t("pf.switchTeacher")}
                   </Link>
                 ) : (
-                  <button type="button" onClick={() => void stopTeaching()} className="rounded-full border border-white/20 px-4 py-1.5 text-xs font-semibold text-cream">
+                  <button type="button" onClick={() => void stopTeaching()} className="rounded-xl border border-white/20 px-4 py-2.5 text-xs font-semibold text-cream">
                     {t("pf.switchStudent")}
                   </button>
                 )}
@@ -467,7 +467,7 @@ export function ProfileForm({
               )}
             </div>
 
-            <button disabled={busy} onClick={() => void saveAll()} className="rounded-full bg-gold px-6 py-2 text-sm font-bold text-night">
+            <button disabled={busy} onClick={() => void saveAll()} className="rounded-xl bg-gold px-5 py-3 text-sm font-semibold text-night">
               {t("pr.save")}
             </button>
           </div>
@@ -497,7 +497,7 @@ export function ProfileForm({
               <span className="text-sm">{t("pf.showCerts")}</span>
               <input type="checkbox" checked={showCerts} onChange={(e) => setShowCerts(e.target.checked)} className="h-5 w-5 accent-gold" />
             </label>
-            <button disabled={busy} onClick={() => void saveAll()} className="rounded-full bg-gold px-6 py-2 text-sm font-bold text-night">
+            <button disabled={busy} onClick={() => void saveAll()} className="rounded-xl bg-gold px-5 py-3 text-sm font-semibold text-night">
               {t("pr.save")}
             </button>
           </div>
@@ -513,7 +513,7 @@ export function ProfileForm({
               <p className="mt-1 text-xs text-muted">{t("pf.exportDesc")}</p>
               <a
                 href="/api/profile/export"
-                className="mt-3 inline-block rounded-full border border-teal/50 bg-teal/15 px-4 py-2 text-xs font-semibold text-teal hover:bg-teal/25"
+                className="mt-3 inline-block rounded-xl border border-teal/50 bg-teal/15 px-4 py-2 text-xs font-semibold text-teal hover:bg-teal/25"
               >
                 {t("pf.exportBtn")}
               </a>
@@ -530,7 +530,7 @@ export function ProfileForm({
                 type="button"
                 disabled={busy || !["XOÁ", "XOA", "DELETE"].includes(delText.trim().toUpperCase())}
                 onClick={() => void deleteAccount()}
-                className="mt-3 rounded-full bg-red-500/80 px-5 py-2 text-xs font-bold text-white disabled:opacity-35"
+                className="mt-3 rounded-xl bg-red-500/80 px-5 py-2.5 text-xs font-semibold text-white disabled:opacity-35"
               >
                 {t("pf.deleteBtn")}
               </button>

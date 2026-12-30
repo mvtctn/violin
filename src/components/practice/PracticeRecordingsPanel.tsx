@@ -203,7 +203,7 @@ export function PracticeRecordingsPanel({
   const pct = Math.min(100, Math.round((usedBytes / Math.max(1, quotaBytes)) * 100));
 
   return (
-    <div className="flex h-full flex-col rounded-3xl border border-white/10 bg-[#2A1B37] p-4">
+    <div className="flex h-full flex-col card p-4">
       {/* Hidden shared audio element */}
       <audio
         ref={audioRef}
@@ -273,7 +273,7 @@ export function PracticeRecordingsPanel({
                 : en ? "No matching recordings." : "Không có bản ghi phù hợp."}
             </p>
             {items.length === 0 && (
-              <button type="button" onClick={onGoRecord} className="rounded-full bg-[#CFA55B] px-4 py-1.5 text-xs font-bold text-[#171020]">
+              <button type="button" onClick={onGoRecord} className="rounded-xl bg-[#CFA55B] px-4 py-2.5 text-xs font-semibold text-[#171020]">
                 {en ? "Record your first take" : "Ghi bản đầu tiên"}
               </button>
             )}
@@ -453,8 +453,8 @@ export function PracticeRecordingsPanel({
             <h3 className="font-display text-lg font-bold">{en ? "Rename recording" : "Đổi tên bản ghi"}</h3>
             <input value={renameVal} onChange={(e) => setRenameVal(e.target.value.slice(0, 80))} className="input bg-[#171020] text-sm" />
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setRenameItem(null)} className="rounded-full border border-white/15 px-4 py-1.5 text-xs">{en ? "Cancel" : "Huỷ"}</button>
-              <button type="button" disabled={busy} onClick={() => void confirmRename()} className="rounded-full bg-[#CFA55B] px-4 py-1.5 text-xs font-bold text-[#171020]">{en ? "Save" : "Lưu"}</button>
+              <button type="button" onClick={() => setRenameItem(null)} className="rounded-xl border border-white/15 px-4 py-2.5 text-xs">{en ? "Cancel" : "Huỷ"}</button>
+              <button type="button" disabled={busy} onClick={() => void confirmRename()} className="rounded-xl bg-[#CFA55B] px-4 py-2.5 text-xs font-semibold text-[#171020]">{en ? "Save" : "Lưu"}</button>
             </div>
           </div>
         </div>
@@ -467,8 +467,8 @@ export function PracticeRecordingsPanel({
             <h3 className="font-display text-lg font-bold text-[#F6EDDF]">{en ? "Delete recording?" : "Xoá bản ghi này?"}</h3>
             <p className="text-xs text-muted">{deleteItem.title}</p>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setDeleteItem(null)} className="rounded-full border border-white/15 px-4 py-1.5 text-xs">{en ? "Cancel" : "Huỷ"}</button>
-              <button type="button" disabled={busy} onClick={() => void confirmDelete()} className="rounded-full bg-red-500 px-4 py-1.5 text-xs font-bold text-white">{t("p.delete")}</button>
+              <button type="button" onClick={() => setDeleteItem(null)} className="rounded-xl border border-white/15 px-4 py-2.5 text-xs">{en ? "Cancel" : "Huỷ"}</button>
+              <button type="button" disabled={busy} onClick={() => void confirmDelete()} className="rounded-xl bg-red-500 px-4 py-2.5 text-xs font-semibold text-white">{t("p.delete")}</button>
             </div>
           </div>
         </div>
@@ -484,8 +484,8 @@ export function PracticeRecordingsPanel({
             </p>
             <input value={recitalTitle} onChange={(e) => setRecitalTitle(e.target.value.slice(0, 80))} className="input bg-[#171020] text-sm" />
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setRecitalItem(null)} className="rounded-full border border-white/15 px-4 py-1.5 text-xs">{en ? "Cancel" : "Huỷ"}</button>
-              <button type="button" disabled={busy} onClick={() => void createRecital()} className="rounded-full bg-[#CFA55B] px-4 py-1.5 text-xs font-bold text-[#171020]">{en ? "Create" : "Tạo"}</button>
+              <button type="button" onClick={() => setRecitalItem(null)} className="rounded-xl border border-white/15 px-4 py-2.5 text-xs">{en ? "Cancel" : "Huỷ"}</button>
+              <button type="button" disabled={busy} onClick={() => void createRecital()} className="rounded-xl bg-[#CFA55B] px-4 py-2.5 text-xs font-semibold text-[#171020]">{en ? "Create" : "Tạo"}</button>
             </div>
           </div>
         </div>

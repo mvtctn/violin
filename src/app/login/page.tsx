@@ -31,9 +31,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <p className="font-display text-3xl italic text-cream/90">{t("lg.quote")}</p>
         </div>
       </section>
-      <section className="flex items-center justify-center p-6">
-        <div className="w-full max-w-md">
-          <div className="mb-10 flex items-center justify-between">
+      <section className="flex flex-col items-center p-6">
+          <div className="flex w-full max-w-sm items-center justify-between">
             <Link href="/" className="inline-flex items-center gap-2 text-muted hover:text-cream">
               {t("lg.home")}
             </Link>
@@ -42,11 +41,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               <LangToggle compact />
             </div>
           </div>
-          <div className="mb-6 flex justify-center lg:justify-start">
-            <ThemedViolitLockup variant="stacked" className="h-36 w-auto" />
+          <div className="flex w-full max-w-sm flex-1 flex-col justify-center py-8">
+          <div className="mb-5 flex justify-center">
+            <ThemedViolitLockup variant="stacked" className="h-32 w-auto" />
           </div>
           <h1 className="sr-only">{t("lg.welcome")} Violit</h1>
-          <p className="mb-6 text-sm text-muted">{t("lg.desc")}</p>
+          <p className="mx-auto mb-6 max-w-xs text-center text-sm text-balance text-muted">{t("lg.desc")}</p>
           <LoginForm next={next} apple={apple} problem={sp.apple === "failed" ? "lg.appleErr" : sp.apple === "closed" ? "lg.signupsClosed" : null} />
         </div>
       </section>

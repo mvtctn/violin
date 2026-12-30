@@ -7,8 +7,8 @@ import { EnsembleLibrary } from "@/app/(app)/ensemble/library";
 export function EnsembleView({ songs, initial, t }: { songs: SongInfo[]; initial: Song | null | undefined; t: TFn }) {
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {/* data-app-roomy: ứng dụng điện thoại bỏ dòng này trên màn hình thấp, vì thanh đầu trang đã có tên */}
-      <div data-app-roomy className="mb-2 flex shrink-0 items-center justify-between gap-2">
+      {/* data-web-only: thanh đầu trang của ứng dụng điện thoại đã có tên */}
+      <div data-web-only className="mb-2 flex shrink-0 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <PageTitle className="font-display truncate text-xl font-bold sm:text-2xl">
             {t("e.title1")} <span className="text-gradient">{t("e.title2")}</span>

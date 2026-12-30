@@ -16,24 +16,28 @@ export function ChallengesView({ weekDays, league, t }: { weekDays: number; leag
         <PageTitle>
           {t("ch.page1")} <span className="text-gradient">{t("ch.page2")}</span>
         </PageTitle>
-        <p className="mt-2 max-w-2xl text-muted">{t("ch.intro")}</p>
+        <p className="mt-1.5 max-w-2xl text-sm text-muted sm:text-base">{t("ch.intro")}</p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
         {challenges.map((c) => (
-          <Link key={c.title} href={c.href} className="card space-y-3 p-5 transition hover:border-gold/40">
-            <Icon name="trophy" className="h-6 w-6 text-gold" />
-            <div className="font-semibold">{c.title}</div>
+          <Link key={c.title} href={c.href} className="card space-y-3 p-4 transition hover:border-gold/40 sm:p-5">
+            <div className="flex items-center gap-3">
+              <Icon name="trophy" className="h-5 w-5 shrink-0 text-gold" />
+              <span className="min-w-0 flex-1 font-semibold">{c.title}</span>
+              <span className="shrink-0 text-sm text-muted tabular-nums">
+                {c.progress}/{c.target}
+              </span>
+            </div>
             <div className="h-2 overflow-hidden rounded-full bg-white/10">
               <div className="h-full rounded-full bg-gradient-to-r from-gold to-teal" style={{ width: `${(c.progress / c.target) * 100}%` }} />
             </div>
-            <div className="text-xs text-muted">{c.progress} / {c.target}</div>
           </Link>
         ))}
       </div>
 
       {league && <div className="card space-y-3 p-5">
-        <h2 className="font-display text-xl text-gold">{t("ch.leagueTitle")}</h2>
+        <h2 className="font-display text-lg font-bold">{t("ch.leagueTitle")}</h2>
         <ul className="divide-y divide-white/5 text-sm">
           {league.map((r, i) => (
             <li key={i} className="flex items-center justify-between py-2">

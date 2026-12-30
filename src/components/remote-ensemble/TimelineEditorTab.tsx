@@ -353,13 +353,13 @@ export function TimelineEditorTab({
   return (
     <div className="space-y-3">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-[#2A1B37] px-3 py-2 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 card px-3 py-2 text-xs">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={previewing || clips.length === 0}
             onClick={() => void renderPreview()}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#CFA55B] px-4 font-bold text-[#171020] disabled:opacity-40"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#CFA55B] px-4 font-semibold text-[#171020] disabled:opacity-40"
           >
             <Icon name="play" className="h-3.5 w-3.5" />
             {previewing ? (en ? "Rendering..." : "Đang trộn...") : en ? "Preview Mix" : "Nghe bản trộn"}
@@ -551,7 +551,7 @@ export function TimelineEditorTab({
         </div>
 
         {/* FX & Selected Clip Inspector */}
-        <div className="space-y-3 rounded-3xl border border-white/10 bg-[#2A1B37] p-4 text-xs">
+        <div className="space-y-3 card p-4 text-xs">
           <div className="font-display text-base font-bold text-[#EED9A4]">
             {en ? "Track FX & Mix" : "Hiệu ứng bè & Mix"}
           </div>

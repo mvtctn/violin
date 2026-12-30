@@ -277,7 +277,7 @@ export function RecordPartTab({
       </div>
 
       {/* Controls */}
-      <div className="grid gap-3 rounded-3xl border border-white/10 bg-[#2A1B37] p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 card p-4 sm:grid-cols-2 lg:grid-cols-4">
         <label className="space-y-1 text-xs text-muted">
           <span>{en ? "Part to record" : "Bè cần thu"}</span>
           <select value={partId} onChange={(e) => setPartId(e.target.value)} className="input bg-[#171020] text-sm">
@@ -347,7 +347,7 @@ export function RecordPartTab({
       )}
 
       {/* VU Meter + Big Record button */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-white/10 bg-[#2A1B37] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 card p-5">
         <div className="min-w-[180px] flex-1 space-y-2">
           <div className="flex items-center justify-between text-xs text-muted">
             <span>VU Meter</span>
@@ -365,14 +365,14 @@ export function RecordPartTab({
               type="button"
               disabled={!canRecord || !partId}
               onClick={() => void startRec()}
-              className="flex min-h-12 items-center gap-2 rounded-full bg-[#CFA55B] px-6 text-sm font-bold text-[#171020] disabled:opacity-40"
+              className="flex min-h-12 items-center gap-2 rounded-xl bg-[#CFA55B] px-6 text-sm font-semibold text-[#171020] disabled:opacity-40"
             >
               <span className="h-3 w-3 rounded-full bg-red-600" />
               {en ? "Start Recording" : "Bắt đầu thu"}
             </button>
           )}
           {state === "rec" && (
-            <button type="button" onClick={stopRec} className="flex min-h-12 items-center gap-2 rounded-full bg-red-500 px-6 text-sm font-bold text-white">
+            <button type="button" onClick={stopRec} className="flex min-h-12 items-center gap-2 rounded-xl bg-red-500 px-6 text-sm font-semibold text-white">
               <Icon name="stop" className="h-4 w-4" />
               {Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")}
             </button>
@@ -390,7 +390,7 @@ export function RecordPartTab({
       <TakeQueuePanel queue={queue} />
 
       {/* Takes list for selected part */}
-      <div className="space-y-2 rounded-3xl border border-white/10 bg-[#2A1B37] p-4">
+      <div className="space-y-2 card p-4">
         <h3 className="font-display text-lg font-bold text-[#F6EDDF]">
           {en ? `Takes (${partTakes.length})` : `Các lần thu (${partTakes.length})`}
         </h3>

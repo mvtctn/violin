@@ -8,7 +8,7 @@ const TITLES = {
   ensemble: ["Hòa tấu", "Ensemble"],
   more: ["Thêm", "More"],
   tuner: ["Lên dây", "Tuner"],
-  metronome: ["Máy đếm nhịp", "Metronome"],
+  metronome: ["Đếm nhịp", "Metronome"],
   sheet: ["Bản nhạc", "Sheet music"],
   techniques: ["Kỹ thuật", "Techniques"],
   intonation: ["Cao độ", "Intonation"],

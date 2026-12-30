@@ -6,9 +6,9 @@ appId: app.vigebit.violin
     clearState: true
     clearKeychain: true
     permissions: { all: allow }
-- extendedWaitUntil: { visible: "Sign in or create an account", timeout: 240000 }
+- extendedWaitUntil: { visible: "Sign in", timeout: 240000 }
 - takeScreenshot: 01-login
-- tapOn: "Sign in or create an account"
+- tapOn: "Sign in"
 # Hộp hỏi của iOS trước khi mở trang đăng nhập
 - runFlow:
     when: { platform: iOS }

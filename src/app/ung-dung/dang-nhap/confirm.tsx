@@ -21,11 +21,11 @@ export function ConfirmApp({ challenge, state, en }: { challenge: string; state:
   return (
     <>
       {back ? (
-        <a href={back} className="btn btn-gold mt-6 w-full">
+        <a href={back} className="btn btn-gold mt-5 min-h-12 w-full">
           {en ? "Back to the app" : "Quay lại ứng dụng"}
         </a>
       ) : (
-        <button type="button" onClick={go} disabled={busy} className="btn btn-gold mt-6 w-full">
+        <button type="button" onClick={go} disabled={busy} className="btn btn-gold mt-5 min-h-12 w-full">
           {en ? "Continue" : "Tiếp tục"}
         </button>
       )}

@@ -371,19 +371,19 @@ export function ViolinHero({ songs, initial }: { songs: SongInfo[]; initial: Son
       {/* Controls Bar */}
       <div className="card flex flex-wrap items-center justify-between gap-4 p-4">
         <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto">
-          <label className="text-sm font-semibold text-muted">{t("hr.pickSong")}:</label>
-          <select value={songId} disabled={playing} onChange={(e) => {
+          <label className="hidden text-sm font-semibold text-muted sm:block">{t("hr.pickSong")}</label>
+          <select aria-label={t("hr.pickSong")} value={songId} disabled={playing} onChange={(e) => {
             setSongId(e.target.value);
             void open(e.target.value);
           }} className="input min-w-0 sm:!w-auto sm:max-w-xs">
             {options}
           </select>
         </div>
-        <div className="flex flex-wrap items-center gap-4">
-          <label className="flex items-center gap-2 text-sm">
+        <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-3 sm:w-auto">
+          <label className="flex w-full items-center gap-3 text-sm sm:w-auto">
             <span className="text-muted">{t("pa.tempo")}</span>
-            <input type="range" min={Math.round(song.bpm * 0.5)} max={Math.round(song.bpm * 1.2)} value={tempo} disabled={playing} onChange={(e) => setTempo(Number(e.target.value))} className="accent-[#e2b45b]" />
-            <b className="w-16">{tempo} BPM</b>
+            <input type="range" min={Math.round(song.bpm * 0.5)} max={Math.round(song.bpm * 1.2)} value={tempo} disabled={playing} onChange={(e) => setTempo(Number(e.target.value))} className="min-w-0 flex-1 accent-[#e2b45b]" />
+            <b className="w-20 text-right tabular-nums">{tempo} BPM</b>
           </label>
           <label className="flex cursor-pointer items-center gap-2 text-sm">
             <input type="checkbox" checked={guideViolin} disabled={playing} onChange={(e) => setGuideViolin(e.target.checked)} className="accent-[#e2b45b]" />
@@ -439,21 +439,21 @@ export function ViolinHero({ songs, initial }: { songs: SongInfo[]; initial: Son
             className="block h-[320px] w-full bg-[#110c16] sm:h-[400px] lg:h-[440px] xl:h-[480px]" />
           {!playing && !summary && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[#110c16]/80 p-6 text-center text-[#F6EDDF] backdrop-blur-sm">
-              <h2 className="font-display text-3xl font-bold">{song.title}</h2>
+              <h2 className="font-display text-xl font-bold sm:text-3xl">{song.title}</h2>
               <p className="max-w-md text-sm text-[#F6EDDF]/85">{song.description}</p>
               {(loading || failed) && <p role="status" className="text-sm text-[#F6EDDF]/85">{loading ? t("c.loading") : t("c.errGeneric")}</p>}
               <div className="btn-row flex flex-wrap justify-center gap-3">
-                <button disabled={loading} onClick={() => start(true)} className="btn btn-gold !px-6 !py-3">
-                  {t("hr.start")}
+                <button disabled={loading} onClick={() => start(true)} className="btn btn-gold">
+                  <Icon name="mic" className="h-4 w-4" /> {t("hr.start")}
                 </button>
-                <button disabled={loading} onClick={() => start(false)} className="btn btn-ghost !px-5 !py-3">
+                <button disabled={loading} onClick={() => start(false)} className="btn btn-ghost">
                   {t("hr.startNoMic")}
                 </button>
               </div>
               <p className="text-xs text-[#F6EDDF]/75">
                 {en
-                  ? "Tip: In No-Mic mode, tap the 4 lanes or the string buttons below, or press keys 1–4."
-                  : "Mẹo: Ở chế độ Không micro, chạm vào 4 cột dây hoặc 4 nút bên dưới, hoặc nhấn phím 1–2–3–4."}
+                  ? "Without the mic, tap the lanes in time."
+                  : "Không dùng micro thì chạm vào cột dây đúng nhịp."}
               </p>
             </div>
           )}
