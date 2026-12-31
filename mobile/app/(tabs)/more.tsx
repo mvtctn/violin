@@ -39,6 +39,9 @@ export default function More() {
       <p className="mt-8 text-sm text-muted">
         {en ? "Sounds" : "Nguồn âm thanh"}: VSCO 2 CE (CC0), Salamander Grand Piano – Alexander Holm (CC-BY 3.0), FluidR3 (MIT), OpenAIR (CC-BY)
       </p>
+      <a href="https://github.com/mvtctn/violin/blob/main/THIRD_PARTY.md" target="_blank" rel="noopener" className="inline-flex min-h-11 items-center self-start text-sm text-muted underline">
+        {en ? "Music sources and licences" : "Nguồn bản nhạc và giấy phép"}
+      </a>
     </Screen>
   );
 }

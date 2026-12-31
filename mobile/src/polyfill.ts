@@ -4,7 +4,7 @@
  */
 import "expo-sqlite/localStorage/install";
 import * as Clipboard from "expo-clipboard";
-import { AppState, Dimensions, Linking, Share } from "react-native";
+import { AppState, Dimensions, Linking, Platform, Share } from "react-native";
 import * as RNAudio from "react-native-audio-api";
 import { SITE } from "./config";
 import { offlineSongs } from "./lib/offline-songs";
@@ -84,6 +84,7 @@ g.ResizeObserver = class {
   private timer = 0;
   constructor(private cb: (entries: unknown[], o: unknown) => void) {}
   private look = () => {
+    if (doc.hidden) return; // chạy nền thì không ai nhìn, nhường máy cho âm thanh
     let moved = false;
     for (const [el, old] of this.seen) {
       const r = el.getBoundingClientRect?.();
@@ -115,6 +116,7 @@ g.IntersectionObserver = class {
     this.margin = parseFloat(o?.rootMargin ?? "0") || 0;
   }
   private look = () => {
+    if (doc.hidden) return;
     const h = Dimensions.get("window").height;
     const out: { isIntersecting: boolean; target: Measurable }[] = [];
     for (const [el, old] of this.seen) {
@@ -185,7 +187,16 @@ proto.createDynamicsCompressor = compressor;
 proto.addEventListener = function (this: { onstatechange: (() => void) | null }, type: string, fn: () => void) {
   if (type === "statechange") this.onstatechange = fn;
 };
-g.AudioContext = RNAudio.AudioContext;
+/**
+ * iPhone: "interactive" xin bộ đệm 128 mẫu (chưa tới 3 ms). Khi ứng dụng chạy nền, iOS giảm tốc bộ xử lý nên không kịp
+ * tính từng mẩu ngắn như vậy và tiếng bị rè. "balanced" là 1024 mẫu (khoảng 21 ms), độ trễ này đã được trừ khi vẽ con trỏ và chấm nhịp.
+ */
+class AppAudioContext extends RNAudio.AudioContext {
+  constructor(o?: ConstructorParameters<typeof RNAudio.AudioContext>[0]) {
+    super(Platform.OS === "ios" ? { ...o, latencyHint: "balanced" } : o);
+  }
+}
+g.AudioContext = AppAudioContext;
 g.OfflineAudioContext = RNAudio.OfflineAudioContext;
 
 installMedia();

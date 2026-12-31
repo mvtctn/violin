@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
+import { CLASSES_OPEN } from "@/lib/classes-open";
 import { getLang, urlLang } from "@/i18n/server";
-import { PublicFooter, PublicHeader } from "@/components/PublicShell";
+import { LegalPage, type LegalSection } from "@/components/LegalPage";
 import { alternates } from "@/lib/seo";
-
-/** Nơi nhận câu hỏi về dữ liệu. App Store và Google Play đều đòi phải có. */
-const CONTACT_EMAIL = "info@vigebit.com";
 
 export async function generateMetadata(): Promise<Metadata> {
   const en = (await getLang()) === "en";
@@ -17,9 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-type Section = [title: string, items: (string | [label: string, text: string])[]];
-
-const VI: Section[] = [
+const VI: LegalSection[] = [
   [
     "Tóm tắt",
     [
@@ -38,6 +34,7 @@ const VI: Section[] = [
       ["Bản ghi âm", "Các bản bạn chọn lưu, nộp cho lớp hoặc góp vào hòa tấu từ xa, kèm nhận xét về bản ghi."],
       ["Lớp học và hòa tấu", "Lớp bạn tham gia, bài nộp, bình luận, điểm danh và tin nhắn trong phòng trực tiếp."],
       ["Giáo viên đăng ký xác minh", "Thông tin trong đơn và tệp bằng cấp bạn gửi."],
+      ["Báo cáo và chặn", "Báo cáo bạn gửi và danh sách người bạn đã chặn."],
       ["Vận hành", "Nhật ký gửi email (địa chỉ được mã hóa một chiều), địa chỉ nhận thông báo đẩy nếu bạn bật nhắc tập, và số lần thao tác để chống lạm dụng."],
     ],
   ],
@@ -73,6 +70,7 @@ const VI: Section[] = [
       ["Vigebit", "Đăng nhập, chạy máy chủ và lưu dữ liệu."],
       ["Google", "Đăng nhập bằng Google nếu bạn chọn. Phòng trực tiếp dùng máy chủ của Google để các máy tìm thấy nhau, nên Google nhận địa chỉ IP."],
       ["Apple", "Đăng nhập bằng Apple nếu bạn chọn. Bạn có thể giấu email thật. Khi bạn xóa tài khoản, Violit báo Apple hủy quyền đăng nhập."],
+      ["Expo", "Ứng dụng điện thoại hỏi máy chủ của Expo xem có nội dung mới không, nên Expo nhận địa chỉ IP, loại máy và phiên bản ứng dụng."],
       ["Google Analytics", "Chỉ có trên web và chỉ chạy khi bạn đồng ý. Không gửi tên, email hay bản ghi âm, không dùng cho quảng cáo. Đổi lựa chọn ở “Cài đặt cookie” cuối trang."],
       ["Resend", "Gửi email."],
       ["Anthropic", "Khi bạn đồng ý dùng Giáo viên AI, Violit gửi số liệu phân tích và tên bài nhạc. Âm thanh, tên và email không được gửi."],
@@ -101,7 +99,7 @@ const VI: Section[] = [
       "Violit giữ dữ liệu cho tới khi bạn xóa. Bạn xóa được từng bản ghi âm, hoặc xóa toàn bộ tài khoản trong Hồ sơ → Dữ liệu, trên web lẫn ứng dụng.",
       "Khi xóa tài khoản, hồ sơ, tiến độ và bản ghi âm bị xóa ngay. Bài nộp trong lớp có thể còn điểm và nhận xét nhưng không còn tên và bản ghi âm. Lớp hoặc dự án bạn tạo mà có người khác tham gia sẽ được giữ cho họ và gỡ tên bạn.",
       "Violit giữ lại một mã băm để chặn phiên đăng nhập cũ, nhật ký quản trị đã ẩn danh và nhật ký email đã mã hóa.",
-      "Giáo viên cần lưu trữ hoặc chuyển lớp còn học viên trước khi xóa tài khoản.",
+      ...(CLASSES_OPEN ? ["Giáo viên cần lưu trữ hoặc chuyển lớp còn học viên trước khi xóa tài khoản."] : []),
     ],
   ],
   [
@@ -113,7 +111,7 @@ const VI: Section[] = [
   ],
 ];
 
-const EN: Section[] = [
+const EN: LegalSection[] = [
   [
     "In short",
     [
@@ -132,6 +130,7 @@ const EN: Section[] = [
       ["Recordings", "The ones you choose to save, hand in to a class or add to a remote ensemble, with feedback on them."],
       ["Classes and ensembles", "Classes you join, work you hand in, comments, attendance and messages in live rooms."],
       ["Teacher verification", "The details in your application and the certificates you upload."],
+      ["Reports and blocks", "Reports you send and the list of people you blocked."],
       ["Running the service", "Email logs (with the address stored as a one-way hash), a push address if you turn on practice reminders, and action counts that prevent abuse."],
     ],
   ],
@@ -167,6 +166,7 @@ const EN: Section[] = [
       ["Vigebit", "Sign-in, hosting and data storage."],
       ["Google", "Google sign-in, if you choose it. Live rooms use a Google server so devices can find each other, so Google receives your IP address."],
       ["Apple", "Sign in with Apple, if you choose it. You can hide your real email. When you delete your account, we ask Apple to revoke the sign-in."],
+      ["Expo", "The phone app asks Expo's server whether there is new content, so Expo receives your IP address, device type and app version."],
       ["Google Analytics", "On the web only, and only if you agree. It gets no names, emails or recordings and isn't used for ads. Change your choice under “Cookie settings” at the bottom of the page."],
       ["Resend", "Sends our emails."],
       ["Anthropic", "If you agree to use the AI Teacher, we send analysis numbers and the title of the piece. Audio, your name and your email are not sent."],
@@ -195,7 +195,7 @@ const EN: Section[] = [
       "We keep your data until you delete it. You can delete single recordings, or your whole account in Profile → Data, on the web or in the app.",
       "Deleting your account removes your profile, progress and recordings right away. Work handed in to a class may keep its grade and comments, without your name or recording. Classes or projects you created that other people have joined stay available to them, without your name.",
       "We keep a hash that blocks old sign-ins, anonymised admin logs and hashed email logs.",
-      "Teachers need to archive or hand over classes with active students before deleting their account.",
+      ...(CLASSES_OPEN ? ["Teachers need to archive or hand over classes with active students before deleting their account."] : []),
     ],
   ],
   [
@@ -210,40 +210,11 @@ const EN: Section[] = [
 export default async function PrivacyPage() {
   const en = (await getLang()) === "en";
   return (
-    <>
-      <PublicHeader />
-      <main className="mx-auto max-w-3xl px-4 py-10 sm:px-8">
-        <h1 className="text-3xl sm:text-4xl">{en ? "Privacy policy" : "Quyền riêng tư"}</h1>
-        <p className="mt-3 text-sm text-muted">
-          {en ? "For violin.vigebit.app and the Violit apps. Updated 29 December 2026." : "Áp dụng cho violin.vigebit.app và ứng dụng Violit. Cập nhật ngày 29/12/2026."}
-        </p>
-        {(en ? EN : VI).map(([title, items]) => (
-          <section key={title} className="mt-9">
-            <h2 className="text-xl">{title}</h2>
-            <ul className="mt-3 space-y-3 leading-relaxed text-cream/85">
-              {items.map((it) =>
-                typeof it === "string" ? (
-                  <li key={it}>{it}</li>
-                ) : (
-                  <li key={it[0]}>
-                    <strong className="text-cream">{it[0]}.</strong> {it[1]}
-                  </li>
-                ),
-              )}
-            </ul>
-          </section>
-        ))}
-        <section className="mt-9">
-          <h2 className="text-xl">{en ? "Contact" : "Liên hệ"}</h2>
-          <p className="mt-3 leading-relaxed text-cream/85">
-            {en ? "Questions or requests about your data: " : "Câu hỏi hoặc yêu cầu về dữ liệu của bạn: "}
-            <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex min-h-11 items-center text-gold underline underline-offset-4">
-              {CONTACT_EMAIL}
-            </a>
-          </p>
-        </section>
-      </main>
-      <PublicFooter />
-    </>
+    <LegalPage
+      title={en ? "Privacy policy" : "Quyền riêng tư"}
+      note={en ? "For violin.vigebit.app and the Violit apps. Updated 31 December 2026." : "Áp dụng cho violin.vigebit.app và ứng dụng Violit. Cập nhật ngày 31/12/2026."}
+      sections={en ? EN : VI}
+      contact={en ? ["Contact", "Questions or requests about your data:"] : ["Liên hệ", "Câu hỏi hoặc yêu cầu về dữ liệu của bạn:"]}
+    />
   );
 }

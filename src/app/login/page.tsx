@@ -18,7 +18,7 @@ export async function generateMetadata() {
 export const dynamic = "force-dynamic";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ logged_out?: string; next?: string | string[]; apple?: string | string[] }> }) {
-  const [sp, { t }] = await Promise.all([searchParams, getT()]);
+  const [sp, { t, lang }] = await Promise.all([searchParams, getT()]);
   const next = safeNext(sp.next);
   if (!sp.logged_out && (await getCurrentUser().catch(() => null))) redirect(next ?? "/dashboard");
   const apple = !!(await getAppleConfig().catch(() => null));
@@ -48,6 +48,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <h1 className="sr-only">{t("lg.welcome")} Violit</h1>
           <p className="mx-auto mb-6 max-w-xs text-center text-sm text-balance text-muted">{t("lg.desc")}</p>
           <LoginForm next={next} apple={apple} problem={sp.apple === "failed" ? "lg.appleErr" : sp.apple === "closed" ? "lg.signupsClosed" : null} />
+          <p className="mt-5 text-center text-xs text-balance text-muted">
+            {lang === "en" ? "By signing in you agree to the " : "Khi đăng nhập, bạn đồng ý với "}
+            <Link href="/dieu-khoan" className="underline underline-offset-4 hover:text-cream">{t("pf.terms")}</Link>
+            {lang === "en" ? " and " : " và "}
+            <Link href="/quyen-rieng-tu" className="underline underline-offset-4 hover:text-cream">{t("pf.policy")}</Link>.
+          </p>
         </div>
       </section>
     </main>

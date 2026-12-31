@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { establishServerSession, loadVibeAuth, vibeAuth } from "@/lib/vibeauth-client";
 import { trackThen } from "@/lib/analytics-client";
 import { useT } from "@/lib/i18n-client";
+import { isReviewEmail } from "@/lib/review-login";
 import { safeNext } from "@/lib/safe-next";
 
 /** Đăng nhập Google rời khỏi trang và có thể quay về thiếu `?next=`, nên ghi nhớ tạm trong tab này. */
@@ -48,6 +49,14 @@ export function LoginForm({ next = null, apple = false, problem = null }: { next
       router.refresh();
     } else setError(t(res === "signups_closed" ? "lg.signupsClosed" : "lg.sessionErr"));
   }, [router, t, next]);
+
+  const review = isReviewEmail(email);
+  const reviewLogin = async () => {
+    const r = await fetch("/api/auth/review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: code.trim() }) });
+    if (!r.ok) throw new Error("review");
+    router.replace(next ?? takeRememberedNext() ?? "/dashboard");
+    router.refresh();
+  };
 
   async function run(fn: () => Promise<void>) {
     setBusy(true);
@@ -151,7 +160,7 @@ export function LoginForm({ next = null, apple = false, problem = null }: { next
           onSubmit={(e) => {
             e.preventDefault();
             run(async () => {
-              await (await service()).sendOtp(email.trim());
+              if (!review) await (await service()).sendOtp(email.trim());
               setStep("code");
             });
           }}
@@ -167,13 +176,14 @@ export function LoginForm({ next = null, apple = false, problem = null }: { next
           onSubmit={(e) => {
             e.preventDefault();
             run(async () => {
+              if (review) return reviewLogin();
               await (await service()).verifyOtp(email.trim(), code.trim());
               await finish();
             });
           }}
         >
           <p className="text-sm text-muted">{t("lg.sent", { e: email })}</p>
-          <input inputMode="numeric" pattern="\d{6}" maxLength={6} required autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} className="input text-center text-2xl font-bold tracking-[0.5em]" />
+          <input {...(review ? { maxLength: 100 } : { inputMode: "numeric" as const, pattern: "\\d{6}", maxLength: 6 })} required autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} className="input text-center text-2xl font-bold tracking-[0.5em]" />
           <button type="submit" disabled={busy} className="btn btn-gold min-h-12 w-full">
             {busy ? t("lg.checking") : t("lg.signIn")}
           </button>

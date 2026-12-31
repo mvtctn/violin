@@ -2,7 +2,7 @@ import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
 import { invalidateProfileCache } from "@/lib/progress";
-import { cleanText, isValidAvatarData, sanitizeHandle } from "@/lib/invite";
+import { cleanPublic, cleanText, isValidAvatarData, sanitizeHandle } from "@/lib/invite";
 
 export const dynamic = "force-dynamic";
 
@@ -140,7 +140,7 @@ export async function PATCH(req: Request) {
     show_on_leaderboard: nextShowLb,
     public_profile: nextPublic,
   };
-  if (d.displayName !== undefined) updates.display_name = cleanText(d.displayName, 60);
+  if (d.displayName !== undefined) updates.display_name = cleanPublic(d.displayName, 60);
   if (d.dailyGoal !== undefined) updates.daily_goal_min = d.dailyGoal;
   if (d.showCertificates !== undefined) updates.show_certificates = d.showCertificates;
   if (nextRole !== undefined) updates.role = nextRole;
@@ -148,8 +148,8 @@ export async function PATCH(req: Request) {
   if (clearGrace) updates.teacher_grace_until = null;
   if (d.onboarded !== undefined) updates.onboarded = d.onboarded;
   if (d.avatarData !== undefined) updates.avatar_data = d.avatarData;
-  if (d.bio !== undefined) updates.bio = d.bio ? cleanText(d.bio, 280) : null;
-  if (d.city !== undefined) updates.city = d.city ? cleanText(d.city, 60) : null;
+  if (d.bio !== undefined) updates.bio = d.bio ? cleanPublic(d.bio, 280) : null;
+  if (d.city !== undefined) updates.city = d.city ? cleanPublic(d.city, 60) : null;
   if (d.skillLevel !== undefined) updates.skill_level = d.skillLevel;
   if (d.goals !== undefined) updates.goals = d.goals.map((g) => cleanText(g, 40)).filter(Boolean);
   if (d.instrumentSize !== undefined) updates.instrument_size = d.instrumentSize;
@@ -167,7 +167,7 @@ export async function PATCH(req: Request) {
 
   if (d.teacherProfile && cur.teacher_status === "approved") {
     const tp = d.teacherProfile;
-    const headline = tp.headline ? cleanText(tp.headline, 120) : null;
+    const headline = tp.headline ? cleanPublic(tp.headline, 120) : null;
     const exp = tp.experienceYears ?? null;
     const levels = (tp.teachingLevels ?? []).map((x) => cleanText(x, 32)).filter(Boolean);
     const langs = (tp.languages ?? []).map((x) => cleanText(x, 16)).filter(Boolean);

@@ -30,6 +30,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...bothLanguages("/am-giai-violin", { changeFrequency: "monthly", priority: 0.9 }),
     ...bothLanguages("/tai-app", { changeFrequency: "monthly", priority: 0.7 }),
     ...bothLanguages("/quyen-rieng-tu", { changeFrequency: "yearly", priority: 0.3 }),
+    ...bothLanguages("/dieu-khoan", { changeFrequency: "yearly", priority: 0.3 }),
+    ...bothLanguages("/xoa-tai-khoan", { changeFrequency: "yearly", priority: 0.3 }),
     ...bothLanguages("/login", { changeFrequency: "yearly", priority: 0.3 }),
   ];
 

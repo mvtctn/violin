@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { CLASSES_OPEN } from "@/lib/classes-open";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import { useLang, useT } from "@/lib/i18n-client";
@@ -406,9 +407,11 @@ export function PracticeRecordingsPanel({
                         {en ? "Create virtual recital" : "Tạo buổi biểu diễn"}
                       </button>
                     )}
-                    <Link href="/classes" onClick={() => setMenuId(null)} className="block w-full rounded-xl px-3 py-1.5 text-left hover:bg-white/5">
-                      {en ? "Submit to class" : "Nộp cho lớp"}
-                    </Link>
+                    {CLASSES_OPEN && (
+                      <Link href="/classes" onClick={() => setMenuId(null)} className="block w-full rounded-xl px-3 py-1.5 text-left hover:bg-white/5">
+                        {en ? "Submit to class" : "Nộp cho lớp"}
+                      </Link>
+                    )}
                     <SaveLink
                       href={`/api/recordings/${r.id}`}
                       name={r.title}

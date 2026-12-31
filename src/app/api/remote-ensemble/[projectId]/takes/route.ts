@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
-import { cleanText } from "@/lib/invite";
+import { cleanPublic } from "@/lib/invite";
 import { getEnsembleAccess, getEnsembleLimits } from "@/lib/ensemble-auth";
 import { readBodyLimited } from "@/lib/read-body-limited";
 
@@ -118,7 +118,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
     VALUES (
       ${projectId}, ${d.partId}, ${user.id}, ${cleanMime}, ${d.durationMs}, ${d.sizeBytes},
       ${d.tempoBpm ?? null}, ${d.latencyMs ?? 0}, ${JSON.stringify(d.peaks ?? [])}::text::jsonb,
-      ${cleanText(d.note ?? "", 200)}, false
+      ${cleanPublic(d.note ?? "", 200)}, false
     )
     RETURNING id`;
   return json({ ok: true, takeId: row.id });
@@ -191,7 +191,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ projec
   }
 
   if (d.action === "note") {
-    await db`UPDATE ensemble_takes SET note = ${cleanText(d.note, 200)} WHERE id = ${d.takeId}`;
+    await db`UPDATE ensemble_takes SET note = ${cleanPublic(d.note, 200)} WHERE id = ${d.takeId}`;
     return json({ ok: true });
   }
 

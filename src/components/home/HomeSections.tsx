@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/art/Icons";
+import { CLASSES_OPEN } from "@/lib/classes-open";
 import type { Level } from "@/content/curriculum";
 
 /** Lợi ích chính, viết theo điều người học nhận được. Dùng chung cho cả hai giao diện trang chủ. */
@@ -27,7 +28,7 @@ export function Benefits({ en, lessons }: { en: boolean; lessons: number }) {
         {en ? "Practise at home and know you are on track" : "Tự tập ở nhà mà vẫn biết mình đúng hay sai"}
       </h2>
       <div className="mt-8 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-        {items.map((it) => (
+        {items.filter((it) => CLASSES_OPEN || it.href !== "/classes").map((it) => (
           <Link key={it.href} href={it.href} className="card flex gap-4 p-4 transition hover:-translate-y-0.5 hover:border-gold/35 sm:flex-col sm:p-5">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gold/15 text-gold">
               <Icon name={it.icon} className="h-5 w-5" />
@@ -83,6 +84,7 @@ export function CurriculumTimeline({ levels, en }: { levels: Level[]; en: boolea
 }
 
 export function TeachersSection({ en }: { en: boolean }) {
+  if (!CLASSES_OPEN) return null;
   return (
     <section className="mx-auto max-w-6xl px-4 py-12 sm:px-8 sm:py-16">
       <div className="card grid items-center gap-8 p-6 sm:p-10 lg:grid-cols-[1.2fr_1fr]">

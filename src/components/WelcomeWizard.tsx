@@ -1,6 +1,7 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { CLASSES_OPEN } from "@/lib/classes-open";
 import { api } from "@/lib/client";
 import { safeNext } from "@/lib/safe-next";
 import { TIMEZONES } from "@/lib/timezones";
@@ -15,6 +16,9 @@ const GOALS = [
   { id: "exam", key: "ob.goalExam" },
   { id: "ensemble", key: "ob.goalEnsemble" },
 ];
+
+/** Bước chọn học viên hay giáo viên chỉ cần khi có phần lớp học. */
+const FIRST = CLASSES_OPEN ? 1 : 2;
 
 export function WelcomeWizard({
   initialName,
@@ -31,8 +35,8 @@ export function WelcomeWizard({
   const params = useSearchParams();
   const nextUrl = safeNext(params.get("next"));
 
-  const [step, setStep] = useState(1);
-  const [role, setRole] = useState<"student" | "teacher">(initialRole === "teacher" ? "teacher" : "student");
+  const [step, setStep] = useState(FIRST);
+  const [role, setRole] = useState<"student" | "teacher">(CLASSES_OPEN && initialRole === "teacher" ? "teacher" : "student");
   const [displayName, setDisplayName] = useState(initialName);
   const [avatarData, setAvatarData] = useState<string | null>(initialAvatar);
   const [locale, setLocale] = useState<"vi" | "en">(lang);
@@ -108,7 +112,7 @@ export function WelcomeWizard({
       {/* Progress */}
       <div className="mb-6">
         <div className="mb-2 flex items-center justify-between text-xs font-medium text-muted">
-          <span>{t("ob.step", { a: step, b: 4 })}</span>
+          <span>{t("ob.step", { a: step - FIRST + 1, b: 5 - FIRST })}</span>
           {step < 4 && (
             <button type="button" onClick={() => void finishOnboarding(true)} className="hover:text-cream">
               {t("ob.skip")} →
@@ -118,7 +122,7 @@ export function WelcomeWizard({
         <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
           <div
             className="h-full bg-[#CFA55B] transition-all duration-300"
-            style={{ width: `${(step / 4) * 100}%` }}
+            style={{ width: `${((step - FIRST + 1) / (5 - FIRST)) * 100}%` }}
           />
         </div>
       </div>
@@ -318,9 +322,11 @@ export function WelcomeWizard({
                   <button type="button" onClick={() => router.replace("/learn")} className="rounded-xl bg-[#CFA55B] px-5 py-3 text-sm font-semibold text-[#171020]">
                     {t("ob.startLesson")}
                   </button>
-                  <button type="button" onClick={() => router.replace("/classes")} className="rounded-xl border border-white/20 px-5 py-3 text-sm font-semibold text-[#F6EDDF]">
-                    {t("ob.enterCode")}
-                  </button>
+                  {CLASSES_OPEN && (
+                    <button type="button" onClick={() => router.replace("/classes")} className="rounded-xl border border-white/20 px-5 py-3 text-sm font-semibold text-[#F6EDDF]">
+                      {t("ob.enterCode")}
+                    </button>
+                  )}
                 </>
               )}
             </div>
@@ -333,8 +339,8 @@ export function WelcomeWizard({
           <div className="mt-7 flex items-center justify-between border-t border-white/10 pt-5">
             <button
               type="button"
-              onClick={() => setStep((s) => Math.max(1, s - 1))}
-              disabled={step === 1}
+              onClick={() => setStep((s) => Math.max(FIRST, s - 1))}
+              disabled={step === FIRST}
               className="rounded-xl border border-white/15 px-5 py-2.5 text-sm text-cream disabled:opacity-35"
             >
               {t("ob.back")}

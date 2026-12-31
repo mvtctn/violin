@@ -3,7 +3,7 @@ import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
 import { vnToday } from "@/lib/progress";
 import { getClassAccess, getClassCaps, isApprovedTeacher, logClassAudit, requireApprovedTeacher } from "@/lib/class-auth";
-import { cleanText, COVER_COLORS, makeInviteCode } from "@/lib/invite";
+import { cleanPublic, cleanText, COVER_COLORS, makeInviteCode } from "@/lib/invite";
 import { sendPushToUsers } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
@@ -415,7 +415,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ classI
   if (d.action === "postAnnouncement") {
     const [row] = await db<{ id: string }[]>`
       INSERT INTO class_announcements (class_id, author_id, body, pinned)
-      VALUES (${classId}, ${user.id}, ${cleanText(d.body, 1000)}, ${!!d.pinned})
+      VALUES (${classId}, ${user.id}, ${cleanPublic(d.body, 1000)}, ${!!d.pinned})
       RETURNING id`;
     const students = await db<{ user_id: string }[]>`
       SELECT user_id FROM class_members WHERE class_id = ${classId} AND role = 'student' AND status = 'active'`;

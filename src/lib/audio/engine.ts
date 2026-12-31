@@ -164,6 +164,16 @@ async function noteSource(c: AudioContext, key: SfKey): Promise<{ available: num
   return { available: [...pack.keys()], load: (m) => decodeSingle(c, bytesOf(pack.get(m)!), mono) };
 }
 
+/** Lệch giữa đồng hồ âm thanh và đồng hồ máy. */
+let clockOffset = NaN;
+/** Đồng hồ âm thanh chỉ nhảy theo từng bộ đệm (tới hơn 20 ms): chạy theo đồng hồ máy cho con trỏ đi đều, lệch nhiều thì bám lại ngay. */
+function smoothNow(c: AudioContext): number {
+  const wall = performance.now() / 1000;
+  const off = c.currentTime - wall;
+  clockOffset = Math.abs(off - clockOffset) <= 0.04 ? clockOffset + (off - clockOffset) * 0.05 : off;
+  return wall + clockOffset;
+}
+
 /** Độ trễ đầu ra + cơ sở (giây) để bù khi chấm nhịp và play-along. */
 export function getAudioLatency(): number {
   if (!ctx) return 0;
@@ -1233,7 +1243,7 @@ export class Ensemble {
     if (this.paused || !this.running || !ctx) return this.pausedAtSec;
     const lag = getAudioLatency();
     this.lag = Math.abs(lag - this.lag) > 0.04 ? lag : this.lag + (lag - this.lag) * 0.05;
-    return Math.max(this.from, ctx.currentTime - this.startAt - this.lag);
+    return Math.max(this.from, smoothNow(ctx) - this.startAt - this.lag);
   }
 
   stop() {

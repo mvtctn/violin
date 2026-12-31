@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CLASSES_OPEN } from "@/lib/classes-open";
 import { notFound } from "next/navigation";
 import { sql } from "@/lib/db";
 import { BoundedTtlCache, cached } from "@/lib/cache";
@@ -71,7 +72,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
 
   const rank = rankForLang(p.xp, lang);
   const badgeMap = new Map(badgesFor(lang).map((b) => [b.id, b]));
-  const tp = teacher[0] ?? null;
+  const tp = CLASSES_OPEN ? (teacher[0] ?? null) : null;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -93,7 +94,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="font-display text-3xl font-bold text-[#F6EDDF]">{p.display_name}</h1>
                 <span className="rounded-full bg-[#CFA55B]/20 px-2.5 py-0.5 text-xs font-semibold text-[#EED9A4]">
-                  {p.role === "teacher" ? t("nav.roleTeacher") : t("nav.roleStudent")}
+                  {CLASSES_OPEN && p.role === "teacher" ? t("nav.roleTeacher") : t("nav.roleStudent")}
                 </span>
               </div>
               <p className="mt-1 text-sm text-[#CFA55B]">{rank.title}</p>

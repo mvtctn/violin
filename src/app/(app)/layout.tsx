@@ -11,6 +11,7 @@ import { ClaimTrial } from "@/components/ClaimTrial";
 import { AppMain } from "@/components/AppMain";
 import { NoticeBar } from "@/components/NoticeBar";
 import { featureOnFor } from "@/lib/access";
+import { CLASSES_OPEN } from "@/lib/classes-open";
 import type { FlagKey } from "@/lib/flags";
 import { inappNotices, siteBanners } from "@/lib/notices";
 import { PracticeTimerProvider } from "@/components/practice/PracticeTimerContext";
@@ -42,7 +43,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     p.teacher_status === "pending" &&
     !!p.teacher_grace_until &&
     Date.parse(p.teacher_grace_until) > Date.now();
-  const canTeach = !p.suspended_at && (p.teacher_status === "approved" || inGrace);
+  const canTeach = CLASSES_OPEN && !p.suspended_at && (p.teacher_status === "approved" || inGrace);
 
   let pendingGrades = 0;
   if (canTeach) {
@@ -78,7 +79,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           streak={streakAlive ? p.streak : 0}
           rank={rankForLang(p.xp, lang).title}
           canTeach={canTeach}
-          teacherStatus={p.teacher_status}
+          teacherStatus={CLASSES_OPEN ? p.teacher_status : "none"}
           avatarData={p.avatar_data}
           pendingGrades={pendingGrades}
           hiddenLinks={links.filter((h): h is string => h !== null)}
