@@ -18,6 +18,8 @@ export type MemberItem = {
   avatar_data: string | null;
   is_minor: boolean;
   online: boolean;
+  /** Mình đã chặn người này. */
+  blocked?: boolean;
 };
 
 export type TakeItem = {

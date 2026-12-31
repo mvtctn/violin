@@ -18,7 +18,6 @@ export function GET() {
     "- Violin Hero (trò chơi luyện nhịp), Bài tập hôm nay (4 bước, khoảng 15 phút).",
     "- Bản nhạc tương tác & xuất/nhập MusicXML 3.1 (Beta).",
     "- Camera huấn luyện tư thế MediaPipe Pose & Hand chạy cục bộ trên trình duyệt (Beta).",
-    "- Lớp học giáo viên / học viên (mã mời, giao bài, bình luận theo thời điểm, chấm điểm).",
     "- Hòa tấu từ xa (trộn đa bè bằng OfflineAudioContext, xuất WAV).",
     "- Chứng chỉ tốt nghiệp PDF song ngữ có đủ dấu tiếng Việt & mã QR xác minh.",
     "- Giáo viên AI nhận xét bản ghi (Sắp ra mắt — cần đặt ANTHROPIC_API_KEY).",

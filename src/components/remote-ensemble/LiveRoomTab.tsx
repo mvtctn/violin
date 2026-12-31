@@ -6,6 +6,7 @@ import { useWakeLock } from "@/lib/use-wake-lock";
 import { computePeaks } from "@/lib/ensemble-dsp";
 import { uploadTakeChunked, type PendingTake, savedLatencyMs } from "@/lib/audio/upload-queue";
 import { TakeQueuePanel, takeErrorText, useTakeQueue } from "./TakeQueue";
+import { BlockButton, ReportButton } from "../ReportUser";
 import { useLang } from "@/lib/i18n-client";
 import type { PartItem } from "./types";
 
@@ -711,6 +712,12 @@ export function LiveRoomTab({
                       </button>
                     )}
                   </div>
+                  {p.user_id !== myUserId && (
+                    <div className="flex gap-4">
+                      <ReportButton target={{ type: "profile", id: p.user_id }} name={p.display_name} />
+                      <BlockButton userId={p.user_id} blocked={false} onChange={() => void load()} />
+                    </div>
+                  )}
                   {p.user_id !== myUserId && p.role === "performer" && (
                     <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
                       <div className="h-full bg-[#5FB3A1] transition-all duration-75" style={{ width: `${Math.round(lvl * 100)}%` }} />

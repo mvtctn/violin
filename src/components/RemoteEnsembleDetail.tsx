@@ -7,6 +7,7 @@ import { renderStudioMixToWav } from "@/lib/audio/studio-mix";
 import { useLang, useT } from "@/lib/i18n-client";
 import { DEFAULT_PROJECT_MIX, type ProjectMix, type StudioPayload } from "./remote-ensemble/types";
 import { RecordPartTab } from "./remote-ensemble/RecordPartTab";
+import { BlockButton, ReportButton } from "./ReportUser";
 
 const LazyTimeline = dynamic(
   () => import("./remote-ensemble/TimelineEditorTab").then((m) => m.TimelineEditorTab),
@@ -232,11 +233,34 @@ export function RemoteEnsembleDetail({ projectId }: { projectId: string }) {
             </button>
           </div>
           {data.comments.map((c) => (
-            <div key={c.id} className="flex items-center justify-between gap-2 rounded-2xl bg-[#171020] px-3 py-2 text-xs">
-              <div>
+            <div key={c.id} className="flex flex-wrap items-center justify-between gap-x-4 rounded-2xl bg-[#171020] px-3 py-2 text-xs">
+              <div className="min-w-0">
                 <span className="font-mono text-[#CFA55B]">{Math.floor(c.at_ms / 1000)}s</span>
                 <b className="ml-2 text-[#F6EDDF]">{c.author_name}:</b> {c.body}
               </div>
+              <div className="flex items-center gap-4">
+              {c.author_id !== proj.myUserId && (
+                <>
+                  <ReportButton target={{ type: "comment", id: c.id }} name={c.author_name} />
+                  <BlockButton userId={c.author_id} blocked={false} onChange={() => void load()} />
+                </>
+              )}
+              {(proj.isOwner || c.author_id === proj.myUserId) && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await fetch(`/api/remote-ensemble/${projectId}`, {
+                      method: "PATCH",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ action: "deleteComment", commentId: c.id }),
+                    });
+                    await load();
+                  }}
+                  className="inline-flex min-h-9 items-center text-xs text-muted underline underline-offset-4"
+                >
+                  {en ? "Delete" : "Xóa"}
+                </button>
+              )}
               {canEdit && (
                 <button
                   type="button"
@@ -248,11 +272,12 @@ export function RemoteEnsembleDetail({ projectId }: { projectId: string }) {
                     });
                     await load();
                   }}
-                  className="text-[11px] text-[#5FB3A1] underline"
+                  className="inline-flex min-h-9 items-center text-xs text-[#5FB3A1] underline underline-offset-4"
                 >
                   {c.resolved ? (en ? "Resolved" : "Đã xử lý") : en ? "Resolve" : "Đánh dấu"}
                 </button>
               )}
+              </div>
             </div>
           ))}
         </div>
@@ -328,9 +353,17 @@ export function RemoteEnsembleDetail({ projectId }: { projectId: string }) {
           <div className="space-y-1.5">
             <div className="font-semibold text-[#EED9A4]">{en ? "Members" : "Thành viên"}</div>
             {data.members.map((m) => (
-              <div key={m.user_id} className="flex items-center justify-between rounded-2xl bg-[#171020] px-3 py-2">
+              <div key={m.user_id} className="flex flex-wrap items-center justify-between gap-x-4 rounded-2xl bg-[#171020] px-3 py-2">
                 <span>{m.display_name} {m.online ? "●" : ""}</span>
-                <span className="text-muted">{m.role}</span>
+                <div className="flex items-center gap-4">
+                  {m.user_id !== proj.myUserId && (
+                    <>
+                      <ReportButton target={{ type: "profile", id: m.user_id }} name={m.display_name} />
+                      <BlockButton userId={m.user_id} blocked={!!m.blocked} onChange={() => void load()} />
+                    </>
+                  )}
+                  <span className="text-muted">{m.role}</span>
+                </div>
               </div>
             ))}
           </div>

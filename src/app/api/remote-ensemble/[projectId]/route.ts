@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
-import { cleanText } from "@/lib/invite";
+import { cleanPublic } from "@/lib/invite";
 import { canEditMix, canManageProject, getEnsembleAccess, getEnsembleLimits } from "@/lib/ensemble-auth";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +34,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ projectI
           THEN COALESCE(NULLIF(trim(p.display_name), ''), 'Violinist #' || substr(em.user_id, 1, 4))
           ELSE 'Violinist #' || substr(em.user_id, 1, 4) END AS display_name,
         p.avatar_data, p.is_minor,
+        EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_id = ${user.id} AND b.blocked_id = em.user_id) AS blocked,
         (em.last_seen_at IS NOT NULL AND em.last_seen_at >= now() - interval '45 seconds') AS online
       FROM ensemble_members em
       JOIN profiles p ON p.user_id = em.user_id
@@ -54,6 +55,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ projectI
       FROM ensemble_comments c
       JOIN profiles p ON p.user_id = c.author_id
       WHERE c.project_id = ${projectId}
+        AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_id = ${user.id} AND b.blocked_id = c.author_id)
       ORDER BY c.at_ms ASC, c.created_at ASC LIMIT 200`,
     db`
       SELECT id, format, label, mime, size_bytes, duration_ms, created_by, created_at::text
@@ -134,6 +136,7 @@ const patchSchema = z.discriminatedUnion("action", [
     atMs: z.number().int().min(0).max(3_600_000),
     body: z.string().trim().min(1).max(500),
   }),
+  z.object({ action: z.literal("deleteComment"), commentId: z.string().uuid() }),
   z.object({ action: z.literal("toggleCommentResolved"), commentId: z.string().uuid(), resolved: z.boolean() }),
 ]);
 
@@ -162,9 +165,17 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ projec
   if (d.action === "addComment") {
     const [row] = await db<{ id: string }[]>`
       INSERT INTO ensemble_comments (project_id, part_id, at_ms, author_id, body)
-      VALUES (${projectId}, ${d.partId ?? null}, ${d.atMs}, ${user.id}, ${cleanText(d.body, 500)})
+      VALUES (${projectId}, ${d.partId ?? null}, ${d.atMs}, ${user.id}, ${cleanPublic(d.body, 500)})
       RETURNING id`;
     return json({ ok: true, id: row.id });
+  }
+
+  if (d.action === "deleteComment") {
+    // Người viết xóa bình luận của mình, chủ dự án xóa được mọi bình luận
+    await db`
+      DELETE FROM ensemble_comments
+      WHERE id = ${d.commentId} AND project_id = ${projectId} AND (author_id = ${user.id} OR ${access.role === "owner"})`;
+    return json({ ok: true });
   }
 
   if (d.action === "toggleCommentResolved") {
@@ -225,8 +236,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ projec
 
   if (d.action === "updateSettings") {
     const upd: Record<string, unknown> = { updated_at: new Date() };
-    if (d.title !== undefined) upd.title = cleanText(d.title, 100);
-    if (d.description !== undefined) upd.description = cleanText(d.description, 400);
+    if (d.title !== undefined) upd.title = cleanPublic(d.title, 100);
+    if (d.description !== undefined) upd.description = cleanPublic(d.description, 400);
     if (d.tempoBpm !== undefined) upd.tempo_bpm = d.tempoBpm;
     if (d.keyShift !== undefined) upd.key_shift = d.keyShift;
     if (d.timeSig !== undefined) upd.time_sig = d.timeSig;
@@ -240,7 +251,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ projec
     const [row] = await db<{ id: string }[]>`
       INSERT INTO ensemble_parts (project_id, code, label, instrument, sort_order)
       VALUES (
-        ${projectId}, ${d.code.toLowerCase()}, ${cleanText(d.label, 40)}, ${d.instrument},
+        ${projectId}, ${d.code.toLowerCase()}, ${cleanPublic(d.label, 40)}, ${d.instrument},
         COALESCE((SELECT max(sort_order) + 1 FROM ensemble_parts WHERE project_id = ${projectId}), 1)
       )
       ON CONFLICT (project_id, code) DO UPDATE SET label = EXCLUDED.label, instrument = EXCLUDED.instrument

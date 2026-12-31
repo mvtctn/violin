@@ -62,6 +62,10 @@ export async function POST(req: Request) {
     if (d.status === "hidden" && rep.target_type === "recital") {
       await db`UPDATE recitals SET is_public = false WHERE id::text = ${rep.target_id} OR share_code = ${rep.target_id}`;
     }
+    if (d.status === "hidden" && rep.target_type === "comment") {
+      await db`DELETE FROM ensemble_comments WHERE id::text = ${rep.target_id}`;
+      await db`DELETE FROM comments WHERE id::text = ${rep.target_id}`;
+    }
     if (d.status === "hidden" && rep.target_type === "profile") {
       await db`UPDATE profiles SET public_profile = false WHERE user_id = ${rep.target_id}`;
       invalidateProfileCache(rep.target_id);

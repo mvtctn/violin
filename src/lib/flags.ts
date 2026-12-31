@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { sql } from "./db";
 import { singleflight } from "./cache";
+import { CLASSES_OPEN } from "./classes-open";
 
 export type FlagConfig = {
   enabled: boolean;
@@ -21,6 +22,9 @@ export const FLAG_KEYS = [
   "teacher_signups",
 ] as const;
 export type FlagKey = (typeof FLAG_KEYS)[number];
+
+/** Tính năng đóng hẳn trong mã, công tắc ở trang quản trị không mở được. */
+export const isClosed = (key: FlagKey) => !CLASSES_OPEN && (key === "classes" || key === "teacher_signups");
 
 export const DEFAULT_FLAGS: Record<FlagKey, FlagConfig> = {
   ai_feedback: { enabled: true, scope: "all", rolloutPct: 100 },
@@ -86,6 +90,7 @@ export async function getLimits(): Promise<typeof DEFAULT_LIMITS> {
 
 /** Công tắc tổng, dùng cho trang công khai (không có người dùng để xét phạm vi hay tỉ lệ mở). */
 export async function isFeatureEnabled(key: FlagKey): Promise<boolean> {
+  if (isClosed(key)) return false;
   return (await getSetting<FlagConfig>(`flag:${key}`, DEFAULT_FLAGS[key])).enabled;
 }
 
@@ -93,6 +98,7 @@ export async function isFeatureOn(
   key: FlagKey,
   user?: { id: string; role?: string; verified?: boolean } | null,
 ): Promise<boolean> {
+  if (isClosed(key)) return false;
   const cfg = await getSetting<FlagConfig>(`flag:${key}`, DEFAULT_FLAGS[key]);
   if (!cfg.enabled) return false;
   if (cfg.scope === "teachers" && user?.role !== "teacher") return false;

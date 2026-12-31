@@ -280,6 +280,11 @@ export function usePlayAlong({
       const tl = e?.timeline;
       if (!e || !tl || !e.isPlaying()) return;
       const el = e.elapsed();
+      // Màn hình bị che và không chấm điểm: chỉ canh lúc hết bài, dành máy cho âm thanh
+      if (document.hidden && !mic.current && el <= tl.total + 0.35) {
+        next();
+        return;
+      }
       const isCounting = el < 0;
       setCountingIn(isCounting);
       const clampedEl = Math.max(0, Math.min(tl.total, el));

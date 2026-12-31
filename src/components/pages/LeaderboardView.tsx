@@ -4,6 +4,7 @@ import { levelsFor, rankForLang } from "@/content/localize";
 import { vnToday } from "@/lib/unlock";
 import type { Lang, TFn } from "@/i18n/dict";
 import { Icon } from "@/components/art/Icons";
+import { ReportButton } from "@/components/ReportUser";
 
 export type BoardRow = {
   isMe: boolean;
@@ -222,6 +223,7 @@ export function LeaderboardView({ rows, total, me, myPos, lang, t }: Props) {
           </>
         )}
       </section>
+      {rows.length > 0 && <ReportButton target={{ type: "profile", id: "leaderboard" }} label={t("lb.report")} />}
     </div>
   );
 }

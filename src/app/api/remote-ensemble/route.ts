@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { guard, json, readJson } from "@/lib/api";
 import { sql } from "@/lib/db";
-import { makeInviteCode, cleanText } from "@/lib/invite";
+import { makeInviteCode, cleanPublic } from "@/lib/invite";
 import { canMinorJoinProject } from "@/lib/ensemble-auth";
 import { checkRateLimit, isApprovedTeacher, recordRateLimit } from "@/lib/class-auth";
 
@@ -106,7 +106,7 @@ export async function POST(req: Request) {
           song_id, title, description, owner_id, invite_code,
           tempo_bpm, key_shift, time_sig, visibility, allow_minors, class_id
         ) VALUES (
-          ${d.songId}, ${cleanText(d.title, 100)}, ${cleanText(d.description ?? "", 400)},
+          ${d.songId}, ${cleanPublic(d.title, 100)}, ${cleanPublic(d.description ?? "", 400)},
           ${user.id}, ${code},
           ${d.tempoBpm ?? 96}, ${d.keyShift ?? 0}, ${d.timeSig ?? "4/4"},
           ${d.visibility ?? "members"}, ${allowMinors}, ${classId}
@@ -121,7 +121,7 @@ export async function POST(req: Request) {
         const pt = parts[i];
         await tx`
           INSERT INTO ensemble_parts (project_id, code, label, instrument, sort_order)
-          VALUES (${pid}, ${pt.code.toLowerCase()}, ${cleanText(pt.label, 40)}, ${pt.instrument}, ${i + 1})
+          VALUES (${pid}, ${pt.code.toLowerCase()}, ${cleanPublic(pt.label, 40)}, ${pt.instrument}, ${i + 1})
           ON CONFLICT (project_id, code) DO NOTHING`;
       }
       return inserted;
@@ -133,7 +133,8 @@ export async function POST(req: Request) {
     if (!(await checkRateLimit(user.id, "ensemble_join", 20, 60))) return json({ error: "rate_limited" }, 429);
     await recordRateLimit(user.id, "ensemble_join");
     const [p] = await db<{ id: string; allow_minors: boolean; class_id: string | null; status: string }[]>`
-      SELECT id, allow_minors, class_id, status FROM ensemble_projects WHERE upper(invite_code) = ${d.inviteCode.toUpperCase()}`;
+      SELECT id, allow_minors, class_id, status FROM ensemble_projects p WHERE upper(invite_code) = ${d.inviteCode.toUpperCase()}
+        AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_id = p.owner_id AND b.blocked_id = ${user.id})`;
     if (!p || p.status === "archived") return json({ error: "not_found" }, 404);
     const minorCheck = await canMinorJoinProject(user.id, p);
     if (!minorCheck.ok) return json({ error: minorCheck.reason }, 403);

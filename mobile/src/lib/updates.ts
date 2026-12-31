@@ -7,6 +7,9 @@ const EVERY = 6 * 3600_000;
 const ASKED = "update-asked";
 let last = 0;
 
+/** Bản cài từ Google Play. Play cấm ứng dụng tự mời cài tệp ngoài cửa hàng, nên bản này không bao giờ nhắc tới APK. */
+const FROM_STORE = Updates.channel === "store";
+
 export const appVersion = Constants.expoConfig?.version ?? "";
 /** Ngày phát hành của nội dung đang chạy; bản vừa cài chưa cập nhật lần nào cũng có ngày. */
 export const contentDate = (): Date | null => Updates.createdAt;
@@ -18,9 +21,9 @@ async function fetchContent() {
   if (r.isAvailable) await Updates.fetchUpdateAsync();
 }
 
-/** Bản APK mới hơn bản đang cài, hoặc null. iPhone luôn null vì không cài được tệp tải về. */
+/** Bản APK mới hơn bản đang cài, hoặc null. iPhone và bản từ Google Play luôn null. */
 async function latestApk() {
-  if (Platform.OS !== "android") return null;
+  if (Platform.OS !== "android" || FROM_STORE) return null;
   const res = await fetch("/api/app/version");
   if (!res.ok) throw new Error(`version ${res.status}`);
   return newerApk(await res.json(), appVersion);

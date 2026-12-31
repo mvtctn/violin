@@ -2,7 +2,7 @@ import { z } from "zod";
 import { json, readJson } from "@/lib/api";
 import { requireAdminApi, writeAdminAudit } from "@/lib/admin-auth";
 import { sql } from "@/lib/db";
-import { DEFAULT_FLAGS, DEFAULT_LIMITS, FLAG_KEYS, invalidateSettingsCache } from "@/lib/flags";
+import { DEFAULT_FLAGS, DEFAULT_LIMITS, FLAG_KEYS, invalidateSettingsCache, isClosed } from "@/lib/flags";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,7 @@ export async function GET(req: Request) {
 
   const rows = await sql()<{ key: string; value: unknown }[]>`SELECT key, value FROM app_settings`;
   const map = new Map(rows.map((r) => [r.key, r.value]));
-  const flags = Object.fromEntries(FLAG_KEYS.map((k) => [k, map.get(`flag:${k}`) ?? DEFAULT_FLAGS[k]]));
+  const flags = Object.fromEntries(FLAG_KEYS.filter((k) => !isClosed(k)).map((k) => [k, map.get(`flag:${k}`) ?? DEFAULT_FLAGS[k]]));
   const limits = { ...DEFAULT_LIMITS, ...((map.get("limits") as object | undefined) ?? {}) };
   const maintenance = map.get("maintenance") ?? { enabled: false, until: null, messageVi: "", messageEn: "" };
   const premiumEnforced = Boolean((map.get("premium_enforced") as { enabled?: boolean } | undefined)?.enabled);

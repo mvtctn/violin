@@ -80,6 +80,8 @@ export function Staff({
   const known = !frame && typeof box.height === "number" ? (box.height as number) / vh : 0;
   if (!box.width || box.width === "auto") box.width = known ? Math.max(vw * known, Math.min(layout.width, 900) * (sx ? 1 : 0)) : "100%";
   if (box.marginHorizontal === "auto") box.alignSelf = "center";
+  // Khuông cao theo khung ("h-full"): đo chiều cao rồi mới tính bề ngang, nếu không cả bài bị ép vào một màn hình
+  if (sx && !frame && box.height === "100%" && size.h) box.width = (vw * size.h) / vh;
   const scale = size.w ? Math.min(size.w / vw, size.h / vh) : typeof box.width === "number" ? known : 0;
   const pad = preserveAspectRatio.startsWith("xMid") ? Math.max(0, (size.w - vw * scale) / 2) : 0;
   const padY = Math.max(0, (size.h - vh * scale) / 2);

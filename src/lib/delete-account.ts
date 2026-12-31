@@ -100,6 +100,8 @@ export async function deleteUserAccountTx(userId: string) {
       }
     }
 
+    await tx`DELETE FROM user_blocks WHERE blocker_id = ${userId} OR blocked_id = ${userId}`;
+
     // Admin / system audit tables referencing profiles(user_id)
     await tx`DELETE FROM content_reports WHERE reporter_id = ${userId}`;
     await tx`UPDATE content_reports SET handled_by = '__deleted_user__' WHERE handled_by = ${userId}`;

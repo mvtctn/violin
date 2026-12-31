@@ -35,6 +35,11 @@ export default function Login() {
           {busy ? t("c.loading") : en ? "Sign in" : "Đăng nhập"}
         </button>
         <p className="mt-3 max-w-xs text-center text-xs text-muted">{en ? "With Google, Apple or email. New here? The same button creates your account." : "Bằng Google, Apple hoặc email. Chưa có tài khoản cũng bấm nút này."}</p>
+        <p className="mt-3 max-w-xs text-center text-xs text-muted">{en ? "By signing in you agree to our terms and privacy policy." : "Khi đăng nhập, bạn đồng ý với điều khoản và chính sách của Violit."}</p>
+        <div className="flex justify-center gap-5 text-xs text-muted">
+          <a href="/dieu-khoan" target="_blank" rel="noopener" className="inline-flex min-h-11 items-center underline">{t("pf.terms")}</a>
+          <a href="/quyen-rieng-tu" target="_blank" rel="noopener" className="inline-flex min-h-11 items-center underline">{t("pf.policy")}</a>
+        </div>
         {failed && (
           <p role="alert" className="mt-3 text-center text-sm text-rose">
             {en ? "Could not sign in. Please try again." : "Chưa đăng nhập được. Hãy thử lại."}

@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "Violit – Learn Violin & Play Along",
     short_name: "Violit",
-    description: "Learn violin online in English or Vietnamese: tuner, play-along with real samples, classes and certificates.",
+    description: "Learn violin online in English or Vietnamese: tuner, play-along with real samples and certificates.",
     lang: "en",
     start_url: "/dashboard",
     scope: "/",

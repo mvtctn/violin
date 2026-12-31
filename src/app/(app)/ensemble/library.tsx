@@ -207,9 +207,9 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
   }, []);
 
   const focusSearch = useCallback(() => {
-    if (window.innerWidth < 768) setMobileSheetOpen(true);
+    if (window.innerWidth < (guest ? 768 : 1280)) setMobileSheetOpen(true);
     setTimeout(() => searchRef.current?.focus(), 60);
-  }, []);
+  }, [guest]);
 
   const handleListKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (list.length === 0) return;
@@ -246,7 +246,7 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
             aria-selected={active}
             aria-current={active ? "true" : undefined}
             onClick={() => selectSong(s.id, true)}
-            className={`flex h-12 w-full items-center gap-2.5 px-3 text-left transition-colors ${
+            className={`flex h-12 w-full items-center gap-2.5 px-3 text-left md:max-xl:h-14 md:max-xl:px-4 transition-colors ${
               active ? "bg-gold/14 text-gold" : "text-cream hover:bg-white/[0.05] active:bg-white/10"
             }`}
           >
@@ -254,8 +254,8 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
               {active ? <EqBars playing={isPlaying} /> : String(idx + 1).padStart(2, "0")}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-xs font-semibold">{s.title}</span>
-              <span className="hidden truncate text-[10px] text-muted lg:block">{s.composer}</span>
+              <span className="block truncate text-xs font-semibold md:max-xl:text-sm">{s.title}</span>
+              <span className="hidden truncate text-[10px] text-muted md:block md:max-xl:text-xs">{s.composer}</span>
             </span>
             <span className="flex shrink-0 items-center gap-2">
               <span className="text-[11px] text-muted tabular-nums">{formatTime(songDurationAt(s, tempoMap[s.id] ?? s.bpm))}</span>
@@ -279,7 +279,7 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={t("e.searchPh")}
-            className="input !py-1.5 !pr-3 !pl-8 text-xs"
+            className="input !py-1.5 !pr-3 !pl-8 text-xs md:max-xl:!py-2.5 md:max-xl:text-sm"
             aria-label={t("e.searchPh")}
           />
         </div>
@@ -292,7 +292,7 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
                 key={k}
                 type="button"
                 onClick={() => changeTier(k)}
-                className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold transition ${
+                className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold transition md:max-xl:px-3 md:max-xl:py-1.5 md:max-xl:text-xs ${
                   active
                     ? "border-gold bg-gold text-ink"
                     : "border-white/10 bg-white/[0.04] text-cream/75 hover:bg-white/10"
@@ -339,13 +339,13 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
     <div
       data-tablet-fit={guest ? undefined : ""}
       className={`grid h-full min-h-0 grid-cols-1 gap-3 xl:grid-cols-[1fr_320px] xl:grid-rows-1 ${
-        guest ? "grid-rows-[auto_1fr]" : "grid-rows-[minmax(0,1fr)] md:max-xl:grid-rows-[minmax(0,auto)_minmax(min(180px,30%),1fr)]"
+        guest ? "grid-rows-[auto_1fr]" : "grid-rows-[minmax(0,1fr)]"
       }`}
     >
       {/* Cột trái: Trình phát */}
-      {/* Máy tính bảng: trình phát co lại để nút phát luôn hiện. Khách cuộn được trang nên giới hạn theo màn hình,
-          học viên không cuộn được nên giới hạn theo phần còn lại sau khi chừa chỗ cho danh sách */}
-      <div className={`min-h-0 min-w-0 max-xl:flex max-xl:flex-col max-md:h-full ${guest ? "md:max-xl:max-h-[calc(100dvh-135px-var(--sat))] short:max-h-none" : ""}`}>
+      {/* Khách cuộn được trang nên trình phát giới hạn theo màn hình. Học viên không cuộn được: dưới cỡ máy tính, trình phát
+          chiếm hết màn hình và danh sách bài mở bằng nút, giống trên điện thoại */}
+      <div className={`min-h-0 min-w-0 max-xl:flex max-xl:flex-col ${guest ? "max-md:h-full md:max-xl:max-h-[calc(100dvh-135px-var(--sat))] short:max-h-none" : "max-xl:h-full"}`}>
         {(loading || failed) && (
           <p role="status" className="card mb-2 px-3 py-1.5 text-center text-xs text-muted">
             {loading ? t("c.loading") : t("c.errGeneric")}
@@ -375,17 +375,17 @@ export function EnsembleLibrary({ songs, initial, guest = false }: { songs: Song
         {locked && <SignInDialog feature={locked} next={`/nghe-nhac/${song.id}`} onClose={closeLocked} />}
       </div>
 
-      {/* Danh sách bài: tự giãn hết phần không gian còn lại dưới trình phát trên iPad/Surface, cột phải trên Desktop xl */}
-      <aside className={`card hidden overflow-hidden md:flex md:flex-col xl:h-auto ${guest ? "min-h-[180px] md:h-[480px]" : "min-h-0 md:h-full xl:min-h-[180px] short:h-[85dvh]"}`}>{renderPlaylistBody(false)}</aside>
+      {/* Danh sách bài: cột phải trên máy tính. Trang của khách cuộn được nên máy tính bảng cũng có, nằm dưới trình phát */}
+      <aside className={`card hidden overflow-hidden xl:h-auto ${guest ? "min-h-[180px] md:flex md:h-[480px] md:flex-col" : "min-h-0 xl:flex xl:min-h-[180px] xl:flex-col short:h-[85dvh]"}`}>{renderPlaylistBody(false)}</aside>
 
-      {/* Bottom Sheet danh sách bài cho điện thoại (< 768px) */}
+      {/* Danh sách bài trượt lên từ dưới, cho điện thoại và máy tính bảng */}
       {mobileSheetOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs md:hidden"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 backdrop-blur-xs xl:hidden"
           onClick={() => setMobileSheetOpen(false)}
         >
           <div
-            className="pb-safe px-safe fixed inset-x-0 bottom-0 flex h-[76dvh] flex-col overflow-hidden rounded-t-3xl border-t border-white/15 bg-[#16101c] shadow-2xl"
+            className="pb-safe px-safe flex h-[76dvh] w-full flex-col overflow-hidden rounded-t-3xl md:h-[84dvh] md:max-w-2xl border-t border-white/15 bg-[#16101c] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Vuốt xuống để đóng chỉ tính ở phần tay nắm; trong danh sách thì vuốt là để cuộn */}

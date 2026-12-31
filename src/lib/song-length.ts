@@ -15,9 +15,22 @@ const COMPLETE = new Set([
   "o-holy-night", "la-rejouissance", "bach-siciliano", "bach-arioso", "eccles-grave", "handel-sonata-a-4", "bach-cello-prelude",
   "bach-gigue-e", "bach-allemande-dm", "bach-giga-dm",
   "bach-adagio-gm", "bach-siciliana-bb", "bach-grave-am", "bach-adagio-c", "bach-largo-f",
+  "bach-1002-allemanda", "bach-1002-double-1", "bach-1002-sarabande", "bach-1002-double-3", "bach-andante-c", "bach-sarabanda-dm",
+  "bach-loure-e", "bach-menuet-1-e", "bach-menuet-2-e", "bach-bourree-e", "bach-cello-1-allemande", "bach-cello-1-courante",
+  "bach-cello-1-sarabande", "bach-cello-1-menuet-1", "bach-cello-1-menuet-2", "bach-cello-1-gigue", "bach-cello-3-sarabande", "bach-cello-4-gigue",
+  "bach-cello-6-gavotte-1", "bach-1017-siciliano", "bach-brandenburg-1-2", "baltzar-division", "corelli-christmas-2", "corelli-christmas-3",
+  "corelli-christmas-4", "eccles-corrente", "eccles-adagio", "handel-sonata-a-1", "handel-sonata-f-2", "handel-sonata-f-3",
+  "telemann-concerto-g-2", "telemann-4-violins-d-3", "telemann-4-violins-d-4", "telemann-4-violins-g-1", "telemann-4-violins-g-2", "telemann-4-violins-c-1",
+  "telemann-canon-1-1", "telemann-canon-2-2", "vivaldi-op3-1-2", "vivaldi-op3-3-2", "vivaldi-autumn-2", "vivaldi-spring-2",
+  "vivaldi-summer-2", "pachelbel-gigue", "dvorak-op75-1", "dvorak-op75-3", "gounod-ave-maria", "grieg-aase",
+  "sitt-32-5", "haydn-hunt-3", "dvorak-cypresses-3",
 ]);
 /** Trích đoạn dù dài hơn ngưỡng trên. */
-const LONG_EXCERPTS = new Set(["bach-e-major-concerto", "bach-gavotte-rondeau"]);
+const LONG_EXCERPTS = new Set([
+  "bach-e-major-concerto", "bach-gavotte-rondeau",
+  "beethoven-kreutzer-1", "beethoven-egmont", "beethoven-symphony-7-1", "beethoven-concerto-1", "dvorak-new-world-1",
+  "tchaikovsky-concerto-1", "beethoven-op18-5-2", "schubert-rosamunde-3",
+]);
 
 /** Tác phẩm của một nhạc sĩ mà ta chỉ có vài ô nhịp. `composer` là tên tiếng Việt gốc trong cơ sở dữ liệu. */
 export function isExcerpt(composer: string, bars: number): boolean {

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { CLASSES_OPEN } from "@/lib/classes-open";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/client";
@@ -7,6 +8,7 @@ import { TIMEZONES } from "@/lib/timezones";
 import { signOutEverywhere } from "@/lib/vibeauth-client";
 import { LangToggle, useT } from "@/lib/i18n-client";
 import { AvatarPicker } from "@/components/AvatarPicker";
+import { BlockedPeople } from "@/components/BlockedPeople";
 import type { Profile } from "@/lib/progress";
 
 type TabId = "profile" | "classes" | "teacher" | "settings" | "privacy" | "data";
@@ -90,8 +92,8 @@ export function ProfileForm({
 
   const tabs: { id: TabId; label: string; show?: boolean }[] = [
     { id: "profile", label: t("pf.tabProfile") },
-    { id: "classes", label: t("pf.tabClasses") },
-    { id: "teacher", label: t("pf.tabTeacher"), show: teacherApproved },
+    { id: "classes", label: t("pf.tabClasses"), show: CLASSES_OPEN },
+    { id: "teacher", label: t("pf.tabTeacher"), show: CLASSES_OPEN && teacherApproved },
     { id: "settings", label: t("pf.tabSettings") },
     { id: "privacy", label: t("pf.tabPrivacy") },
     { id: "data", label: t("pf.tabData") },
@@ -203,7 +205,7 @@ export function ProfileForm({
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="font-display text-xl font-bold text-cream sm:text-2xl">{displayName || t("pr.title")}</h1>
               <span className="rounded-full bg-gold/20 px-2.5 py-0.5 text-[11px] font-semibold text-gold-light">
-                {teacherApproved ? t("nav.roleTeacher") : t("nav.roleStudent")}
+                {CLASSES_OPEN && teacherApproved ? t("nav.roleTeacher") : t("nav.roleStudent")}
               </span>
             </div>
             <p className="text-xs text-muted">{email}</p>
@@ -449,7 +451,7 @@ export function ProfileForm({
               <input type="checkbox" checked={reminder} onChange={(e) => setReminder(e.target.checked)} className="h-5 w-5 accent-gold" />
             </label>
 
-            <div className="rounded-2xl border border-white/10 bg-night p-4">
+            {CLASSES_OPEN && <div className="rounded-2xl border border-white/10 bg-night p-4">
               <div className="mb-2 text-sm font-semibold">{t("pf.roleSwitch")}</div>
               <div className="flex flex-wrap gap-2">
                 {!teacherApproved ? (
@@ -465,7 +467,7 @@ export function ProfileForm({
               {teacherApproved && activeOwnedClasses > 0 && (
                 <p className="mt-2 text-xs text-muted">{t("pf.switchBlocked")}</p>
               )}
-            </div>
+            </div>}
 
             <button disabled={busy} onClick={() => void saveAll()} className="rounded-xl bg-gold px-5 py-3 text-sm font-semibold text-night">
               {t("pr.save")}
@@ -508,6 +510,9 @@ export function ProfileForm({
             <a href="/quyen-rieng-tu" target="_blank" rel="noopener" className="inline-flex min-h-11 items-center text-sm text-gold underline underline-offset-4">
               {t("pf.policy")}
             </a>
+            <a href="/dieu-khoan" target="_blank" rel="noopener" className="ml-5 inline-flex min-h-11 items-center text-sm text-gold underline underline-offset-4">
+              {t("pf.terms")}
+            </a>
             <div className="rounded-2xl bg-night p-4">
               <div className="text-sm font-semibold">{t("pf.exportBtn")}</div>
               <p className="mt-1 text-xs text-muted">{t("pf.exportDesc")}</p>
@@ -518,6 +523,8 @@ export function ProfileForm({
                 {t("pf.exportBtn")}
               </a>
             </div>
+
+            <BlockedPeople />
 
             <div className="rounded-2xl border border-red-400/30 bg-red-950/20 p-4">
               <div className="text-sm font-semibold text-red-200">{t("pf.deleteTitle")}</div>

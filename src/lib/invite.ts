@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { maskBadWords } from "./bad-words";
 
 /** Bộ ký tự mã mời 6 ký tự dễ đọc (loại bỏ 0/O, 1/I). */
 const CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -18,6 +19,9 @@ export function cleanText(input: string, maxLen: number): string {
     .trim()
     .slice(0, maxLen);
 }
+
+/** Chữ mà người khác sẽ đọc: làm sạch rồi che từ tục. */
+export const cleanPublic = (input: string, maxLen: number) => maskBadWords(cleanText(input, maxLen));
 
 export function sanitizeHandle(input: string): string | null {
   const cleaned = input.toLowerCase().trim().replace(/[^a-z0-9_-]/g, "");

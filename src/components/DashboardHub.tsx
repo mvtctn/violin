@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useLang, useT } from "@/lib/i18n-client";
+import { CLASSES_OPEN } from "@/lib/classes-open";
 import { Icon } from "@/components/art/Icons";
 import { Heatmap } from "@/components/Heatmap";
 import { ShareCardButton } from "@/components/ShareCardButton";
@@ -224,7 +225,7 @@ export function DashboardHub(props: DashboardHubProps) {
                   { href: "/hero", icon: "sparkle", title: t("nav.hero"), desc: en ? "Rhythm game with mic or tap" : "Trò chơi nhịp điệu qua mic" },
                   { href: "/classes", icon: "users", title: t("nav.classes"), desc: en ? "Live classes & teacher feedback" : "Lớp học Live & giáo viên hướng dẫn" },
                   { href: "/practice", icon: "mic", title: t("nav.practice"), desc: en ? "Record & analyze pitch/vibrato" : "Ghi âm & phân tích cao độ" },
-                ].map((tool) => (
+                ].filter((tool) => CLASSES_OPEN || tool.href !== "/classes").map((tool) => (
                   <Link
                     key={tool.href}
                     href={tool.href}

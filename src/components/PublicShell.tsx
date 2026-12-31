@@ -11,9 +11,12 @@ import { gaId } from "./analytics/AnalyticsGate";
 import { NoticeBar } from "./NoticeBar";
 import { PublicHeaderClient } from "./PublicHeaderClient";
 
+/** Nguồn và giấy phép từng bài. Giấy phép CC BY đòi người dùng xem được. */
+const MUSIC_SOURCES = "https://github.com/mvtctn/violin/blob/main/THIRD_PARTY.md";
+
 const TXT = {
   vi: {
-    about: "Học violin online miễn phí, song ngữ Việt – Anh, kết hợp âm thanh mẫu thật, công cụ luyện cao độ và lớp học cộng đồng.",
+    about: "Học violin online miễn phí, song ngữ Việt – Anh, kết hợp âm thanh mẫu thật, công cụ luyện cao độ và kho bản nhạc hòa tấu.",
     learn: "Khám phá",
     c6: "Giáo trình 8 cấp độ",
     sheets: "Kho bản nhạc & Sheet Violin",
@@ -23,11 +26,14 @@ const TXT = {
     scales: "Âm giai & thế tay violin",
     app: "Tải ứng dụng Android, iPhone",
     privacy: "Quyền riêng tư",
+    terms: "Điều khoản sử dụng",
+    remove: "Xóa tài khoản",
+    sources: "Nguồn bản nhạc và giấy phép",
     login: "Đăng ký / Đăng nhập",
     legal: "Nhạc phẩm sử dụng đều là giai điệu dân gian và cổ điển thuộc phạm vi công cộng. Nguồn âm thanh: VSCO-2-CE (CC0), Salamander Grand Piano – Alexander Holm (CC-BY 3.0), FluidR3_GM (MIT), OpenAIR IRs (CC-BY). Font chữ: Be Vietnam Pro & Playfair Display (SIL OFL).",
   },
   en: {
-    about: "Free bilingual online violin learning with self-hosted real samples, intonation tools, and teacher-student classes.",
+    about: "Free bilingual online violin learning with real recorded instruments, intonation tools, and a play-along library.",
     learn: "Explore",
     c6: "8-level curriculum",
     sheets: "Violin sheet music library",
@@ -37,6 +43,9 @@ const TXT = {
     scales: "Scales & fingerboard chart",
     app: "Get the Android or iPhone app",
     privacy: "Privacy policy",
+    terms: "Terms of use",
+    remove: "Delete account",
+    sources: "Music sources and licences",
     login: "Sign up / Sign in",
     legal: "All pieces used are public-domain folk and classical melodies. Audio credits: VSCO-2-CE (CC0), Salamander Grand Piano – Alexander Holm (CC-BY 3.0), FluidR3_GM (MIT), OpenAIR IRs (CC-BY). Fonts: Be Vietnam Pro & Playfair Display (SIL OFL).",
   },
@@ -123,6 +132,15 @@ export async function PublicFooter() {
           <Link href="/quyen-rieng-tu" className="mr-4 inline-flex min-h-10 items-center text-sm underline hover:text-gold">
             {x.privacy}
           </Link>
+          <Link href="/dieu-khoan" className="mr-4 inline-flex min-h-10 items-center text-sm underline hover:text-gold">
+            {x.terms}
+          </Link>
+          <Link href="/xoa-tai-khoan" className="mr-4 inline-flex min-h-10 items-center text-sm underline hover:text-gold">
+            {x.remove}
+          </Link>
+          <a href={MUSIC_SOURCES} target="_blank" rel="noopener" className="mr-4 inline-flex min-h-10 items-center text-sm underline hover:text-gold">
+            {x.sources}
+          </a>
           {gaId() && <AnalyticsSettingsButton className="mt-2 text-sm underline hover:text-gold" />}
         </div>
       </div>

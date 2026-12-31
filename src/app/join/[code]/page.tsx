@@ -1,6 +1,7 @@
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getT } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
+import { CLASSES_OPEN } from "@/lib/classes-open";
 import { ensureProfile } from "@/lib/progress";
 import { PublicFooter, PublicHeader } from "@/components/PublicShell";
 import { JoinClassClient } from "@/components/JoinClassClient";
@@ -8,6 +9,7 @@ import { JoinClassClient } from "@/components/JoinClassClient";
 export const dynamic = "force-dynamic";
 
 export default async function JoinCodePage({ params }: { params: Promise<{ code: string }> }) {
+  if (!CLASSES_OPEN) notFound();
   const [{ code }, user, { t }] = await Promise.all([params, getCurrentUser(), getT()]);
   // Người mới khai hồ sơ trước (có bước đồng ý của phụ huynh), xong thì quay lại đúng lời mời này
   if (user) {

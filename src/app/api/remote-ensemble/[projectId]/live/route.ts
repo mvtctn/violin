@@ -62,6 +62,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ projectI
     FROM ensemble_live_participants lp
     JOIN profiles p ON p.user_id = lp.user_id
     WHERE lp.session_id = ${session.id} AND lp.status IN ('active', 'pending')
+      -- Hai người chặn nhau thì không thấy và không nghe nhau; riêng chủ phòng thấy đủ người để còn mời ra
+      AND (${session.host_id === user.id} OR NOT EXISTS (
+        SELECT 1 FROM user_blocks b
+        WHERE (b.blocker_id = ${user.id} AND b.blocked_id = lp.user_id) OR (b.blocker_id = lp.user_id AND b.blocked_id = ${user.id})))
     ORDER BY (lp.role = 'performer') DESC, lp.joined_at ASC`;
 
   const isActive = participants.some((p) => p.user_id === user.id && p.status === "active");
@@ -169,6 +173,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
       const [recip] = await db<{ status: string }[]>`
         SELECT status FROM ensemble_live_participants WHERE session_id = ${sess.id} AND user_id = ${d.toUser}`;
       if (!recip || recip.status !== "active") return json({ error: "recipient_not_active" }, 403);
+      const [blocked] = await db`
+        SELECT 1 FROM user_blocks
+        WHERE (blocker_id = ${user.id} AND blocked_id = ${d.toUser}) OR (blocker_id = ${d.toUser} AND blocked_id = ${user.id})`;
+      if (blocked) return json({ error: "recipient_not_active" }, 403);
     }
     await db`
       INSERT INTO ensemble_signals (session_id, from_user, to_user, kind, payload)
